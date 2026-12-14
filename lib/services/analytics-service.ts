@@ -308,7 +308,10 @@ export function summarizeResponseRates(
 
 export async function getResponseStats(supabase: SupabaseClient<Database>): Promise<ResponseStats> {
   const [needsResponseResult, sentResult, responsesResult] = await Promise.all([
-    supabase.from("conversations").select("*", { count: "exact", head: true }).eq("status", "WAITING_FOR_US"),
+    // A business can have one WAITING_FOR_US conversation per channel (unique
+    // on business_id, channel), so counting rows would double-count a business
+    // waiting on both WhatsApp and email - count distinct businesses instead.
+    supabase.from("conversations").select("business_id").eq("status", "WAITING_FOR_US"),
     supabase.from("outreach_send_attempts").select("business_id, channel").eq("status", "SENT"),
     supabase.from("inbound_messages").select("business_id, channel, intent").not("business_id", "is", null),
   ])
@@ -321,7 +324,9 @@ export async function getResponseStats(supabase: SupabaseClient<Database>): Prom
     responsesResult.data as ResponseForRate[]
   )
 
-  return { needsResponseCount: needsResponseResult.count ?? 0, ...rates }
+  const needsResponseCount = new Set(needsResponseResult.data.map((c) => c.business_id)).size
+
+  return { needsResponseCount, ...rates }
 }
 
 export type OpportunityResponseStats = {

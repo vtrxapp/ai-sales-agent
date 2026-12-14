@@ -51,7 +51,11 @@ export default async function ResponsesPage({ searchParams }: { searchParams: Pr
     supabase.from("businesses").select("id, name").order("name").then((r) => r.data ?? []),
   ])
 
-  const needsResponseCount = allConversations.filter((c) => c.status === "WAITING_FOR_US").length
+  // Count distinct businesses, not conversations - a business can have a
+  // WAITING_FOR_US conversation on more than one channel at once.
+  const needsResponseCount = new Set(
+    allConversations.filter((c) => c.status === "WAITING_FOR_US").map((c) => c.business_id)
+  ).size
   const suggestions: Suggestion[] = []
   if (needsResponseCount > 0) {
     suggestions.push({
