@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { readableMessageBody } from "@/lib/inbound/email-text"
 import { notFound } from "next/navigation"
 
 import { createClient } from "@/lib/supabase/server"
@@ -467,7 +468,7 @@ export default async function ProspectDetailPage({
                 </div>
                 {c.latestMessage && (
                   <>
-                    <p className="text-sm italic text-muted-foreground">&ldquo;{c.latestMessage.message_body}&rdquo;</p>
+                    <p className="line-clamp-3 text-sm italic text-muted-foreground">&ldquo;{readableMessageBody(c.latestMessage.message_body)}&rdquo;</p>
                     <div className="flex flex-wrap items-center gap-2">
                       {c.latestMessage.intent && <Badge variant="outline">{c.latestMessage.intent.replace(/_/g, " ")}</Badge>}
                       {c.latestMessage.sentiment && <Badge variant="outline">{c.latestMessage.sentiment}</Badge>}

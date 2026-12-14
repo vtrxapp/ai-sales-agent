@@ -4,6 +4,7 @@ import { useActionState, useEffect, useRef, useState } from "react"
 import { Search } from "lucide-react"
 
 import { discoverLeadsAction, saveLeadsAction } from "@/app/actions/leads"
+import { MAX_DISCOVERY_COUNT } from "@/lib/validations/business"
 import { useActionFeedback } from "@/lib/hooks/use-action-feedback"
 import { LEAD_SEARCH_EXAMPLES } from "@/lib/lead-search-examples"
 import { Button } from "@/components/ui/button"
@@ -13,11 +14,26 @@ import { Label } from "@/components/ui/label"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 
+// Elapsed-time messages only - the search is a single request, so the
+// page can't see which step it is on and doesn't pretend to.
 const SEARCH_STAGES = [
-  { afterSeconds: 0, label: "Searching the web for matching businesses..." },
-  { afterSeconds: 10, label: "Still searching - thorough results can take up to 30 seconds..." },
-  { afterSeconds: 20, label: "Almost done..." },
+  { afterSeconds: 0, label: "Searching the web and building your list of businesses..." },
+  { afterSeconds: 20, label: "Still working - searches usually take 20 to 50 seconds..." },
+  { afterSeconds: 45, label: "Taking longer than usual - it will stop by itself within a few seconds if it can't finish..." },
 ]
+
+// Warn before closing/reloading the tab mid-search: the search would
+// stop, and its AI usage would already have been paid for.
+function useWarnBeforeUnload(active: boolean) {
+  useEffect(() => {
+    if (!active) return
+    const handler = (event: BeforeUnloadEvent) => {
+      event.preventDefault()
+    }
+    window.addEventListener("beforeunload", handler)
+    return () => window.removeEventListener("beforeunload", handler)
+  }, [active])
+}
 
 function useElapsedSeconds(active: boolean) {
   const [lastActive, setLastActive] = useState(active)
@@ -56,6 +72,17 @@ export function LeadsWorkspace({ initialQuery }: { initialQuery?: string }) {
   const searchInputRef = useRef<HTMLInputElement>(null)
   const [searchQuery, setSearchQuery] = useState(initialQuery ?? "")
   const elapsed = useElapsedSeconds(discoverPending)
+  useWarnBeforeUnload(discoverPending)
+  const lastInput = discoverState?.input
+  const hasAdvancedInput = Boolean(
+    lastInput &&
+      (lastInput.industry ||
+        lastInput.location ||
+        lastInput.business_type ||
+        lastInput.website_required ||
+        lastInput.contact_required ||
+        (lastInput.count && lastInput.count !== "5"))
+  )
 
   const fillExample = (text: string) => {
     setSearchQuery(text)
@@ -106,7 +133,18 @@ export function LeadsWorkspace({ initialQuery }: { initialQuery?: string }) {
               ))}
             </div>
 
-            <details className="group rounded-md border border-border p-3">
+            <p className="text-xs text-muted-foreground">
+              Each search uses paid AI web searches (a handful per search) and usually takes 20-50 seconds. Stay on this
+              page until it finishes - leaving or reloading stops the search, and its cost can&apos;t be recovered.
+            </p>
+
+            {/* Re-mounted after each search so it shows what was last submitted
+                (React clears uncontrolled form fields after an action runs). */}
+            <details
+              key={JSON.stringify(lastInput ?? null)}
+              open={hasAdvancedInput || undefined}
+              className="group rounded-md border border-border p-3"
+            >
               <summary className="cursor-pointer text-sm font-medium text-muted-foreground group-open:text-foreground">
                 More options
               </summary>
@@ -114,31 +152,48 @@ export function LeadsWorkspace({ initialQuery }: { initialQuery?: string }) {
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div className="flex flex-col gap-1.5">
                     <Label htmlFor="industry">Industry</Label>
-                    <Input id="industry" name="industry" placeholder="e.g. Gyms" />
+                    <Input id="industry" name="industry" placeholder="e.g. Gyms" defaultValue={lastInput?.industry} />
                   </div>
                   <div className="flex flex-col gap-1.5">
                     <Label htmlFor="location">Location</Label>
-                    <Input id="location" name="location" placeholder="e.g. Harare, Zimbabwe" />
+                    <Input
+                      id="location"
+                      name="location"
+                      placeholder="e.g. Harare, Zimbabwe"
+                      defaultValue={lastInput?.location}
+                    />
                   </div>
                   <div className="flex flex-col gap-1.5">
                     <Label htmlFor="business_type">Business type</Label>
-                    <Input id="business_type" name="business_type" placeholder="e.g. Boutique fitness studio" />
+                    <Input
+                      id="business_type"
+                      name="business_type"
+                      placeholder="e.g. Boutique fitness studio"
+                      defaultValue={lastInput?.business_type}
+                    />
                   </div>
                   <div className="flex flex-col gap-1.5">
-                    <Label htmlFor="count">Number to find (max 20)</Label>
+                    <Label htmlFor="count">Number to find (max {MAX_DISCOVERY_COUNT})</Label>
                     {/* No `required` - a hidden-by-<details> invalid field would block native
                         constraint validation with no visible error. The server validates
                         count via discoveryCriteriaSchema and surfaces a clear error instead. */}
-                    <Input id="count" name="count" type="number" min={1} max={20} defaultValue={10} />
+                    <Input
+                      id="count"
+                      name="count"
+                      type="number"
+                      min={1}
+                      max={MAX_DISCOVERY_COUNT}
+                      defaultValue={lastInput?.count || 5}
+                    />
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-6">
                   <label className="flex items-center gap-2 text-sm">
-                    <Checkbox name="website_required" />
+                    <Checkbox name="website_required" defaultChecked={lastInput?.website_required} />
                     Website required
                   </label>
                   <label className="flex items-center gap-2 text-sm">
-                    <Checkbox name="contact_required" />
+                    <Checkbox name="contact_required" defaultChecked={lastInput?.contact_required} />
                     Contact information required
                   </label>
                 </div>
@@ -152,12 +207,21 @@ export function LeadsWorkspace({ initialQuery }: { initialQuery?: string }) {
               </p>
             )}
 
-            {discoverState?.error && (
-              <div className="flex flex-col gap-1">
+            {discoverState?.error && !discoverPending && (
+              <div className="flex flex-col gap-2 rounded-md border border-destructive/40 bg-destructive/5 p-3" role="alert">
                 <p className="text-sm text-destructive">{discoverState.error}</p>
                 <p className="text-xs text-muted-foreground">
-                  Try different wording, broaden the location or industry, or pick one of the examples above.
+                  {discoverState.retryable
+                    ? "Trying again runs a new search, which uses AI credits again. Narrowing the search (a specific area, fewer results) makes it more likely to finish."
+                    : "Try different wording, broaden the location or industry, or pick one of the examples above."}
                 </p>
+                {discoverState.retryable && (
+                  <div>
+                    <Button type="submit" size="sm" variant="outline">
+                      Try again
+                    </Button>
+                  </div>
+                )}
               </div>
             )}
           </form>

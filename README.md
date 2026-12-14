@@ -252,6 +252,11 @@ automation, browser control, or an unofficial library.
    domain, and create an API key.
 2. Set `RESEND_API_KEY` and `RESEND_FROM_EMAIL` (an address on your
    verified domain) in `.env.local`. `RESEND_FROM_NAME` is optional.
+3. To track replies, set up Resend receiving on a **subdomain** (e.g.
+   `replies.yourdomain.com`), not your main domain, and set
+   `RESEND_REPLY_TO_EMAIL` to an address on it. Pointing your main
+   domain's MX at Resend would take mail away from your normal mailbox
+   (Zoho, Google Workspace, etc.).
 
 Swapping either provider for a different one (e.g. SendGrid/SES instead
 of Resend) means writing a new class implementing `OutreachProvider` in

@@ -29,3 +29,17 @@ export class AIInvalidOutputError extends AIError {
     this.name = "AIInvalidOutputError"
   }
 }
+
+// The request was stopped by our own time limit (not by the provider).
+// Hosting on Vercel's Hobby plan kills any request after 60 seconds, so
+// long AI calls are cut off a little earlier on purpose - that way the
+// user gets a clear message and a retry button instead of a crash page.
+export class AITimeoutError extends AIError {
+  constructor(
+    message = "The AI took too long to respond, so the request was stopped before the hosting time limit.",
+    cause?: unknown
+  ) {
+    super(message, cause)
+    this.name = "AITimeoutError"
+  }
+}

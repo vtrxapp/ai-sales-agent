@@ -3,8 +3,8 @@ import Anthropic from "@anthropic-ai/sdk"
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod"
 import type { z } from "zod"
 
-import type { AIProvider, StructuredCallOptions, WebResearchOptions, WebResearchResult } from "@/lib/ai/types"
-import { AIError, AIInvalidOutputError, AINotConfiguredError, AIRateLimitError } from "@/lib/ai/errors"
+import type { AIProvider, AIUsage, StructuredCallOptions, WebResearchOptions, WebResearchResult } from "@/lib/ai/types"
+import { AIError, AIInvalidOutputError, AINotConfiguredError, AIRateLimitError, AITimeoutError } from "@/lib/ai/errors"
 
 // ALWAYS default to claude-opus-5 per house AI-integration guidance -
 // callers can override via ANTHROPIC_MODEL for cost reasons, but that is
@@ -30,7 +30,7 @@ export class AnthropicProvider implements AIProvider {
         system: options.system,
         messages: [{ role: "user", content: options.prompt }],
         output_config: { format: zodOutputFormat(schema) },
-      })
+      }, options.signal ? { signal: options.signal } : undefined)
 
       if (response.parsed_output === null || response.parsed_output === undefined) {
         throw new AIInvalidOutputError(
@@ -60,9 +60,11 @@ export class AnthropicProvider implements AIProvider {
           { type: "web_fetch_20260209", name: "web_fetch", max_uses: options.maxFetches ?? 2 },
         ],
         messages: [{ role: "user", content: options.prompt }],
-      })
+      }, options.signal ? { signal: options.signal } : undefined)
 
+      const usage: AIUsage = { inputTokens: 0, outputTokens: 0, webSearchRequests: 0, webFetchRequests: 0 }
       for await (const message of runner) {
+        addUsage(usage, message.usage)
         if (message.stop_reason === "pause_turn") {
           runner.pushMessages({ role: "assistant", content: message.content })
         }
@@ -75,7 +77,7 @@ export class AnthropicProvider implements AIProvider {
         .map((block) => block.text)
         .join("\n\n")
 
-      return { summary, sourceUrls: extractSourceUrls(finalMessage.content) }
+      return { summary, sourceUrls: extractSourceUrls(finalMessage.content), usage }
     } catch (err) {
       throw mapAnthropicError(err)
     }
@@ -112,8 +114,29 @@ function extractSourceUrls(content: unknown[]): string[] {
   return Array.from(urls)
 }
 
+// Sums the provider's own per-turn usage numbers (tokens, and the
+// server-side web_search / web_fetch request counts Anthropic bills for).
+function addUsage(total: AIUsage, usage: unknown) {
+  const u = usage as
+    | {
+        input_tokens?: number | null
+        output_tokens?: number | null
+        server_tool_use?: { web_search_requests?: number | null; web_fetch_requests?: number | null } | null
+      }
+    | null
+    | undefined
+  if (!u) return
+  total.inputTokens += u.input_tokens ?? 0
+  total.outputTokens += u.output_tokens ?? 0
+  total.webSearchRequests += u.server_tool_use?.web_search_requests ?? 0
+  total.webFetchRequests += u.server_tool_use?.web_fetch_requests ?? 0
+}
+
 function mapAnthropicError(err: unknown): AIError {
   if (err instanceof AIError) return err
+  if (err instanceof Anthropic.APIUserAbortError) {
+    return new AITimeoutError(undefined, err)
+  }
   if (err instanceof Anthropic.AuthenticationError) {
     return new AINotConfiguredError("The configured ANTHROPIC_API_KEY was rejected by Anthropic.")
   }

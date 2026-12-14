@@ -1,6 +1,7 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
+import { after } from "next/server"
 
 import { requireUser } from "@/lib/dal"
 import { createClient } from "@/lib/supabase/server"
@@ -8,6 +9,7 @@ import { getAIProvider, AIError } from "@/lib/ai"
 import { classifyInboundMessage } from "@/lib/services/response-classification-service"
 import { logActivity } from "@/lib/services/activity-service"
 import { findOrCreateConversation } from "@/lib/services/response-matching-service"
+import { classifyAndActOnMessage } from "@/lib/services/response-processing-service"
 import { generateResponseDraft } from "@/lib/services/response-draft-service"
 
 export type ActionState = { error?: string; success?: string } | null
@@ -225,7 +227,7 @@ export async function reclassifyMessageAction(
 
   revalidatePath("/responses")
   if (typeof conversationId === "string") revalidatePath(`/responses/${conversationId}`)
-  return { success: "Reclassified." }
+  return { success: "Reply analysed." }
 }
 
 // Human-only resolution for an unmatched inbound message (spec section
@@ -285,10 +287,24 @@ export async function assignUnmatchedMessageAction(
       actorId: user.id,
       metadata: { conversation_id: conversation.id, inbound_message_id: message.id },
     })
+
+    // Auto-matched messages are analysed by the webhook; a manually
+    // assigned one previously never was, so it sat at "PENDING" forever.
+    // Run the same analysis after the response is sent, so assigning
+    // stays instant. If AI isn't configured or the call fails, the
+    // message stays visible and "Analyse reply" retries it.
+    const assigned = { ...message, business_id: business.id, conversation_id: conversation.id, processing_status: "MATCHED" as const }
+    after(async () => {
+      try {
+        await classifyAndActOnMessage(supabase, getAIProvider(), assigned, business, conversation.id)
+      } catch {
+        // Left for the manual "Analyse reply" button.
+      }
+    })
   } catch (err) {
     return { error: err instanceof Error ? err.message : "Failed to assign message." }
   }
 
   revalidatePath("/responses")
-  return { success: "Message assigned." }
+  return { success: "Message assigned. Its AI analysis will appear in a few seconds - refresh to see it." }
 }

@@ -4,17 +4,36 @@ import { redirect } from "next/navigation"
 
 import { requireUser } from "@/lib/dal"
 import { createClient } from "@/lib/supabase/server"
-import { getAIProvider, AIError, AINotConfiguredError } from "@/lib/ai"
+import { getAIProvider, AIError, AINotConfiguredError, AIRateLimitError, AITimeoutError } from "@/lib/ai"
 import { AIWebResearchDiscoveryProvider } from "@/lib/services/discovery/ai-web-research-provider"
 import { discoverBusinesses } from "@/lib/services/business-discovery-service"
 import { createBusiness } from "@/lib/services/business-service"
 import { discoveryCriteriaSchema } from "@/lib/validations/business"
 import { DiscoveryOutputSchema, type DiscoveredBusinessCandidate } from "@/lib/validations/ai-discovery"
 
+export type DiscoverLeadsFormInput = {
+  search_query: string
+  industry: string
+  location: string
+  business_type: string
+  count: string
+  website_required: boolean
+  contact_required: boolean
+}
+
 export type DiscoverLeadsState = {
   error?: string
+  /** True when trying again unchanged might work (time limit, rate limit). */
+  retryable?: boolean
+  /** What was submitted, so the form keeps the user's choices after an error. */
+  input?: DiscoverLeadsFormInput
   candidates?: DiscoveredBusinessCandidate[]
 } | null
+
+function formString(formData: FormData, name: string): string {
+  const value = formData.get(name)
+  return typeof value === "string" ? value : ""
+}
 
 export async function discoverLeadsAction(
   _prevState: DiscoverLeadsState,
@@ -22,6 +41,17 @@ export async function discoverLeadsAction(
 ): Promise<DiscoverLeadsState> {
   await requireUser()
 
+  const input: DiscoverLeadsFormInput = {
+    search_query: formString(formData, "search_query"),
+    industry: formString(formData, "industry"),
+    location: formString(formData, "location"),
+    business_type: formString(formData, "business_type"),
+    count: formString(formData, "count"),
+    website_required: formData.get("website_required") === "on",
+    contact_required: formData.get("contact_required") === "on",
+  }
+
+  // Validated before any paid AI call is made.
   const parsed = discoveryCriteriaSchema.safeParse({
     industry: formData.get("industry"),
     location: formData.get("location"),
@@ -33,14 +63,14 @@ export async function discoverLeadsAction(
   })
 
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Invalid input." }
+    return { error: parsed.error.issues[0]?.message ?? "Invalid input.", input }
   }
 
   let ai
   try {
     ai = getAIProvider()
   } catch (err) {
-    if (err instanceof AINotConfiguredError) return { error: err.message }
+    if (err instanceof AINotConfiguredError) return { error: err.message, input }
     throw err
   }
 
@@ -58,14 +88,18 @@ export async function discoverLeadsAction(
     if (candidates.length === 0) {
       return {
         error:
-          "No businesses were found matching that criteria (or none survived the website/contact filters). Try broadening the search.",
+          "The search finished but found no businesses matching that description (or none passed the website/contact filters). Try broadening the search.",
+        input,
       }
     }
 
-    return { candidates }
+    return { candidates, input }
   } catch (err) {
-    if (err instanceof AIError) return { error: err.message }
-    return { error: err instanceof Error ? err.message : "Discovery failed unexpectedly." }
+    if (err instanceof AITimeoutError || err instanceof AIRateLimitError) {
+      return { error: err.message, retryable: true, input }
+    }
+    if (err instanceof AIError) return { error: err.message, input }
+    return { error: err instanceof Error ? err.message : "Discovery failed unexpectedly.", input }
   }
 }
 

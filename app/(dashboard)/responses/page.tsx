@@ -1,5 +1,6 @@
 import Link from "next/link"
 
+import { readableMessageBody } from "@/lib/inbound/email-text"
 import { createClient } from "@/lib/supabase/server"
 import { listConversationSummaries, listUnmatchedMessages } from "@/lib/services/response-dashboard-service"
 import { Constants, type Enums } from "@/lib/types/database.types"
@@ -204,12 +205,12 @@ export default async function ResponsesPage({ searchParams }: { searchParams: Pr
 
                   {c.latestMessage ? (
                     <>
-                      <p className="text-sm italic text-muted-foreground">&ldquo;{c.latestMessage.message_body}&rdquo;</p>
+                      <p className="line-clamp-3 text-sm italic text-muted-foreground">&ldquo;{readableMessageBody(c.latestMessage.message_body)}&rdquo;</p>
                       <div className="flex flex-wrap items-center gap-2">
                         {c.latestMessage.intent && <Badge variant={intentBadgeVariant(c.latestMessage.intent)}>{c.latestMessage.intent.replace(/_/g, " ")}</Badge>}
                         {c.latestMessage.sentiment && <Badge variant="outline">{c.latestMessage.sentiment}</Badge>}
-                        {c.latestMessage.classification_status === "PENDING" && <Badge variant="secondary">Classifying...</Badge>}
-                        {c.latestMessage.classification_status === "FAILED" && <Badge variant="destructive">Classification failed</Badge>}
+                        {c.latestMessage.classification_status === "PENDING" && <Badge variant="secondary" title="This reply hasn't been analysed by AI yet. Open the conversation and choose Analyse reply.">Not analysed yet</Badge>}
+                        {c.latestMessage.classification_status === "FAILED" && <Badge variant="destructive" title="The AI analysis didn't finish. Open the conversation and choose Analyse reply to try again.">Analysis failed</Badge>}
                       </div>
                       {c.latestMessage.recommended_action && (
                         <p className="text-sm">
@@ -252,7 +253,7 @@ export default async function ResponsesPage({ searchParams }: { searchParams: Pr
                   <span className="text-muted-foreground">From: {m.sender_identifier}</span>
                   <span className="text-xs text-muted-foreground">{new Date(m.received_at).toLocaleString()}</span>
                 </div>
-                <p className="italic text-muted-foreground">&ldquo;{m.message_body}&rdquo;</p>
+                <p className="line-clamp-4 whitespace-pre-line italic text-muted-foreground">&ldquo;{readableMessageBody(m.message_body)}&rdquo;</p>
                 <AssignUnmatchedMessageForm messageId={m.id} businesses={businesses} />
               </div>
             ))}
