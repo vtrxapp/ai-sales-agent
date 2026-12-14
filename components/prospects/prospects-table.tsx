@@ -42,6 +42,21 @@ export function ProspectsTable({ businesses }: { businesses: BusinessListItem[] 
   useActionFeedback(scoreState)
   useActionFeedback(statusState)
 
+  // businesses changes whenever a filter/status-chip link navigates to a
+  // new URL, without remounting this component - drop selections for rows
+  // that are no longer in view so the displayed count and the bulk-action
+  // form submission never diverge. Adjusted during render (React's
+  // recommended pattern for this), not in an effect.
+  const [prevBusinesses, setPrevBusinesses] = useState(businesses)
+  if (businesses !== prevBusinesses) {
+    setPrevBusinesses(businesses)
+    const visibleIds = new Set(businesses.map((b) => b.id))
+    setSelected((prev) => {
+      const next = new Set([...prev].filter((id) => visibleIds.has(id)))
+      return next.size === prev.size ? prev : next
+    })
+  }
+
   function toggle(id: string) {
     setSelected((prev) => {
       const next = new Set(prev)

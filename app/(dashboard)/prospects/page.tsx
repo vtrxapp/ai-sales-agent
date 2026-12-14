@@ -71,10 +71,14 @@ export default async function ProspectsPage({
   )
     ? (params.primary_opportunity_priority as Enums<"opportunity_priority">)
     : undefined
+  // Repeated "q" params (?q=a&q=b) make Next.js resolve this to a string[]
+  // at runtime despite the SearchParams type above saying string - guard
+  // against that before it reaches matchesSearch's .trim().
+  const q = Array.isArray(params.q) ? params.q[0] : params.q
   const businesses = await listBusinesses(
     supabase,
     {
-      search: params.q || undefined,
+      search: q || undefined,
       industry: params.industry || undefined,
       location: params.location || undefined,
       status,
@@ -183,7 +187,7 @@ export default async function ProspectsPage({
               <Input
                 name="q"
                 placeholder="Search by name, industry, or location"
-                defaultValue={params.q}
+                defaultValue={q}
                 className="flex-1"
               />
               <Button type="submit" size="sm" className="shrink-0">

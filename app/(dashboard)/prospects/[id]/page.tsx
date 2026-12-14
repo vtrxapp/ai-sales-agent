@@ -233,8 +233,7 @@ export default async function ProspectDetailPage({
         ))}
       </div>
 
-      {tab === "overview" && (
-      <>
+      <div className={tab === "overview" ? "contents" : "hidden"}>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
@@ -346,11 +345,9 @@ export default async function ProspectDetailPage({
           )}
         </CardContent>
       </Card>
-      </>
-      )}
+      </div>
 
-      {tab === "outreach" && (
-      <>
+      <div className={tab === "outreach" ? "contents" : "hidden"}>
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Outreach</CardTitle>
@@ -491,10 +488,9 @@ export default async function ProspectDetailPage({
           )}
         </CardContent>
       </Card>
-      </>
-      )}
+      </div>
 
-      {tab === "overview" && (
+      <div className={tab === "overview" ? "contents" : "hidden"}>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
@@ -565,10 +561,9 @@ export default async function ProspectDetailPage({
           </CardContent>
         </Card>
       </div>
-      )}
+      </div>
 
-      {tab === "research" && (
-      <>
+      <div className={tab === "research" ? "contents" : "hidden"}>
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Lead score</CardTitle>
@@ -797,10 +792,9 @@ export default async function ProspectDetailPage({
           <AddOpportunityForm businessId={business.id} />
         </CardContent>
       </Card>
-      </>
-      )}
+      </div>
 
-      {tab === "overview" && (
+      <div className={tab === "overview" ? "contents" : "hidden"}>
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Contacts</CardTitle>
@@ -829,9 +823,9 @@ export default async function ProspectDetailPage({
           <AddContactForm businessId={business.id} />
         </CardContent>
       </Card>
-      )}
+      </div>
 
-      {tab === "activity" && (
+      <div className={tab === "activity" ? "contents" : "hidden"}>
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Activity</CardTitle>
@@ -840,7 +834,7 @@ export default async function ProspectDetailPage({
           <ActivityFeed activities={activities} />
         </CardContent>
       </Card>
-      )}
+      </div>
     </div>
   )
 }
