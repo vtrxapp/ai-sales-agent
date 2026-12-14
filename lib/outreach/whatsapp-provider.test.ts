@@ -121,6 +121,19 @@ describe("WhatsAppCloudApiProvider.send", () => {
     expect(body.template.components[0].parameters[0].text).toBe(draft().body)
   })
 
+  it("sends a multi-paragraph draft as one line, since WhatsApp rejects line breaks in template variables", async () => {
+    vi.mocked(fetch).mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ messages: [{ id: "wamid.X" }] }),
+    } as Response)
+
+    const provider = new WhatsAppCloudApiProvider(config)
+    await provider.send({ ...draft(), body: "Hi Jane,\n\nQuick idea for your gym?" }, { name: "Jane", phone: "0771234567" })
+    const body = JSON.parse(vi.mocked(fetch).mock.calls[0][1]?.body as string)
+    expect(body.template.components[0].parameters[0].text).toBe("Hi Jane, Quick idea for your gym?")
+  })
+
   it("never sends the message unless the recipient phone normalizes cleanly - never blindly prepends a country code", async () => {
     vi.mocked(fetch).mockResolvedValue({ ok: true, status: 200, json: async () => ({ messages: [{ id: "wamid.x" }] }) } as Response)
     const provider = new WhatsAppCloudApiProvider(config)

@@ -3,6 +3,7 @@ import "server-only"
 import type { Tables } from "@/lib/types/database.types"
 import type { OutreachProvider, OutreachRecipient, OutreachSendResult } from "@/lib/outreach/types"
 import { normalizePhoneForSending } from "@/lib/services/phone-normalization"
+import { toWhatsAppTemplateText } from "@/lib/outreach/whatsapp-text"
 
 // Meta bumps this periodically; override via WHATSAPP_API_VERSION rather
 // than editing code. Verified current as of this phase's research
@@ -136,7 +137,7 @@ export class WhatsAppCloudApiProvider implements OutreachProvider {
             components: [
               {
                 type: "body",
-                parameters: [{ type: "text", text: draft.body }],
+                parameters: [{ type: "text", text: toWhatsAppTemplateText(draft.body) }],
               },
             ],
           },
