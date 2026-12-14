@@ -9,20 +9,53 @@ import {
   getOutreachStats,
   getResponseStats,
   getOpportunityResponseStats,
+  getLeadsOverTimeStats,
+  getLeadsByIndustryStats,
+  getOutreachActivityStats,
+  rankPipelineStatusCounts,
+  type DateRangeOption,
 } from "@/lib/services/analytics-service"
 import { listRecentActivities } from "@/lib/services/activity-service"
 import { LEAD_SEARCH_EXAMPLES } from "@/lib/lead-search-examples"
 import { StatCard } from "@/components/dashboard/stat-card"
 import { ActivityFeed } from "@/components/dashboard/activity-feed"
 import { EmptyState } from "@/components/dashboard/empty-state"
+import { DateRangeFilter } from "@/components/dashboard/date-range-filter"
+import { LeadsOverTimeChart } from "@/components/dashboard/charts/leads-over-time-chart"
+import { RankedBarChart } from "@/components/dashboard/charts/ranked-bar-chart"
+import { OutreachActivityChart } from "@/components/dashboard/charts/outreach-activity-chart"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table"
 
-export default async function OverviewPage() {
+const DATE_RANGE_OPTIONS: DateRangeOption[] = ["7d", "30d", "90d", "all"]
+
+function parseDateRange(value: string | undefined): DateRangeOption {
+  return (DATE_RANGE_OPTIONS as string[]).includes(value ?? "") ? (value as DateRangeOption) : "30d"
+}
+
+export default async function OverviewPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ range?: string }>
+}) {
+  const { range: rangeParam } = await searchParams
+  const range = parseDateRange(rangeParam)
+
   const supabase = await createClient()
-  const [products, stats, pipelineStats, outreachStats, responseStats, opportunityResponseStats, activities] = await Promise.all([
+  const [
+    products,
+    stats,
+    pipelineStats,
+    outreachStats,
+    responseStats,
+    opportunityResponseStats,
+    activities,
+    leadsOverTime,
+    leadsByIndustry,
+    outreachActivity,
+  ] = await Promise.all([
     listProducts(supabase),
     getOverviewStats(supabase),
     getPipelineStats(supabase),
@@ -30,7 +63,11 @@ export default async function OverviewPage() {
     getResponseStats(supabase),
     getOpportunityResponseStats(supabase),
     listRecentActivities(supabase, 10),
+    getLeadsOverTimeStats(supabase, range),
+    getLeadsByIndustryStats(supabase, range),
+    getOutreachActivityStats(supabase, range),
   ])
+  const pipelineStatusRanked = rankPipelineStatusCounts(pipelineStats.statusCounts)
 
   return (
     <div className="flex flex-col gap-6">
@@ -84,58 +121,32 @@ export default async function OverviewPage() {
 
       <div>
         <h2 className="mb-3 text-sm font-semibold text-muted-foreground">Zviko Labs pipeline</h2>
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-          <StatCard label="Total prospects" value={pipelineStats.totalProspects} />
-          <StatCard label="Qualified" value={pipelineStats.statusCounts.QUALIFIED} />
-          <StatCard label="Meetings" value={pipelineStats.statusCounts.MEETING} />
-          <StatCard label="Won" value={pipelineStats.statusCounts.WON} />
-        </div>
-        {pipelineStats.highValueUncontactedCount > 0 && (
-          <p className="mt-3 text-sm">
-            <Link href="/prospects?status=NEW&sort=score_desc" className="text-primary hover:underline">
-              {pipelineStats.highValueUncontactedCount} high-scoring prospect
-              {pipelineStats.highValueUncontactedCount === 1 ? "" : "s"} haven&apos;t been contacted yet
-            </Link>
-          </p>
-        )}
-      </div>
-
-      <div>
-        <h2 className="mb-3 text-sm font-semibold text-muted-foreground">Sales &amp; outreach intelligence</h2>
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-          <StatCard label="Qualified" value={outreachStats.qualifiedProspects} />
-          <StatCard label="With opportunities" value={outreachStats.prospectsWithOpportunities} />
-          <StatCard label="Ready for outreach" value={outreachStats.prospectsReadyForOutreach} />
-          <StatCard label="Drafts needing review" value={outreachStats.draftsAwaitingReview} />
-          <StatCard label="Approved drafts" value={outreachStats.approvedDrafts} />
-          <StatCard label="High-priority opportunities" value={outreachStats.highPriorityOpportunities} />
+          <StatCard label="Total prospects" value={pipelineStats.totalProspects} />
+          <StatCard label="New (this range)" value={leadsOverTime.reduce((sum, point) => sum + point.count, 0)} />
+          <StatCard label="Qualified" value={pipelineStats.statusCounts.QUALIFIED} />
+          <StatCard label="Contacted" value={responseStats.uniqueContactedCount} />
+          <StatCard label="Responded" value={responseStats.uniqueRespondedCount} />
+          <StatCard label="Drafts awaiting review" value={outreachStats.draftsAwaitingReview} />
         </div>
-        {outreachStats.draftsAwaitingReview > 0 && (
-          <p className="mt-3 text-sm">
-            <Link href="/prospects?needs_review=on" className="text-primary hover:underline">
-              {outreachStats.draftsAwaitingReview} outreach draft{outreachStats.draftsAwaitingReview === 1 ? "" : "s"}{" "}
-              need review
-            </Link>
-          </p>
-        )}
-      </div>
-
-      <div>
-        <h2 className="mb-3 text-sm font-semibold text-muted-foreground">Sending</h2>
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-          <StatCard label="Sent via WhatsApp" value={outreachStats.messagesSentByChannel.WHATSAPP} />
-          <StatCard label="Sent via Email" value={outreachStats.messagesSentByChannel.EMAIL} />
-          <StatCard label="Send failures" value={outreachStats.sendFailures} />
-          <StatCard
-            label="Success rate"
-            value={outreachStats.sendSuccessRate === null ? "-" : `${outreachStats.sendSuccessRate}%`}
-          />
+        <div className="mt-3 flex flex-col gap-1">
+          {pipelineStats.highValueUncontactedCount > 0 && (
+            <p className="text-sm">
+              <Link href="/prospects?status=NEW&sort=score_desc" className="text-primary hover:underline">
+                {pipelineStats.highValueUncontactedCount} high-scoring prospect
+                {pipelineStats.highValueUncontactedCount === 1 ? "" : "s"} haven&apos;t been contacted yet
+              </Link>
+            </p>
+          )}
+          {outreachStats.draftsAwaitingReview > 0 && (
+            <p className="text-sm">
+              <Link href="/prospects?needs_review=on" className="text-primary hover:underline">
+                {outreachStats.draftsAwaitingReview} outreach draft{outreachStats.draftsAwaitingReview === 1 ? "" : "s"}{" "}
+                need review
+              </Link>
+            </p>
+          )}
         </div>
-        <p className="mt-3 text-sm">
-          <Link href="/outreach" className="text-primary hover:underline">
-            View provider status and full send history
-          </Link>
-        </p>
       </div>
 
       {responseStats.needsResponseCount > 0 && (
@@ -155,6 +166,87 @@ export default async function OverviewPage() {
         </Card>
       )}
 
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-sm font-semibold text-muted-foreground">Trends</h2>
+          <DateRangeFilter value={range} />
+        </div>
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Leads discovered</CardTitle>
+              <CardDescription>New businesses found by week, for the selected range.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <LeadsOverTimeChart data={leadsOverTime} />
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Pipeline by status</CardTitle>
+              <CardDescription>Every prospect right now, regardless of the date range above.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <RankedBarChart
+                data={pipelineStatusRanked}
+                emptyTitle="No prospects yet"
+                emptyDescription="Discovered leads will appear here once they're saved."
+                valueLabel="Prospects"
+              />
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Outreach activity</CardTitle>
+              <CardDescription>Sent vs. failed sends by week, for the selected range.</CardDescription>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-4">
+              <div className="grid grid-cols-3 gap-3">
+                <StatCard label="Sent via WhatsApp" value={outreachStats.messagesSentByChannel.WHATSAPP} />
+                <StatCard label="Sent via Email" value={outreachStats.messagesSentByChannel.EMAIL} />
+                <StatCard
+                  label="Success rate"
+                  value={outreachStats.sendSuccessRate === null ? "-" : `${outreachStats.sendSuccessRate}%`}
+                />
+              </div>
+              <OutreachActivityChart data={outreachActivity} />
+              <p className="text-sm">
+                <Link href="/outreach" className="text-primary hover:underline">
+                  View provider status and full send history
+                </Link>
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Leads by industry</CardTitle>
+              <CardDescription>Top industries among leads discovered in the selected range.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <RankedBarChart
+                data={leadsByIndustry}
+                emptyTitle="No leads in this range"
+                emptyDescription="Try a wider date range, or discover some leads from the search box above."
+                valueLabel="Leads"
+              />
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+
+      <div>
+        <h2 className="mb-3 text-sm font-semibold text-muted-foreground">Sales &amp; outreach intelligence</h2>
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+          <StatCard label="With opportunities" value={outreachStats.prospectsWithOpportunities} />
+          <StatCard label="Ready for outreach" value={outreachStats.prospectsReadyForOutreach} />
+          <StatCard label="Approved drafts" value={outreachStats.approvedDrafts} />
+          <StatCard label="High-priority opportunities" value={outreachStats.highPriorityOpportunities} />
+        </div>
+      </div>
+
       <div>
         <h2 className="mb-3 text-sm font-semibold text-muted-foreground">Responses</h2>
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
@@ -172,18 +264,6 @@ export default async function OverviewPage() {
             View all responses
           </Link>
         </p>
-      </div>
-
-      <div>
-        <h2 className="mb-3 text-sm font-semibold text-muted-foreground">Sales funnel</h2>
-        <div className="grid grid-cols-3 gap-4 sm:grid-cols-6">
-          <StatCard label="Contacted" value={responseStats.uniqueContactedCount} />
-          <StatCard label="Responded" value={responseStats.uniqueRespondedCount} />
-          <StatCard label="Interested" value={responseStats.interestedCount} />
-          <StatCard label="Meeting" value={pipelineStats.statusCounts.MEETING} />
-          <StatCard label="Proposal" value={pipelineStats.statusCounts.PROPOSAL} />
-          <StatCard label="Won" value={pipelineStats.statusCounts.WON} />
-        </div>
       </div>
 
       {opportunityResponseStats.length > 0 && (
