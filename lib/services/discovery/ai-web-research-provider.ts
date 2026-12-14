@@ -11,13 +11,16 @@ Rules:
 - For each business, include a source_url pointing to where you found it, if you have one.
 - Quality over quantity: prefer businesses that plausibly have a real reason to need Zviko Labs' services (websites, apps, booking systems, e-commerce, automation) over a large but irrelevant list.`
 
-function buildDiscoveryPrompt(criteria: DiscoveryCriteria): string {
+export function buildDiscoveryPrompt(criteria: DiscoveryCriteria): string {
   const lines = [`Find up to ${criteria.count} real businesses matching this brief:`]
   if (criteria.industry) lines.push(`Industry: ${criteria.industry}`)
   if (criteria.businessType) lines.push(`Business type: ${criteria.businessType}`)
   if (criteria.location) {
     lines.push(`Location: ${criteria.location}`)
-  } else {
+  } else if (!criteria.searchQuery) {
+    // Only apply the Harare-first default when there's no free-text query either -
+    // a natural-language search (e.g. "gyms in Bulawayo") may already name a
+    // location, and this fallback would otherwise directly contradict it.
     lines.push(
       "No location specified - prioritize Harare first, then other Zimbabwean cities, then Zimbabwe generally, then Africa, then international."
     )

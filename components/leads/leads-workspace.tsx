@@ -14,13 +14,21 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 
 const SEARCH_STAGES = [
   { afterSeconds: 0, label: "Searching the web for matching businesses..." },
-  { afterSeconds: 8, label: "Reading business websites and checking their online presence..." },
-  { afterSeconds: 20, label: "Scoring and organizing the results - almost done..." },
+  { afterSeconds: 10, label: "Still searching - thorough results can take up to 30 seconds..." },
+  { afterSeconds: 20, label: "Almost done..." },
 ]
 
 function useElapsedSeconds(active: boolean) {
+  const [lastActive, setLastActive] = useState(active)
   const [elapsed, setElapsed] = useState(0)
   const startedAtRef = useRef<number | null>(null)
+
+  // Reset synchronously when `active` flips, rather than in an effect, so
+  // a new search never briefly shows the previous search's elapsed time.
+  if (active !== lastActive) {
+    setLastActive(active)
+    setElapsed(0)
+  }
 
   useEffect(() => {
     if (!active) {
@@ -35,7 +43,7 @@ function useElapsedSeconds(active: boolean) {
     return () => clearInterval(id)
   }, [active])
 
-  return active ? elapsed : 0
+  return elapsed
 }
 
 export function LeadsWorkspace({ initialQuery }: { initialQuery?: string }) {
@@ -44,23 +52,13 @@ export function LeadsWorkspace({ initialQuery }: { initialQuery?: string }) {
   useActionFeedback(discoverState)
   useActionFeedback(saveState)
 
-  const formRef = useRef<HTMLFormElement>(null)
   const searchInputRef = useRef<HTMLInputElement>(null)
-  const autoSubmitted = useRef(false)
+  const [searchQuery, setSearchQuery] = useState(initialQuery ?? "")
   const elapsed = useElapsedSeconds(discoverPending)
 
-  useEffect(() => {
-    if (initialQuery && !autoSubmitted.current) {
-      autoSubmitted.current = true
-      formRef.current?.requestSubmit()
-    }
-  }, [initialQuery])
-
   const fillExample = (text: string) => {
-    if (searchInputRef.current) {
-      searchInputRef.current.value = text
-      searchInputRef.current.focus()
-    }
+    setSearchQuery(text)
+    searchInputRef.current?.focus()
   }
 
   const stageLabel =
@@ -77,12 +75,14 @@ export function LeadsWorkspace({ initialQuery }: { initialQuery?: string }) {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form ref={formRef} action={discoverAction} className="flex flex-col gap-4">
+          <form action={discoverAction} className="flex flex-col gap-4">
             <div className="flex flex-col gap-2 sm:flex-row">
               <Input
                 ref={searchInputRef}
                 name="search_query"
-                defaultValue={initialQuery}
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                aria-label="Describe the businesses you're looking for"
                 placeholder="e.g. Find gyms in Harare that don't have a website"
                 className="flex-1"
               />
@@ -125,7 +125,10 @@ export function LeadsWorkspace({ initialQuery }: { initialQuery?: string }) {
                   </div>
                   <div className="flex flex-col gap-1.5">
                     <Label htmlFor="count">Number to find (max 20)</Label>
-                    <Input id="count" name="count" type="number" min={1} max={20} defaultValue={10} required />
+                    {/* No `required` - a hidden-by-<details> invalid field would block native
+                        constraint validation with no visible error. The server validates
+                        count via discoveryCriteriaSchema and surfaces a clear error instead. */}
+                    <Input id="count" name="count" type="number" min={1} max={20} defaultValue={10} />
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-6">
@@ -161,62 +164,68 @@ export function LeadsWorkspace({ initialQuery }: { initialQuery?: string }) {
       </Card>
 
       {discoverState?.candidates && discoverState.candidates.length > 0 && (
-        <Card>
+        <Card className={discoverPending ? "opacity-50" : undefined}>
           <CardHeader>
             <CardTitle className="text-base">
               {discoverState.candidates.length} business
               {discoverState.candidates.length === 1 ? "" : "es"} found - review before saving
             </CardTitle>
-            <CardDescription>Nothing has been saved yet. Uncheck any that don&apos;t belong.</CardDescription>
+            <CardDescription>
+              {discoverPending
+                ? "A new search is running - wait for it to finish before saving these results."
+                : "Nothing has been saved yet. Uncheck any that don't belong."}
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <form action={saveAction} className="flex flex-col gap-4">
               <input type="hidden" name="candidates_json" value={JSON.stringify(discoverState.candidates)} />
-              <ul className="flex flex-col divide-y divide-border">
-                {discoverState.candidates.map((candidate, index) => (
-                  <li key={index} className="flex items-start gap-3 py-3">
-                    <input
-                      type="checkbox"
-                      name="selected"
-                      value={index}
-                      defaultChecked
-                      className="mt-1 size-4"
-                      aria-label={`Save ${candidate.name}`}
-                    />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <p className="font-medium">{candidate.name}</p>
-                        {candidate.confidence < 0.5 && <Badge variant="warning">Low confidence</Badge>}
+              <fieldset disabled={discoverPending} className="flex flex-col gap-4">
+                <ul className="flex flex-col divide-y divide-border">
+                  {discoverState.candidates.map((candidate, index) => (
+                    <li key={index} className="flex items-start gap-3 py-3">
+                      <input
+                        type="checkbox"
+                        name="selected"
+                        value={index}
+                        defaultChecked
+                        className="mt-1 size-4"
+                        aria-label={`Save ${candidate.name}`}
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="font-medium">{candidate.name}</p>
+                          {candidate.confidence < 0.5 && <Badge variant="warning">Low confidence</Badge>}
+                        </div>
+                        <p className="text-sm text-muted-foreground">
+                          {[candidate.industry, candidate.location].filter(Boolean).join(" - ") || "No industry/location found"}
+                        </p>
+                        {candidate.description && <p className="mt-1 text-sm">{candidate.description}</p>}
+                        <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                          {candidate.website && <span>{candidate.website}</span>}
+                          {candidate.phone && <span>{candidate.phone}</span>}
+                          {candidate.email && <span>{candidate.email}</span>}
+                          {candidate.source_url && (
+                            <a
+                              href={candidate.source_url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-primary hover:underline"
+                            >
+                              Source
+                            </a>
+                          )}
+                        </div>
                       </div>
-                      <p className="text-sm text-muted-foreground">
-                        {[candidate.industry, candidate.location].filter(Boolean).join(" - ") || "No industry/location found"}
-                      </p>
-                      {candidate.description && <p className="mt-1 text-sm">{candidate.description}</p>}
-                      <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                        {candidate.website && <span>{candidate.website}</span>}
-                        {candidate.phone && <span>{candidate.phone}</span>}
-                        {candidate.email && <span>{candidate.email}</span>}
-                        {candidate.source_url && (
-                          <a
-                            href={candidate.source_url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-primary hover:underline"
-                          >
-                            Source
-                          </a>
-                        )}
-                      </div>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-              {saveState?.error && <p className="text-sm text-destructive">{saveState.error}</p>}
-              <div>
-                <Button type="submit" disabled={savePending}>
-                  {savePending ? "Saving..." : "Save selected"}
-                </Button>
-              </div>
+                    </li>
+                  ))}
+                </ul>
+                {saveState?.error && <p className="text-sm text-destructive">{saveState.error}</p>}
+                <div>
+                  <Button type="submit" disabled={savePending || discoverPending}>
+                    {savePending ? "Saving..." : "Save selected"}
+                  </Button>
+                </div>
+              </fieldset>
             </form>
           </CardContent>
         </Card>

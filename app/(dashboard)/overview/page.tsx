@@ -45,13 +45,18 @@ export default async function OverviewPage() {
         <CardHeader>
           <CardTitle className="text-base">Find your next leads</CardTitle>
           <CardDescription>
-            Describe who you&apos;re looking for in plain language - the Growth Engine finds, researches, and
-            scores matching businesses in the background.
+            Describe who you&apos;re looking for in plain language - the Growth Engine searches, researches, and
+            scores matching businesses for you to review.
           </CardDescription>
         </CardHeader>
         <CardContent>
           <form action="/leads" method="GET" className="flex flex-col gap-2 sm:flex-row">
-            <Input name="q" placeholder="e.g. Find gyms in Harare that don't have a website" className="flex-1" />
+            <Input
+              name="q"
+              aria-label="Describe the businesses you're looking for"
+              placeholder="e.g. Find gyms in Harare that don't have a website"
+              className="flex-1"
+            />
             <Button type="submit" className="shrink-0 gap-1.5">
               <Search className="size-4" />
               Find leads
