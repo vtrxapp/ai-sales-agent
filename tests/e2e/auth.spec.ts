@@ -45,7 +45,9 @@ test.describe("login page", () => {
     await page.getByLabel("Email").fill("no-such-user@example.com")
     await page.getByLabel("Password").fill("definitely-wrong-password")
     await page.getByRole("button", { name: "Sign in", exact: true }).click()
-    await expect(page.getByText("Incorrect email or password.")).toBeVisible()
+    // The same error now also appears in a toast (see useActionFeedback) -
+    // scope to the form's own inline paragraph so this doesn't match both.
+    await expect(page.locator("p", { hasText: "Incorrect email or password." })).toBeVisible()
     await expect(page).toHaveURL(/\/login/)
   })
 })

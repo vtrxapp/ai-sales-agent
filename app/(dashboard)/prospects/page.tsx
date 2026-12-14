@@ -1,15 +1,17 @@
 import Link from "next/link"
-import { Building2 } from "lucide-react"
+import { Building2, LayoutGrid, List } from "lucide-react"
 
 import { createClient } from "@/lib/supabase/server"
 import { listBusinesses, type BusinessListSort } from "@/lib/services/business-service"
 import { Constants, type Enums } from "@/lib/types/database.types"
+import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select } from "@/components/ui/select"
 import { Card, CardContent } from "@/components/ui/card"
 import { EmptyState } from "@/components/dashboard/empty-state"
 import { ProspectsTable } from "@/components/prospects/prospects-table"
+import { BoardView } from "@/components/prospects/board-view"
 
 type SearchParams = {
   industry?: string
@@ -35,6 +37,7 @@ type SearchParams = {
   primary_opportunity_priority?: string
   min_personalization_score?: string
   sort?: string
+  view?: string
   saved?: string
   duplicates?: string
 }
@@ -96,8 +99,18 @@ export default async function ProspectsPage({
   )
 
   const hasAnyFilter = Object.entries(params).some(
-    ([key, value]) => key !== "saved" && key !== "duplicates" && key !== "sort" && !!value
+    ([key, value]) => key !== "saved" && key !== "duplicates" && key !== "sort" && key !== "view" && !!value
   )
+
+  const view = params.view === "board" ? "board" : "table"
+  const viewHref = (nextView: "table" | "board") => {
+    const query = new URLSearchParams(
+      Object.entries(params).filter(([key, value]) => key !== "view" && key !== "saved" && key !== "duplicates" && !!value) as [string, string][]
+    )
+    if (nextView === "board") query.set("view", "board")
+    const qs = query.toString()
+    return qs ? `/prospects?${qs}` : "/prospects"
+  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -108,9 +121,31 @@ export default async function ProspectsPage({
             Every business the Growth Engine has discovered, researched, or scored.
           </p>
         </div>
-        <Button asChild variant="outline">
-          <Link href="/leads">Find leads</Link>
-        </Button>
+        <div className="flex items-center gap-2">
+          <div className="flex rounded-md border border-border p-0.5">
+            <Link
+              href={viewHref("table")}
+              className={cn(
+                "flex items-center gap-1.5 rounded px-2.5 py-1.5 text-sm",
+                view === "table" ? "bg-muted font-medium" : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              <List className="size-4" /> Table
+            </Link>
+            <Link
+              href={viewHref("board")}
+              className={cn(
+                "flex items-center gap-1.5 rounded px-2.5 py-1.5 text-sm",
+                view === "board" ? "bg-muted font-medium" : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              <LayoutGrid className="size-4" /> Board
+            </Link>
+          </div>
+          <Button asChild variant="outline">
+            <Link href="/leads">Find leads</Link>
+          </Button>
+        </div>
       </div>
 
       {params.saved && (
@@ -318,6 +353,8 @@ export default async function ProspectsPage({
             ) : undefined
           }
         />
+      ) : view === "board" ? (
+        <BoardView businesses={businesses} />
       ) : (
         <ProspectsTable businesses={businesses} />
       )}
