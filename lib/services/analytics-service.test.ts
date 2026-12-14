@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import {
+  fetchAllRows,
   summarizeCampaigns,
   summarizePipeline,
   summarizeSendAttempts,
@@ -12,6 +13,78 @@ import {
   summarizeLeadsByIndustry,
   summarizeOutreachActivity,
 } from "./analytics-service"
+
+describe("fetchAllRows", () => {
+  it("returns all rows from a single page shorter than the page size", async () => {
+    const result = await fetchAllRows(
+      "widgets",
+      async () => ({ data: [{ id: 1 }, { id: 2 }], error: null }),
+      10
+    )
+    expect(result).toEqual([{ id: 1 }, { id: 2 }])
+  })
+
+  it("keeps requesting the next page until one comes back short, concatenating in order", async () => {
+    const pages = [[{ id: 1 }, { id: 2 }], [{ id: 3 }, { id: 4 }], [{ id: 5 }]]
+    const requestedRanges: { from: number; to: number }[] = []
+
+    const result = await fetchAllRows(
+      "widgets",
+      async (from, to) => {
+        requestedRanges.push({ from, to })
+        return { data: pages[requestedRanges.length - 1], error: null }
+      },
+      2
+    )
+
+    expect(result).toEqual([{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }, { id: 5 }])
+    expect(requestedRanges).toEqual([
+      { from: 0, to: 1 },
+      { from: 2, to: 3 },
+      { from: 4, to: 5 },
+    ])
+  })
+
+  it("issues one extra request when the row count is an exact multiple of the page size", async () => {
+    // Without this, a table with exactly `pageSize` rows would look identical
+    // to one with more - a short final page is what signals "no more rows".
+    const pages = [[{ id: 1 }, { id: 2 }], []]
+    let calls = 0
+
+    const result = await fetchAllRows(
+      "widgets",
+      async () => {
+        const page = pages[calls]
+        calls += 1
+        return { data: page, error: null }
+      },
+      2
+    )
+
+    expect(result).toEqual([{ id: 1 }, { id: 2 }])
+    expect(calls).toBe(2)
+  })
+
+  it("throws a labeled error as soon as any page errors, without paging further", async () => {
+    let calls = 0
+    await expect(
+      fetchAllRows(
+        "widgets",
+        async () => {
+          calls += 1
+          return { data: null, error: { message: "connection reset" } }
+        },
+        10
+      )
+    ).rejects.toThrow("Failed to load widgets: connection reset")
+    expect(calls).toBe(1)
+  })
+
+  it("treats a null data page as empty rather than throwing", async () => {
+    const result = await fetchAllRows("widgets", async () => ({ data: null, error: null }), 10)
+    expect(result).toEqual([])
+  })
+})
 
 describe("summarizeCampaigns", () => {
   it("returns all zeros for no campaigns", () => {

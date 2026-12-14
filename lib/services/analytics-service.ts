@@ -2,6 +2,32 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 
 import type { Database, Enums } from "@/lib/types/database.types"
 
+// PostgREST caps rows per request (Supabase's db.max_rows, commonly 1000)
+// and truncates silently past it - a plain .select() on an unbounded table
+// would undercount every downstream total/chart/KPI with no indication.
+// Every row-returning query below (anything that isn't a head/count-only
+// request) goes through this instead, paging by primary key until a page
+// comes back short.
+const PAGE_SIZE = 1000
+
+export async function fetchAllRows<T>(
+  label: string,
+  fetchPage: (
+    from: number,
+    to: number
+  ) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>,
+  pageSize: number = PAGE_SIZE
+): Promise<T[]> {
+  const rows: T[] = []
+  for (let from = 0; ; from += pageSize) {
+    const { data, error } = await fetchPage(from, from + pageSize - 1)
+    if (error) throw new Error(`Failed to load ${label}: ${error.message}`)
+    const page = data ?? []
+    rows.push(...page)
+    if (page.length < pageSize) return rows
+  }
+}
+
 export type OverviewStats = {
   totalProducts: number
   totalCampaigns: number
@@ -54,14 +80,16 @@ export async function getOverviewStats(
 ): Promise<OverviewStats> {
   const [{ count: totalProducts }, campaigns] = await Promise.all([
     supabase.from("products").select("*", { count: "exact", head: true }),
-    supabase.from("campaigns").select("id, product_id, status"),
+    fetchAllRows("campaign stats", (from, to) =>
+      supabase
+        .from("campaigns")
+        .select("id, product_id, status")
+        .order("id", { ascending: true })
+        .range(from, to)
+    ),
   ])
 
-  if (campaigns.error) {
-    throw new Error(`Failed to load campaign stats: ${campaigns.error.message}`)
-  }
-
-  return summarizeCampaigns(campaigns.data, totalProducts ?? 0)
+  return summarizeCampaigns(campaigns, totalProducts ?? 0)
 }
 
 export type PipelineStats = {
@@ -176,49 +204,76 @@ export function summarizeSendAttempts(
 export async function getOutreachStats(supabase: SupabaseClient<Database>): Promise<OutreachStats> {
   const [
     qualifiedResult,
-    opportunitiesResult,
-    strategiesResult,
+    opportunities,
+    strategies,
     needsReviewResult,
     approvedResult,
-    highPriorityResult,
-    sendAttemptsResult,
+    highPriority,
+    sendAttempts,
   ] = await Promise.all([
     supabase.from("businesses").select("*", { count: "exact", head: true }).eq("pipeline_status", "QUALIFIED"),
-    supabase.from("opportunities").select("business_id").not("status", "eq", "REJECTED").not("status", "eq", "CLOSED"),
-    supabase.from("sales_strategies").select("business_id, recommended_channel").eq("status", "ACTIVE"),
+    fetchAllRows("opportunities", (from, to) =>
+      supabase
+        .from("opportunities")
+        .select("business_id")
+        .not("status", "eq", "REJECTED")
+        .not("status", "eq", "CLOSED")
+        .order("id", { ascending: true })
+        .range(from, to)
+    ),
+    fetchAllRows("sales strategies", (from, to) =>
+      supabase
+        .from("sales_strategies")
+        .select("business_id, recommended_channel")
+        .eq("status", "ACTIVE")
+        .order("id", { ascending: true })
+        .range(from, to)
+    ),
     supabase.from("outreach_drafts").select("*", { count: "exact", head: true }).eq("status", "NEEDS_REVIEW"),
     supabase.from("outreach_drafts").select("*", { count: "exact", head: true }).eq("status", "READY_TO_SEND"),
-    supabase.from("opportunities").select("status").in("priority", ["CRITICAL", "HIGH"]),
-    supabase.from("outreach_send_attempts").select("status, channel, business_id"),
+    fetchAllRows("high-priority opportunities", (from, to) =>
+      supabase
+        .from("opportunities")
+        .select("status")
+        .in("priority", ["CRITICAL", "HIGH"])
+        .order("id", { ascending: true })
+        .range(from, to)
+    ),
+    fetchAllRows("send attempts", (from, to) =>
+      supabase
+        .from("outreach_send_attempts")
+        .select("status, channel, business_id")
+        .order("id", { ascending: true })
+        .range(from, to)
+    ),
   ])
 
   if (qualifiedResult.error) throw new Error(`Failed to load qualified prospect count: ${qualifiedResult.error.message}`)
-  if (opportunitiesResult.error) throw new Error(`Failed to load opportunities: ${opportunitiesResult.error.message}`)
-  if (strategiesResult.error) throw new Error(`Failed to load sales strategies: ${strategiesResult.error.message}`)
   if (needsReviewResult.error) throw new Error(`Failed to load drafts needing review: ${needsReviewResult.error.message}`)
   if (approvedResult.error) throw new Error(`Failed to load approved drafts: ${approvedResult.error.message}`)
-  if (highPriorityResult.error) throw new Error(`Failed to load high-priority opportunities: ${highPriorityResult.error.message}`)
-  if (sendAttemptsResult.error) throw new Error(`Failed to load send attempts: ${sendAttemptsResult.error.message}`)
 
-  const prospectsWithOpportunities = new Set(opportunitiesResult.data.map((o) => o.business_id)).size
+  const prospectsWithOpportunities = new Set(opportunities.map((o) => o.business_id)).size
   const prospectsReadyForOutreach = new Set(
-    strategiesResult.data.filter((s) => s.recommended_channel !== "NONE").map((s) => s.business_id)
+    strategies.filter((s) => s.recommended_channel !== "NONE").map((s) => s.business_id)
   ).size
-  const highPriorityOpportunities = highPriorityResult.data.filter(
+  const highPriorityOpportunities = highPriority.filter(
     (o) => o.status !== "REJECTED" && o.status !== "CLOSED"
   ).length
 
-  const sentBusinessIds = [...new Set(sendAttemptsResult.data.map((a) => a.business_id))]
+  const sentBusinessIds = [...new Set(sendAttempts.map((a) => a.business_id))]
   const industryByBusinessId = new Map<string, string | null>()
   if (sentBusinessIds.length > 0) {
-    const { data: industries, error: industryError } = await supabase
-      .from("businesses")
-      .select("id, industry")
-      .in("id", sentBusinessIds)
-    if (industryError) throw new Error(`Failed to load business industries: ${industryError.message}`)
+    const industries = await fetchAllRows("business industries", (from, to) =>
+      supabase
+        .from("businesses")
+        .select("id, industry")
+        .in("id", sentBusinessIds)
+        .order("id", { ascending: true })
+        .range(from, to)
+    )
     for (const b of industries) industryByBusinessId.set(b.id, b.industry)
   }
-  const sendStats = summarizeSendAttempts(sendAttemptsResult.data, industryByBusinessId)
+  const sendStats = summarizeSendAttempts(sendAttempts, industryByBusinessId)
 
   return {
     qualifiedProspects: qualifiedResult.count ?? 0,
@@ -232,12 +287,14 @@ export async function getOutreachStats(supabase: SupabaseClient<Database>): Prom
 }
 
 export async function getPipelineStats(supabase: SupabaseClient<Database>): Promise<PipelineStats> {
-  const { data, error } = await supabase
-    .from("businesses")
-    .select("pipeline_status, lead_scores(classification)")
-    .returns<{ pipeline_status: Enums<"pipeline_status">; lead_scores: { classification: Enums<"lead_classification"> }[] | { classification: Enums<"lead_classification"> } | null }[]>()
-
-  if (error) throw new Error(`Failed to load pipeline stats: ${error.message}`)
+  const data = await fetchAllRows("pipeline stats", (from, to) =>
+    supabase
+      .from("businesses")
+      .select("pipeline_status, lead_scores(classification)")
+      .order("id", { ascending: true })
+      .range(from, to)
+      .returns<{ pipeline_status: Enums<"pipeline_status">; lead_scores: { classification: Enums<"lead_classification"> }[] | { classification: Enums<"lead_classification"> } | null }[]>()
+  )
 
   return summarizePipeline(
     data.map((row) => {
@@ -307,18 +364,30 @@ export function summarizeResponseRates(
 }
 
 export async function getResponseStats(supabase: SupabaseClient<Database>): Promise<ResponseStats> {
-  const [needsResponseResult, sentResult, responsesResult] = await Promise.all([
+  const [needsResponseResult, sentAttempts, responses] = await Promise.all([
     supabase.from("conversations").select("*", { count: "exact", head: true }).eq("status", "WAITING_FOR_US"),
-    supabase.from("outreach_send_attempts").select("business_id, channel").eq("status", "SENT"),
-    supabase.from("inbound_messages").select("business_id, channel, intent").not("business_id", "is", null),
+    fetchAllRows("sent messages", (from, to) =>
+      supabase
+        .from("outreach_send_attempts")
+        .select("business_id, channel")
+        .eq("status", "SENT")
+        .order("id", { ascending: true })
+        .range(from, to)
+    ),
+    fetchAllRows("responses", (from, to) =>
+      supabase
+        .from("inbound_messages")
+        .select("business_id, channel, intent")
+        .not("business_id", "is", null)
+        .order("id", { ascending: true })
+        .range(from, to)
+    ),
   ])
   if (needsResponseResult.error) throw new Error(`Failed to count conversations needing response: ${needsResponseResult.error.message}`)
-  if (sentResult.error) throw new Error(`Failed to load sent messages: ${sentResult.error.message}`)
-  if (responsesResult.error) throw new Error(`Failed to load responses: ${responsesResult.error.message}`)
 
   const rates = summarizeResponseRates(
-    sentResult.data,
-    responsesResult.data as ResponseForRate[]
+    sentAttempts,
+    responses as ResponseForRate[]
   )
 
   return { needsResponseCount: needsResponseResult.count ?? 0, ...rates }
@@ -336,32 +405,44 @@ export type OpportunityResponseStats = {
 // opportunity it was about, grouped by type. Real counts only: an
 // opportunity type with no sends yet simply doesn't appear.
 export async function getOpportunityResponseStats(supabase: SupabaseClient<Database>): Promise<OpportunityResponseStats[]> {
-  const { data: sentDrafts, error: sentError } = await supabase
-    .from("outreach_send_attempts")
-    .select("business_id, outreach_draft_id")
-    .eq("status", "SENT")
-  if (sentError) throw new Error(`Failed to load sent messages: ${sentError.message}`)
+  const sentDrafts = await fetchAllRows("sent messages", (from, to) =>
+    supabase
+      .from("outreach_send_attempts")
+      .select("business_id, outreach_draft_id")
+      .eq("status", "SENT")
+      .order("id", { ascending: true })
+      .range(from, to)
+  )
   if (sentDrafts.length === 0) return []
 
   const draftIds = [...new Set(sentDrafts.map((s) => s.outreach_draft_id))]
-  const { data: drafts, error: draftsError } = await supabase
-    .from("outreach_drafts")
-    .select("id, opportunity_id")
-    .in("id", draftIds)
-  if (draftsError) throw new Error(`Failed to load drafts: ${draftsError.message}`)
+  const drafts = await fetchAllRows("drafts", (from, to) =>
+    supabase
+      .from("outreach_drafts")
+      .select("id, opportunity_id")
+      .in("id", draftIds)
+      .order("id", { ascending: true })
+      .range(from, to)
+  )
 
   const opportunityIds = [...new Set(drafts.map((d) => d.opportunity_id))]
-  const { data: opportunities, error: opportunitiesError } = await supabase
-    .from("opportunities")
-    .select("id, opportunity_type")
-    .in("id", opportunityIds)
-  if (opportunitiesError) throw new Error(`Failed to load opportunities: ${opportunitiesError.message}`)
+  const opportunities = await fetchAllRows("opportunities", (from, to) =>
+    supabase
+      .from("opportunities")
+      .select("id, opportunity_type")
+      .in("id", opportunityIds)
+      .order("id", { ascending: true })
+      .range(from, to)
+  )
 
-  const { data: responses, error: responsesError } = await supabase
-    .from("inbound_messages")
-    .select("business_id, intent")
-    .not("business_id", "is", null)
-  if (responsesError) throw new Error(`Failed to load responses: ${responsesError.message}`)
+  const responses = await fetchAllRows("responses", (from, to) =>
+    supabase
+      .from("inbound_messages")
+      .select("business_id, intent")
+      .not("business_id", "is", null)
+      .order("id", { ascending: true })
+      .range(from, to)
+  )
 
   const opportunityTypeByDraftId = new Map<string, Enums<"opportunity_type">>()
   const opportunityTypeById = new Map(opportunities.map((o) => [o.id, o.opportunity_type]))
@@ -510,9 +591,11 @@ export async function getLeadsOverTimeStats(
   const now = new Date()
   const since = resolveDateRangeSince(range, now)
 
-  const query = supabase.from("businesses").select("discovered_at")
-  const { data, error } = await (since ? query.gte("discovered_at", since.toISOString()) : query)
-  if (error) throw new Error(`Failed to load leads over time: ${error.message}`)
+  const data = await fetchAllRows("leads over time", (from, to) => {
+    let query = supabase.from("businesses").select("discovered_at")
+    if (since) query = query.gte("discovered_at", since.toISOString())
+    return query.order("id", { ascending: true }).range(from, to)
+  })
 
   return summarizeLeadsOverTime(data, since ?? earliestDate(data.map((b) => b.discovered_at)) ?? now, now)
 }
@@ -533,9 +616,11 @@ export async function getLeadsByIndustryStats(
   range: DateRangeOption
 ): Promise<RankedItem[]> {
   const since = resolveDateRangeSince(range)
-  const query = supabase.from("businesses").select("industry, discovered_at")
-  const { data, error } = await (since ? query.gte("discovered_at", since.toISOString()) : query)
-  if (error) throw new Error(`Failed to load leads by industry: ${error.message}`)
+  const data = await fetchAllRows("leads by industry", (from, to) => {
+    let query = supabase.from("businesses").select("industry, discovered_at")
+    if (since) query = query.gte("discovered_at", since.toISOString())
+    return query.order("id", { ascending: true }).range(from, to)
+  })
 
   return summarizeLeadsByIndustry(data)
 }
@@ -569,9 +654,11 @@ export async function getOutreachActivityStats(
   const now = new Date()
   const since = resolveDateRangeSince(range, now)
 
-  const query = supabase.from("outreach_send_attempts").select("attempted_at, status")
-  const { data, error } = await (since ? query.gte("attempted_at", since.toISOString()) : query)
-  if (error) throw new Error(`Failed to load outreach activity: ${error.message}`)
+  const data = await fetchAllRows("outreach activity", (from, to) => {
+    let query = supabase.from("outreach_send_attempts").select("attempted_at, status")
+    if (since) query = query.gte("attempted_at", since.toISOString())
+    return query.order("id", { ascending: true }).range(from, to)
+  })
 
   return summarizeOutreachActivity(data, since ?? earliestDate(data.map((a) => a.attempted_at)) ?? now, now)
 }
