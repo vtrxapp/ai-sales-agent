@@ -11,6 +11,7 @@ import { resolveRecipient, listSendAttempts } from "@/lib/services/outreach-send
 import { getWhatsAppConfigStatus, getEmailConfigStatus } from "@/lib/outreach"
 import { listConversationsForBusiness } from "@/lib/services/response-dashboard-service"
 import type { Enums, Tables } from "@/lib/types/database.types"
+import { cn } from "@/lib/utils"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table"
@@ -104,12 +105,29 @@ const NEXT_ACTION_LABELS: Record<NextAction, string> = {
   NO_ACTION: "No action needed",
 }
 
+type ProspectTab = "overview" | "research" | "outreach" | "activity"
+
+const PROSPECT_TABS: { key: ProspectTab; label: string }[] = [
+  { key: "overview", label: "Overview" },
+  { key: "research", label: "Research & opportunities" },
+  { key: "outreach", label: "Outreach & responses" },
+  { key: "activity", label: "Activity" },
+]
+
+function isProspectTab(value: string | undefined): value is ProspectTab {
+  return PROSPECT_TABS.some((t) => t.key === value)
+}
+
 export default async function ProspectDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>
+  searchParams: Promise<{ tab?: string }>
 }) {
   const { id } = await params
+  const { tab: tabParam } = await searchParams
+  const tab: ProspectTab = isProspectTab(tabParam) ? tabParam : "overview"
   const supabase = await createClient()
   const business = await getBusinessById(supabase, id)
   if (!business) notFound()
@@ -200,6 +218,22 @@ export default async function ProspectDetailPage({
         </div>
       </div>
 
+      <div className="flex flex-wrap gap-1 rounded-md border border-border p-0.5 sm:w-fit">
+        {PROSPECT_TABS.map((t) => (
+          <Link
+            key={t.key}
+            href={t.key === "overview" ? `/prospects/${id}` : `/prospects/${id}?tab=${t.key}`}
+            className={cn(
+              "rounded px-3 py-1.5 text-sm",
+              tab === t.key ? "bg-muted font-medium" : "text-muted-foreground hover:text-foreground"
+            )}
+          >
+            {t.label}
+          </Link>
+        ))}
+      </div>
+
+      <div className={tab === "overview" ? "contents" : "hidden"}>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
@@ -311,7 +345,9 @@ export default async function ProspectDetailPage({
           )}
         </CardContent>
       </Card>
+      </div>
 
+      <div className={tab === "outreach" ? "contents" : "hidden"}>
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Outreach</CardTitle>
@@ -452,7 +488,9 @@ export default async function ProspectDetailPage({
           )}
         </CardContent>
       </Card>
+      </div>
 
+      <div className={tab === "overview" ? "contents" : "hidden"}>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
@@ -523,7 +561,9 @@ export default async function ProspectDetailPage({
           </CardContent>
         </Card>
       </div>
+      </div>
 
+      <div className={tab === "research" ? "contents" : "hidden"}>
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Lead score</CardTitle>
@@ -752,7 +792,9 @@ export default async function ProspectDetailPage({
           <AddOpportunityForm businessId={business.id} />
         </CardContent>
       </Card>
+      </div>
 
+      <div className={tab === "overview" ? "contents" : "hidden"}>
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Contacts</CardTitle>
@@ -781,7 +823,9 @@ export default async function ProspectDetailPage({
           <AddContactForm businessId={business.id} />
         </CardContent>
       </Card>
+      </div>
 
+      <div className={tab === "activity" ? "contents" : "hidden"}>
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Activity</CardTitle>
@@ -790,6 +834,7 @@ export default async function ProspectDetailPage({
           <ActivityFeed activities={activities} />
         </CardContent>
       </Card>
+      </div>
     </div>
   )
 }

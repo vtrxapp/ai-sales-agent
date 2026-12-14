@@ -13,6 +13,7 @@ import { Constants, type Enums } from "@/lib/types/database.types"
 import { useActionFeedback } from "@/lib/hooks/use-action-feedback"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Select } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 
@@ -40,6 +41,21 @@ export function ProspectsTable({ businesses }: { businesses: BusinessListItem[] 
   useActionFeedback(researchState)
   useActionFeedback(scoreState)
   useActionFeedback(statusState)
+
+  // businesses changes whenever a filter/status-chip link navigates to a
+  // new URL, without remounting this component - drop selections for rows
+  // that are no longer in view so the displayed count and the bulk-action
+  // form submission never diverge. Adjusted during render (React's
+  // recommended pattern for this), not in an effect.
+  const [prevBusinesses, setPrevBusinesses] = useState(businesses)
+  if (businesses !== prevBusinesses) {
+    setPrevBusinesses(businesses)
+    const visibleIds = new Set(businesses.map((b) => b.id))
+    setSelected((prev) => {
+      const next = new Set([...prev].filter((id) => visibleIds.has(id)))
+      return next.size === prev.size ? prev : next
+    })
+  }
 
   function toggle(id: string) {
     setSelected((prev) => {
@@ -118,11 +134,9 @@ export function ProspectsTable({ businesses }: { businesses: BusinessListItem[] 
         <TableHeader>
           <TableRow>
             <TableHead className="w-8">
-              <input
-                type="checkbox"
-                className="size-4"
+              <Checkbox
                 checked={selected.size === businesses.length && businesses.length > 0}
-                onChange={toggleAll}
+                onCheckedChange={toggleAll}
                 aria-label="Select all"
               />
             </TableHead>
@@ -143,13 +157,11 @@ export function ProspectsTable({ businesses }: { businesses: BusinessListItem[] 
           {businesses.map((business) => (
             <TableRow key={business.id}>
               <TableCell>
-                <input
-                  type="checkbox"
+                <Checkbox
                   name="business_ids"
                   value={business.id}
                   checked={selected.has(business.id)}
-                  onChange={() => toggle(business.id)}
-                  className="size-4"
+                  onCheckedChange={() => toggle(business.id)}
                   aria-label={`Select ${business.name}`}
                 />
               </TableCell>
