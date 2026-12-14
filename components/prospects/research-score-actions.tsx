@@ -20,22 +20,26 @@ export function ResearchScoreActions({ businessId }: { businessId: string }) {
         <form action={researchAction}>
           <input type="hidden" name="business_id" value={businessId} />
           <Button type="submit" size="sm" variant="outline" disabled={researchPending}>
-            {researchPending ? "Researching..." : "Research"}
-          </Button>
-        </form>
-        <form action={scoreAction}>
-          <input type="hidden" name="business_id" value={businessId} />
-          <Button type="submit" size="sm" variant="outline" disabled={scorePending}>
-            {scorePending ? "Scoring..." : "Score"}
+            {researchPending ? "Researching..." : "1. Research"}
           </Button>
         </form>
         <form action={auditAction}>
           <input type="hidden" name="business_id" value={businessId} />
           <Button type="submit" size="sm" variant="outline" disabled={auditPending}>
-            {auditPending ? "Auditing website..." : "Audit Website"}
+            {auditPending ? "Checking website..." : "2. Check website"}
+          </Button>
+        </form>
+        <form action={scoreAction}>
+          <input type="hidden" name="business_id" value={businessId} />
+          <Button type="submit" size="sm" variant="outline" disabled={scorePending}>
+            {scorePending ? "Scoring..." : "3. Score"}
           </Button>
         </form>
       </div>
+      <p className="max-w-sm text-xs text-muted-foreground">
+        Each button uses a small amount of AI credit and can take up to a minute. Best order: research, then check
+        the website (if it has one), then score.
+      </p>
       {researchState?.error && <p className="text-sm text-destructive">{researchState.error}</p>}
       {researchState?.success && <p className="text-sm text-success">{researchState.success}</p>}
       {scoreState?.error && <p className="text-sm text-destructive">{scoreState.error}</p>}

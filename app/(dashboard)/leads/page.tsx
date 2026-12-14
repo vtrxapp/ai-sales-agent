@@ -4,6 +4,7 @@ import { listRecentLeadSearches, toView } from "@/lib/services/lead-search-servi
 import { LeadsWorkspace } from "@/components/leads/leads-workspace"
 import { QuickAddForm } from "@/components/leads/quick-add-form"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { StepHint } from "@/components/dashboard/step-hint"
 
 export default async function LeadsPage({
   searchParams,
@@ -24,6 +25,11 @@ export default async function LeadsPage({
           a smaller list of genuinely relevant prospects beats a large irrelevant one.
         </p>
       </div>
+
+      <StepHint steps={[1, 2]}>
+        Describe the businesses you want, then check the list the AI finds. Tick the good ones and save them -
+        nothing is contacted at this stage.
+      </StepHint>
 
       <LeadsWorkspace initialQuery={q} recent={recent} />
 

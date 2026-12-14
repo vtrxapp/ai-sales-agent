@@ -13,6 +13,8 @@ import { Card, CardContent } from "@/components/ui/card"
 import { EmptyState } from "@/components/dashboard/empty-state"
 import { ProspectsTable } from "@/components/prospects/prospects-table"
 import { BoardView } from "@/components/prospects/board-view"
+import { pipelineStatusLabel, leadClassificationLabel } from "@/lib/labels"
+import { StepHint } from "@/components/dashboard/step-hint"
 
 type SearchParams = {
   q?: string
@@ -166,6 +168,11 @@ export default async function ProspectsPage({
         </div>
       </div>
 
+      <StepHint steps={[3, 4]}>
+        Everyone you&apos;ve saved. Open a business to research it, check its website and score it, then set its stage
+        (for example &quot;Good fit&quot;) so you know who to contact first.
+      </StepHint>
+
       {params.saved && (
         <p className="rounded-md border border-border bg-card p-3 text-sm">
           Saved {params.saved} business{params.saved === "1" ? "" : "es"}
@@ -216,7 +223,7 @@ export default async function ProspectsPage({
                       : "text-muted-foreground hover:bg-muted hover:text-foreground"
                   )}
                 >
-                  {status}
+                  {pipelineStatusLabel(status)}
                 </Link>
               ))}
             </div>
@@ -233,7 +240,7 @@ export default async function ProspectsPage({
                     <option value="">Any status</option>
                     {Constants.public.Enums.pipeline_status.map((status) => (
                       <option key={status} value={status}>
-                        {status}
+                        {pipelineStatusLabel(status)}
                       </option>
                     ))}
                   </Select>
@@ -241,7 +248,7 @@ export default async function ProspectsPage({
                     <option value="">Any priority</option>
                     {Constants.public.Enums.lead_classification.map((c) => (
                       <option key={c} value={c}>
-                        {c}
+                        {leadClassificationLabel(c)}
                       </option>
                     ))}
                   </Select>

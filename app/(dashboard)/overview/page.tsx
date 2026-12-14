@@ -325,13 +325,13 @@ export default async function OverviewPage({
       <Card>
         <CardHeader>
           <CardTitle className="text-base">What should I do next?</CardTitle>
-          <CardDescription>AI-generated growth recommendations, grounded in real data.</CardDescription>
+          <CardDescription>Personalised AI suggestions are planned but not built yet.</CardDescription>
         </CardHeader>
         <CardContent>
           <EmptyState
             icon={Sparkles}
             title="Not available yet"
-            description="The AI Growth Advisor (Phase 8) synthesizes recommendations across leads, campaigns, and conversion data. It isn't built yet - the high-scoring-prospects nudge above is a real computed count, not an AI recommendation."
+            description="For now, use the suggestions near the top of this page - they come from real counts of your leads, drafts and replies."
           />
         </CardContent>
       </Card>

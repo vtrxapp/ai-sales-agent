@@ -10,6 +10,8 @@ import { Select } from "@/components/ui/select"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Suggestions, type Suggestion } from "@/components/dashboard/suggestions"
 import { AssignUnmatchedMessageForm } from "@/components/responses/assign-unmatched-message-form"
+import { pipelineStatusLabel } from "@/lib/labels"
+import { StepHint } from "@/components/dashboard/step-hint"
 
 type SearchParams = {
   status?: string
@@ -100,6 +102,11 @@ export default async function ResponsesPage({ searchParams }: { searchParams: Pr
         </p>
       </div>
 
+      <StepHint steps={[6]}>
+        Email replies to your outreach appear here within a minute or two, with an AI summary of what the person
+        wants. Open a conversation to write a reply - you approve it before it&apos;s sent.
+      </StepHint>
+
       <Suggestions items={suggestions} />
 
       <Card>
@@ -150,12 +157,12 @@ export default async function ResponsesPage({ searchParams }: { searchParams: Pr
               </Select>
             </div>
             <div className="flex flex-col gap-1">
-              <label className="text-xs text-muted-foreground">CRM stage</label>
+              <label className="text-xs text-muted-foreground">Stage</label>
               <Select name="crm_stage" defaultValue={crmStage ?? ""} className="w-40">
                 <option value="">All</option>
                 {Constants.public.Enums.pipeline_status.map((s) => (
                   <option key={s} value={s}>
-                    {s}
+                    {pipelineStatusLabel(s)}
                   </option>
                 ))}
               </Select>
@@ -242,7 +249,7 @@ export default async function ResponsesPage({ searchParams }: { searchParams: Pr
           <CardHeader>
             <CardTitle className="text-base">Unmatched messages</CardTitle>
             <CardDescription>
-              Received but not confidently matched to a known business - assign manually rather than guessing.
+              Replies we couldn&apos;t link to one of your prospects for certain. Pick the right business for each one, and the AI will then analyse it.
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-3">

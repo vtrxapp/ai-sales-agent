@@ -6,6 +6,7 @@ import { listAllSendAttempts } from "@/lib/services/outreach-send-service"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table"
+import { StepHint } from "@/components/dashboard/step-hint"
 
 export default async function OutreachPage() {
   const supabase = await createClient()
@@ -21,10 +22,15 @@ export default async function OutreachPage() {
       <div>
         <h1 className="text-xl font-semibold">Outreach</h1>
         <p className="text-sm text-muted-foreground">
-          Sending infrastructure status and the permanent record of every send attempt. Nothing is ever sent
-          automatically - every row here came from an explicit human confirmation on a prospect&apos;s page.
+          Whether email and WhatsApp sending are set up, and a record of every message sent. Messages are only ever
+          sent when you click Send on a prospect&apos;s page.
         </p>
       </div>
+
+      <StepHint steps={[6]}>
+        To send a message, open a prospect, go to its Outreach tab, approve a draft and click Send. Check here
+        afterwards to confirm it went out.
+      </StepHint>
 
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
         <Card>
@@ -54,7 +60,7 @@ export default async function OutreachPage() {
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Email</CardTitle>
-            <CardDescription>Resend, behind the same provider-agnostic abstraction as WhatsApp.</CardDescription>
+            <CardDescription>Outreach emails are sent through Resend.</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-2 text-sm">
             <Badge variant={emailStatus.configured ? "success" : "destructive"} className="w-fit">
@@ -64,6 +70,10 @@ export default async function OutreachPage() {
               <>
                 <StatusField label="From" value={emailStatus.fromName ? `${emailStatus.fromName} <${emailStatus.fromEmail}>` : emailStatus.fromEmail} />
                 <StatusField label="API key" value="********" />
+                <StatusField
+                  label="Replies go to"
+                  value={emailStatus.replyTo ?? "Not set up - replies go to the From address and won't appear on the Responses page"}
+                />
               </>
             ) : (
               <p className="text-muted-foreground">

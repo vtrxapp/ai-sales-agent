@@ -4,6 +4,7 @@ import type { BusinessListItem } from "@/lib/services/business-service"
 import { Constants, type Enums } from "@/lib/types/database.types"
 import { Badge } from "@/components/ui/badge"
 import { StatusControl } from "@/components/prospects/status-control"
+import { pipelineStatusLabel } from "@/lib/labels"
 
 // The former standalone /pipeline page, now the "Board" view of
 // /prospects (components/shell relocated it out of the sidebar - see
@@ -20,7 +21,7 @@ export function BoardView({ businesses }: { businesses: BusinessListItem[] }) {
       {columns.map((column) => (
         <div key={column.status} className="flex w-72 shrink-0 flex-col gap-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold">{column.status}</h2>
+            <h2 className="text-sm font-semibold">{pipelineStatusLabel(column.status)}</h2>
             <Badge variant="secondary">{column.businesses.length}</Badge>
           </div>
           <div className="flex flex-col gap-2">

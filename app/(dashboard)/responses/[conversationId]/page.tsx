@@ -13,6 +13,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { ConversationActions } from "@/components/responses/conversation-actions"
 import { ReclassifyButton } from "@/components/responses/reclassify-button"
 import { ResponseComposer } from "@/components/responses/response-composer"
+import { pipelineStatusLabel } from "@/lib/labels"
 
 export default async function ConversationDetailPage({
   params,
@@ -94,7 +95,7 @@ export default async function ConversationDetailPage({
                 Lead score: {leadScore.total_score}/100 ({leadScore.classification})
               </p>
             )}
-            <p className="text-muted-foreground">Pipeline: {business.pipeline_status}</p>
+            <p className="text-muted-foreground">Stage: {pipelineStatusLabel(business.pipeline_status)}</p>
             {business.do_not_contact && <Badge variant="destructive" className="w-fit">Do Not Contact</Badge>}
           </CardContent>
         </Card>
