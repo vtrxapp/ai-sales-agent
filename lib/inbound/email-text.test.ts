@@ -39,6 +39,10 @@ describe("htmlToReadableText", () => {
 })
 
 describe("decodeHtmlEntities", () => {
+  it("decodes accented letters and currency symbols", () => {
+    expect(decodeHtmlEntities("caf&eacute; &Eacute;cole &euro;5 &pound;3")).toBe("caf\u00e9 \u00c9cole \u20ac5 \u00a33")
+  })
+
   it("decodes named, decimal and hex entities and leaves unknown ones alone", () => {
     expect(decodeHtmlEntities("a&nbsp;b &amp; c &#39;d&#39; &#x2019; &unknownthing;")).toBe("a b & c 'd' ’ &unknownthing;")
   })
@@ -59,6 +63,15 @@ describe("stripLeftoverCss", () => {
     expect(stripLeftoverCss(normal)).toBe(normal)
   })
 
+  it("removes a single leading CSS rule too", () => {
+    expect(readableMessageBody("body { margin: 0; } Hello there")).toBe("Hello there")
+  })
+
+  it("keeps CSS that appears inside the sender's message (not at the start)", () => {
+    const msg = "Here is the snippet you asked for: a { color: red; } b { color: blue; } Thanks"
+    expect(readableMessageBody(msg)).toBe(msg)
+  })
+
   it("removes @media blocks with nested rules", () => {
     const withMedia = "a { color: red; } b { color: blue; } @media (max-width: 600px) { .x { width: 100%; } } Real text here"
     expect(stripLeftoverCss(withMedia)).toBe("Real text here")
@@ -66,8 +79,9 @@ describe("stripLeftoverCss", () => {
 })
 
 describe("readableMessageBody", () => {
-  it("returns plain messages unchanged", () => {
+  it("returns plain messages exactly as received, including literal entity-looking text", () => {
     expect(readableMessageBody("Thanks, please send pricing.")).toBe("Thanks, please send pricing.")
+    expect(readableMessageBody("Use &amp; in HTML, & here")).toBe("Use &amp; in HTML, & here")
   })
 
   it("handles null/empty", () => {

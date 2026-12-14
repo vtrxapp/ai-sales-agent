@@ -2,7 +2,7 @@ import "server-only"
 import { Resend } from "resend"
 
 import type { InboundMessageProvider, NormalizedInboundMessage } from "@/lib/inbound/types"
-import { htmlToReadableText, readableMessageBody } from "@/lib/inbound/email-text"
+import { htmlToReadableText } from "@/lib/inbound/email-text"
 
 export type EmailInboundConfig = {
   apiKey: string
@@ -100,8 +100,9 @@ export class EmailInboundProvider implements InboundMessageProvider {
         senderIdentifier: email.from,
         recipientIdentifier: email.to?.[0] ?? receivedEvent.data.to?.[0] ?? "unknown",
         messageBody:
-          readableMessageBody(email.text?.trim() ? email.text : htmlToReadableText(email.html ?? "")) ||
-          "(no readable content)",
+          // Plain-text part as sent (never altered); otherwise readable text
+          // converted from the HTML part.
+          (email.text?.trim() ? email.text : htmlToReadableText(email.html ?? "")) || "(no readable content)",
         receivedAt: email.created_at || receivedEvent.created_at || new Date().toISOString(),
         rawType: "email",
         metadata: { subject: email.subject ?? null, message_id: email.message_id ?? null },
