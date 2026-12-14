@@ -242,20 +242,44 @@ const STATUS_ORDER: Record<Enums<"pipeline_status">, number> = {
   LOST: 7,
 }
 
+// Every filter/sort below runs in JS against the full fetched set, so an
+// unpaginated select would silently truncate at PostgREST's db-max-rows
+// cap once the table outgrows it, dropping matches with no error. Loop
+// pages until one comes back shorter than requested (standard .range()
+// end-of-data signal) - this works regardless of the cap's actual
+// configured value, since we never assume a page is full-sized.
+const BUSINESS_LIST_FETCH_PAGE_SIZE = 1000
+
+async function fetchAllBusinessListRows(
+  supabase: SupabaseClient<Database>
+): Promise<RawBusinessListRow[]> {
+  const rows: RawBusinessListRow[] = []
+  let offset = 0
+  while (true) {
+    const { data, error } = await supabase
+      .from("businesses")
+      .select(
+        "*, lead_scores(total_score, classification, confidence), opportunities(score, opportunity_type, status, priority, business_impact_score, evidence_strength_score), website_audits(overall_score, audit_status, audited_at), sales_strategies(status, recommended_channel), outreach_drafts(status, personalization_score)"
+      )
+      .order("id", { ascending: true })
+      .order("audited_at", { referencedTable: "website_audits", ascending: false })
+      .range(offset, offset + BUSINESS_LIST_FETCH_PAGE_SIZE - 1)
+      .returns<RawBusinessListRow[]>()
+
+    if (error) throw new Error(`Failed to load businesses: ${error.message}`)
+    rows.push(...data)
+    if (data.length < BUSINESS_LIST_FETCH_PAGE_SIZE) break
+    offset += data.length
+  }
+  return rows
+}
+
 export async function listBusinesses(
   supabase: SupabaseClient<Database>,
   filters: BusinessListFilters = {},
   sort: BusinessListSort = "discovered_desc"
 ): Promise<BusinessListItem[]> {
-  const { data, error } = await supabase
-    .from("businesses")
-    .select(
-      "*, lead_scores(total_score, classification, confidence), opportunities(score, opportunity_type, status, priority, business_impact_score, evidence_strength_score), website_audits(overall_score, audit_status, audited_at), sales_strategies(status, recommended_channel), outreach_drafts(status, personalization_score)"
-    )
-    .order("audited_at", { referencedTable: "website_audits", ascending: false })
-    .returns<RawBusinessListRow[]>()
-
-  if (error) throw new Error(`Failed to load businesses: ${error.message}`)
+  const data = await fetchAllBusinessListRows(supabase)
 
   let items: BusinessListItem[] = data.map((row) => {
     const { lead_scores, opportunities, website_audits, sales_strategies, outreach_drafts, ...business } = row
