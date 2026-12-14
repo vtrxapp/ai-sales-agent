@@ -160,6 +160,10 @@ export default async function ProspectsPage({
       <Card>
         <CardContent className="pt-6">
           <form method="GET" className="flex flex-col gap-4">
+            {/* Applying/clearing filters is a plain GET submit, which would
+                otherwise drop the view param and silently bounce the user
+                back to the table. */}
+            {view === "board" && <input type="hidden" name="view" value="board" />}
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
               <Input name="industry" placeholder="Industry" defaultValue={params.industry} />
               <Input name="location" placeholder="Location" defaultValue={params.location} />
@@ -328,7 +332,7 @@ export default async function ProspectsPage({
               </Button>
               {hasAnyFilter && (
                 <Button asChild size="sm" variant="ghost">
-                  <Link href="/prospects">Clear</Link>
+                  <Link href={view === "board" ? "/prospects?view=board" : "/prospects"}>Clear</Link>
                 </Button>
               )}
             </div>

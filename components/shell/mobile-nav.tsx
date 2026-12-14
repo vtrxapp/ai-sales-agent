@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { usePathname } from "next/navigation"
+import { usePathname, useSearchParams } from "next/navigation"
 import { useState } from "react"
 import { Menu, X } from "lucide-react"
 
@@ -14,14 +14,19 @@ import { cn } from "@/lib/utils"
 export function MobileNav() {
   const [open, setOpen] = useState(false)
   const pathname = usePathname()
+  // No current nav item's href includes a query string, but comparing the
+  // full URL (not just pathname) keeps this correct if one ever does -
+  // otherwise a query-only navigation wouldn't change `pathname` and the
+  // drawer would stay open over the destination page.
+  const url = `${pathname}?${useSearchParams().toString()}`
 
   // Close on navigation, so tapping a link doesn't leave the drawer open
   // underneath the new page. Adjusting state during render (rather than in
-  // an effect) on a pathname change is the pattern react.dev recommends for
+  // an effect) on a url change is the pattern react.dev recommends for
   // exactly this "reset on prop change" case.
-  const [lastPathname, setLastPathname] = useState(pathname)
-  if (pathname !== lastPathname) {
-    setLastPathname(pathname)
+  const [lastUrl, setLastUrl] = useState(url)
+  if (url !== lastUrl) {
+    setLastUrl(url)
     setOpen(false)
   }
 
