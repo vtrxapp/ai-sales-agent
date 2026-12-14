@@ -401,3 +401,177 @@ export async function getOpportunityResponseStats(supabase: SupabaseClient<Datab
     }))
     .sort((a, b) => b.respondedCount - a.respondedCount)
 }
+
+// ---------------------------------------------------------------------------
+// Chart data (Overview dashboard). Same pure-aggregation/async-fetcher split
+// as everything above - every number here comes from a real query, bucketed
+// by real calendar weeks. No chart ever gets fabricated or placeholder data.
+// ---------------------------------------------------------------------------
+
+export type DateRangeOption = "7d" | "30d" | "90d" | "all"
+
+export function resolveDateRangeSince(range: DateRangeOption, now: Date = new Date()): Date | null {
+  if (range === "all") return null
+  const days = range === "7d" ? 7 : range === "30d" ? 30 : 90
+  const since = new Date(now)
+  since.setUTCDate(since.getUTCDate() - days)
+  return since
+}
+
+function startOfWeekUTC(date: Date): Date {
+  const d = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()))
+  const day = d.getUTCDay()
+  d.setUTCDate(d.getUTCDate() + (day === 0 ? -6 : 1 - day))
+  return d
+}
+
+function isoDate(date: Date): string {
+  return date.toISOString().slice(0, 10)
+}
+
+function earliestDate(isoStrings: string[]): Date | null {
+  if (isoStrings.length === 0) return null
+  return new Date(isoStrings.reduce((min, s) => (s < min ? s : min)))
+}
+
+// Inclusive list of Monday-start week buckets from `start` to `end`, so a
+// week with zero real events still appears as a real 0 rather than a gap.
+function weekBucketsBetween(start: Date, end: Date): string[] {
+  const buckets: string[] = []
+  let cursor = startOfWeekUTC(start)
+  const last = startOfWeekUTC(end)
+  while (cursor.getTime() <= last.getTime()) {
+    buckets.push(isoDate(cursor))
+    cursor = new Date(cursor)
+    cursor.setUTCDate(cursor.getUTCDate() + 7)
+  }
+  return buckets
+}
+
+export type RankedItem = { label: string; count: number }
+
+// Generic "part-to-whole, ranked" aggregator shared by every ranked-bar
+// chart - folds anything past topN into a single "Other" so the chart never
+// has to render an unbounded number of bars. Takes a Map rather than a plain
+// object so a real-world label like "constructor" or "__proto__" is counted
+// as an ordinary key instead of colliding with Object.prototype.
+export function rankCounts(counts: Map<string, number>, options?: { topN?: number; otherLabel?: string }): RankedItem[] {
+  const topN = options?.topN ?? 8
+  const otherLabel = options?.otherLabel ?? "Other"
+  const sorted = [...counts.entries()].filter(([, count]) => count > 0).sort((a, b) => b[1] - a[1])
+
+  if (sorted.length <= topN) return sorted.map(([label, count]) => ({ label, count }))
+
+  const kept = sorted.slice(0, topN)
+  const foldedCount = sorted.slice(topN).reduce((sum, [, count]) => sum + count, 0)
+
+  // A real category can itself be named `otherLabel` (e.g. an actual
+  // "Other" industry). Merge it into the fold instead of emitting a second,
+  // indistinguishable row with the same label.
+  const collisionIndex = kept.findIndex(([label]) => label === otherLabel)
+  const result = kept.map(([label, count]) => ({ label, count }))
+  if (collisionIndex !== -1) {
+    result[collisionIndex] = { label: otherLabel, count: result[collisionIndex].count + foldedCount }
+    return result
+  }
+  return [...result, { label: otherLabel, count: foldedCount }]
+}
+
+// Reuses PipelineStats.statusCounts (already fetched for the existing
+// "Zviko Labs pipeline" section) rather than issuing a second query - this
+// is a current snapshot across all prospects, not scoped to the date filter.
+export function rankPipelineStatusCounts(statusCounts: Record<Enums<"pipeline_status">, number>): RankedItem[] {
+  return Object.entries(statusCounts)
+    .filter(([, count]) => count > 0)
+    .map(([label, count]) => ({ label, count }))
+    .sort((a, b) => b.count - a.count)
+}
+
+export type LeadsOverTimePoint = { weekStart: string; count: number }
+export type LeadsOverTimeInput = { discovered_at: string }[]
+
+export function summarizeLeadsOverTime(
+  businesses: LeadsOverTimeInput,
+  rangeStart: Date,
+  now: Date = new Date()
+): LeadsOverTimePoint[] {
+  const counts = new Map<string, number>()
+  for (const business of businesses) {
+    const bucket = isoDate(startOfWeekUTC(new Date(business.discovered_at)))
+    counts.set(bucket, (counts.get(bucket) ?? 0) + 1)
+  }
+  return weekBucketsBetween(rangeStart, now).map((weekStart) => ({ weekStart, count: counts.get(weekStart) ?? 0 }))
+}
+
+export async function getLeadsOverTimeStats(
+  supabase: SupabaseClient<Database>,
+  range: DateRangeOption
+): Promise<LeadsOverTimePoint[]> {
+  const now = new Date()
+  const since = resolveDateRangeSince(range, now)
+
+  const query = supabase.from("businesses").select("discovered_at")
+  const { data, error } = await (since ? query.gte("discovered_at", since.toISOString()) : query)
+  if (error) throw new Error(`Failed to load leads over time: ${error.message}`)
+
+  return summarizeLeadsOverTime(data, since ?? earliestDate(data.map((b) => b.discovered_at)) ?? now, now)
+}
+
+export type LeadsByIndustryInput = { industry: string | null }[]
+
+export function summarizeLeadsByIndustry(businesses: LeadsByIndustryInput, topN = 8): RankedItem[] {
+  const counts = new Map<string, number>()
+  for (const business of businesses) {
+    const key = business.industry?.trim() || "Unspecified"
+    counts.set(key, (counts.get(key) ?? 0) + 1)
+  }
+  return rankCounts(counts, { topN })
+}
+
+export async function getLeadsByIndustryStats(
+  supabase: SupabaseClient<Database>,
+  range: DateRangeOption
+): Promise<RankedItem[]> {
+  const since = resolveDateRangeSince(range)
+  const query = supabase.from("businesses").select("industry, discovered_at")
+  const { data, error } = await (since ? query.gte("discovered_at", since.toISOString()) : query)
+  if (error) throw new Error(`Failed to load leads by industry: ${error.message}`)
+
+  return summarizeLeadsByIndustry(data)
+}
+
+export type OutreachActivityPoint = { weekStart: string; sent: number; failed: number }
+export type OutreachActivityInput = { attempted_at: string; status: Enums<"send_attempt_status"> }[]
+
+export function summarizeOutreachActivity(
+  attempts: OutreachActivityInput,
+  rangeStart: Date,
+  now: Date = new Date()
+): OutreachActivityPoint[] {
+  const sentCounts = new Map<string, number>()
+  const failedCounts = new Map<string, number>()
+  for (const attempt of attempts) {
+    const bucket = isoDate(startOfWeekUTC(new Date(attempt.attempted_at)))
+    if (attempt.status === "SENT") sentCounts.set(bucket, (sentCounts.get(bucket) ?? 0) + 1)
+    else if (attempt.status === "FAILED") failedCounts.set(bucket, (failedCounts.get(bucket) ?? 0) + 1)
+  }
+  return weekBucketsBetween(rangeStart, now).map((weekStart) => ({
+    weekStart,
+    sent: sentCounts.get(weekStart) ?? 0,
+    failed: failedCounts.get(weekStart) ?? 0,
+  }))
+}
+
+export async function getOutreachActivityStats(
+  supabase: SupabaseClient<Database>,
+  range: DateRangeOption
+): Promise<OutreachActivityPoint[]> {
+  const now = new Date()
+  const since = resolveDateRangeSince(range, now)
+
+  const query = supabase.from("outreach_send_attempts").select("attempted_at, status")
+  const { data, error } = await (since ? query.gte("attempted_at", since.toISOString()) : query)
+  if (error) throw new Error(`Failed to load outreach activity: ${error.message}`)
+
+  return summarizeOutreachActivity(data, since ?? earliestDate(data.map((a) => a.attempted_at)) ?? now, now)
+}

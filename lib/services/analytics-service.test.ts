@@ -1,6 +1,17 @@
 import { describe, expect, it } from "vitest"
 
-import { summarizeCampaigns, summarizePipeline, summarizeSendAttempts, summarizeResponseRates } from "./analytics-service"
+import {
+  summarizeCampaigns,
+  summarizePipeline,
+  summarizeSendAttempts,
+  summarizeResponseRates,
+  resolveDateRangeSince,
+  rankCounts,
+  rankPipelineStatusCounts,
+  summarizeLeadsOverTime,
+  summarizeLeadsByIndustry,
+  summarizeOutreachActivity,
+} from "./analytics-service"
 
 describe("summarizeCampaigns", () => {
   it("returns all zeros for no campaigns", () => {
@@ -185,5 +196,140 @@ describe("summarizeResponseRates", () => {
       [{ business_id: "biz-1", channel: "WHATSAPP", intent: "OPT_OUT" }]
     )
     expect(result.optOutRate).toBe(100)
+  })
+})
+
+describe("resolveDateRangeSince", () => {
+  const now = new Date("2026-03-15T00:00:00.000Z")
+
+  it("returns null for 'all' (no lower bound)", () => {
+    expect(resolveDateRangeSince("all", now)).toBeNull()
+  })
+
+  it("subtracts the right number of days for 7d/30d/90d", () => {
+    expect(resolveDateRangeSince("7d", now)?.toISOString()).toBe("2026-03-08T00:00:00.000Z")
+    expect(resolveDateRangeSince("30d", now)?.toISOString()).toBe("2026-02-13T00:00:00.000Z")
+    expect(resolveDateRangeSince("90d", now)?.toISOString()).toBe("2025-12-15T00:00:00.000Z")
+  })
+})
+
+describe("rankCounts", () => {
+  it("sorts descending and drops zero-count entries", () => {
+    expect(
+      rankCounts(
+        new Map([
+          ["a", 3],
+          ["b", 0],
+          ["c", 5],
+        ])
+      )
+    ).toEqual([
+      { label: "c", count: 5 },
+      { label: "a", count: 3 },
+    ])
+  })
+
+  it("folds everything past topN into Other", () => {
+    const result = rankCounts(
+      new Map([
+        ["a", 5],
+        ["b", 4],
+        ["c", 3],
+        ["d", 2],
+      ]),
+      { topN: 2 }
+    )
+    expect(result).toEqual([
+      { label: "a", count: 5 },
+      { label: "b", count: 4 },
+      { label: "Other", count: 5 },
+    ])
+  })
+
+  it("merges a real category named 'Other' into the fold instead of duplicating the label", () => {
+    const result = rankCounts(
+      new Map([
+        ["a", 10],
+        ["Other", 9],
+        ["c", 8],
+        ["d", 1],
+      ]),
+      { topN: 2 }
+    )
+    // "Other" ranks in the kept top-2, but there's still a folded remainder
+    // (c + d) - it must be merged into the existing "Other" row, not appended
+    // as a second, indistinguishable one.
+    expect(result).toEqual([
+      { label: "a", count: 10 },
+      { label: "Other", count: 9 + 8 + 1 },
+    ])
+  })
+})
+
+describe("rankPipelineStatusCounts", () => {
+  it("ranks only statuses with at least one prospect", () => {
+    const result = rankPipelineStatusCounts({
+      NEW: 10,
+      QUALIFIED: 0,
+      CONTACTED: 4,
+      REPLIED: 0,
+      MEETING: 1,
+      PROPOSAL: 0,
+      WON: 2,
+      LOST: 0,
+    })
+    expect(result).toEqual([
+      { label: "NEW", count: 10 },
+      { label: "CONTACTED", count: 4 },
+      { label: "WON", count: 2 },
+      { label: "MEETING", count: 1 },
+    ])
+  })
+})
+
+describe("summarizeLeadsOverTime", () => {
+  it("buckets by Monday-start week and fills in zero weeks", () => {
+    const result = summarizeLeadsOverTime(
+      [{ discovered_at: "2026-03-02T10:00:00Z" }, { discovered_at: "2026-03-04T10:00:00Z" }],
+      new Date("2026-03-02T00:00:00Z"),
+      new Date("2026-03-20T00:00:00Z")
+    )
+    // Weeks of Mar 2, Mar 9, Mar 16 - the middle week has no real leads, so it's a true 0.
+    expect(result).toEqual([
+      { weekStart: "2026-03-02", count: 2 },
+      { weekStart: "2026-03-09", count: 0 },
+      { weekStart: "2026-03-16", count: 0 },
+    ])
+  })
+})
+
+describe("summarizeLeadsByIndustry", () => {
+  it("groups by industry, treating missing industry as Unspecified", () => {
+    const result = summarizeLeadsByIndustry([
+      { industry: "Gyms" },
+      { industry: "Gyms" },
+      { industry: null },
+      { industry: "Dentists" },
+    ])
+    expect(result).toEqual([
+      { label: "Gyms", count: 2 },
+      { label: "Unspecified", count: 1 },
+      { label: "Dentists", count: 1 },
+    ])
+  })
+})
+
+describe("summarizeOutreachActivity", () => {
+  it("buckets sent and failed attempts into the same weekly points", () => {
+    const result = summarizeOutreachActivity(
+      [
+        { attempted_at: "2026-03-02T10:00:00Z", status: "SENT" },
+        { attempted_at: "2026-03-03T10:00:00Z", status: "FAILED" },
+        { attempted_at: "2026-03-03T10:00:00Z", status: "PENDING" },
+      ],
+      new Date("2026-03-02T00:00:00Z"),
+      new Date("2026-03-02T00:00:00Z")
+    )
+    expect(result).toEqual([{ weekStart: "2026-03-02", sent: 1, failed: 1 }])
   })
 })
