@@ -51,8 +51,13 @@ export class AnthropicProvider implements AIProvider {
         max_tokens: MAX_TOKENS,
         system: options.system,
         tools: [
-          { type: "web_search_20260209", name: "web_search", max_uses: options.maxSearches ?? 4 },
-          { type: "web_fetch_20260209", name: "web_fetch", max_uses: options.maxFetches ?? 4 },
+          // Default kept low: callers on Vercel Hobby have a hard 60s
+          // function ceiling (can't be raised further), and a business with
+          // little to no web footprint will happily burn a larger budget
+          // searching fruitlessly rather than finding more. 2+2 is enough
+          // for anything with a real presence and fails fast otherwise.
+          { type: "web_search_20260209", name: "web_search", max_uses: options.maxSearches ?? 2 },
+          { type: "web_fetch_20260209", name: "web_fetch", max_uses: options.maxFetches ?? 2 },
         ],
         messages: [{ role: "user", content: options.prompt }],
       })
