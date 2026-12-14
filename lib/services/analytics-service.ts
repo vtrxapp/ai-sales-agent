@@ -452,18 +452,29 @@ export type RankedItem = { label: string; count: number }
 
 // Generic "part-to-whole, ranked" aggregator shared by every ranked-bar
 // chart - folds anything past topN into a single "Other" so the chart never
-// has to render an unbounded number of bars.
-export function rankCounts(counts: Record<string, number>, options?: { topN?: number; otherLabel?: string }): RankedItem[] {
+// has to render an unbounded number of bars. Takes a Map rather than a plain
+// object so a real-world label like "constructor" or "__proto__" is counted
+// as an ordinary key instead of colliding with Object.prototype.
+export function rankCounts(counts: Map<string, number>, options?: { topN?: number; otherLabel?: string }): RankedItem[] {
   const topN = options?.topN ?? 8
   const otherLabel = options?.otherLabel ?? "Other"
-  const sorted = Object.entries(counts)
-    .filter(([, count]) => count > 0)
-    .sort((a, b) => b[1] - a[1])
+  const sorted = [...counts.entries()].filter(([, count]) => count > 0).sort((a, b) => b[1] - a[1])
 
   if (sorted.length <= topN) return sorted.map(([label, count]) => ({ label, count }))
 
-  const otherCount = sorted.slice(topN).reduce((sum, [, count]) => sum + count, 0)
-  return [...sorted.slice(0, topN).map(([label, count]) => ({ label, count })), { label: otherLabel, count: otherCount }]
+  const kept = sorted.slice(0, topN)
+  const foldedCount = sorted.slice(topN).reduce((sum, [, count]) => sum + count, 0)
+
+  // A real category can itself be named `otherLabel` (e.g. an actual
+  // "Other" industry). Merge it into the fold instead of emitting a second,
+  // indistinguishable row with the same label.
+  const collisionIndex = kept.findIndex(([label]) => label === otherLabel)
+  const result = kept.map(([label, count]) => ({ label, count }))
+  if (collisionIndex !== -1) {
+    result[collisionIndex] = { label: otherLabel, count: result[collisionIndex].count + foldedCount }
+    return result
+  }
+  return [...result, { label: otherLabel, count: foldedCount }]
 }
 
 // Reuses PipelineStats.statusCounts (already fetched for the existing
@@ -509,10 +520,10 @@ export async function getLeadsOverTimeStats(
 export type LeadsByIndustryInput = { industry: string | null }[]
 
 export function summarizeLeadsByIndustry(businesses: LeadsByIndustryInput, topN = 8): RankedItem[] {
-  const counts: Record<string, number> = {}
+  const counts = new Map<string, number>()
   for (const business of businesses) {
     const key = business.industry?.trim() || "Unspecified"
-    counts[key] = (counts[key] ?? 0) + 1
+    counts.set(key, (counts.get(key) ?? 0) + 1)
   }
   return rankCounts(counts, { topN })
 }

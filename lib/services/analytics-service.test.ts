@@ -215,18 +215,53 @@ describe("resolveDateRangeSince", () => {
 
 describe("rankCounts", () => {
   it("sorts descending and drops zero-count entries", () => {
-    expect(rankCounts({ a: 3, b: 0, c: 5 })).toEqual([
+    expect(
+      rankCounts(
+        new Map([
+          ["a", 3],
+          ["b", 0],
+          ["c", 5],
+        ])
+      )
+    ).toEqual([
       { label: "c", count: 5 },
       { label: "a", count: 3 },
     ])
   })
 
   it("folds everything past topN into Other", () => {
-    const result = rankCounts({ a: 5, b: 4, c: 3, d: 2 }, { topN: 2 })
+    const result = rankCounts(
+      new Map([
+        ["a", 5],
+        ["b", 4],
+        ["c", 3],
+        ["d", 2],
+      ]),
+      { topN: 2 }
+    )
     expect(result).toEqual([
       { label: "a", count: 5 },
       { label: "b", count: 4 },
       { label: "Other", count: 5 },
+    ])
+  })
+
+  it("merges a real category named 'Other' into the fold instead of duplicating the label", () => {
+    const result = rankCounts(
+      new Map([
+        ["a", 10],
+        ["Other", 9],
+        ["c", 8],
+        ["d", 1],
+      ]),
+      { topN: 2 }
+    )
+    // "Other" ranks in the kept top-2, but there's still a folded remainder
+    // (c + d) - it must be merged into the existing "Other" row, not appended
+    // as a second, indistinguishable one.
+    expect(result).toEqual([
+      { label: "a", count: 10 },
+      { label: "Other", count: 9 + 8 + 1 },
     ])
   })
 })
