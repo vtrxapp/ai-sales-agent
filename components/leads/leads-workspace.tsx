@@ -7,6 +7,7 @@ import { discoverLeadsAction, saveLeadsAction } from "@/app/actions/leads"
 import { useActionFeedback } from "@/lib/hooks/use-action-feedback"
 import { LEAD_SEARCH_EXAMPLES } from "@/lib/lead-search-examples"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Badge } from "@/components/ui/badge"
@@ -133,11 +134,11 @@ export function LeadsWorkspace({ initialQuery }: { initialQuery?: string }) {
                 </div>
                 <div className="flex flex-wrap gap-6">
                   <label className="flex items-center gap-2 text-sm">
-                    <input type="checkbox" name="website_required" className="size-4" />
+                    <Checkbox name="website_required" />
                     Website required
                   </label>
                   <label className="flex items-center gap-2 text-sm">
-                    <input type="checkbox" name="contact_required" className="size-4" />
+                    <Checkbox name="contact_required" />
                     Contact information required
                   </label>
                 </div>
@@ -183,12 +184,11 @@ export function LeadsWorkspace({ initialQuery }: { initialQuery?: string }) {
                 <ul className="flex flex-col divide-y divide-border">
                   {discoverState.candidates.map((candidate, index) => (
                     <li key={index} className="flex items-start gap-3 py-3">
-                      <input
-                        type="checkbox"
+                      <Checkbox
                         name="selected"
-                        value={index}
+                        value={String(index)}
                         defaultChecked
-                        className="mt-1 size-4"
+                        className="mt-1"
                         aria-label={`Save ${candidate.name}`}
                       />
                       <div className="min-w-0 flex-1">

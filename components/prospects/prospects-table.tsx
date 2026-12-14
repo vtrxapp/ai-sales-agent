@@ -13,6 +13,7 @@ import { Constants, type Enums } from "@/lib/types/database.types"
 import { useActionFeedback } from "@/lib/hooks/use-action-feedback"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Select } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 
@@ -118,11 +119,9 @@ export function ProspectsTable({ businesses }: { businesses: BusinessListItem[] 
         <TableHeader>
           <TableRow>
             <TableHead className="w-8">
-              <input
-                type="checkbox"
-                className="size-4"
+              <Checkbox
                 checked={selected.size === businesses.length && businesses.length > 0}
-                onChange={toggleAll}
+                onCheckedChange={toggleAll}
                 aria-label="Select all"
               />
             </TableHead>
@@ -143,13 +142,11 @@ export function ProspectsTable({ businesses }: { businesses: BusinessListItem[] 
           {businesses.map((business) => (
             <TableRow key={business.id}>
               <TableCell>
-                <input
-                  type="checkbox"
+                <Checkbox
                   name="business_ids"
                   value={business.id}
                   checked={selected.has(business.id)}
-                  onChange={() => toggle(business.id)}
-                  className="size-4"
+                  onCheckedChange={() => toggle(business.id)}
                   aria-label={`Select ${business.name}`}
                 />
               </TableCell>

@@ -6,6 +6,7 @@ import { listBusinesses, type BusinessListSort } from "@/lib/services/business-s
 import { Constants, type Enums } from "@/lib/types/database.types"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Select } from "@/components/ui/select"
 import { Card, CardContent } from "@/components/ui/card"
@@ -14,6 +15,7 @@ import { ProspectsTable } from "@/components/prospects/prospects-table"
 import { BoardView } from "@/components/prospects/board-view"
 
 type SearchParams = {
+  q?: string
   industry?: string
   location?: string
   status?: string
@@ -72,6 +74,7 @@ export default async function ProspectsPage({
   const businesses = await listBusinesses(
     supabase,
     {
+      search: params.q || undefined,
       industry: params.industry || undefined,
       location: params.location || undefined,
       status,
@@ -108,6 +111,17 @@ export default async function ProspectsPage({
       Object.entries(params).filter(([key, value]) => key !== "view" && key !== "saved" && key !== "duplicates" && !!value) as [string, string][]
     )
     if (nextView === "board") query.set("view", "board")
+    const qs = query.toString()
+    return qs ? `/prospects?${qs}` : "/prospects"
+  }
+
+  const statusChipHref = (nextStatus: Enums<"pipeline_status"> | undefined) => {
+    const query = new URLSearchParams(
+      Object.entries(params).filter(
+        ([key, value]) => key !== "status" && key !== "saved" && key !== "duplicates" && !!value
+      ) as [string, string][]
+    )
+    if (nextStatus) query.set("status", nextStatus)
     const qs = query.toString()
     return qs ? `/prospects?${qs}` : "/prospects"
   }
@@ -158,184 +172,195 @@ export default async function ProspectsPage({
       )}
 
       <Card>
-        <CardContent className="pt-6">
+        <CardContent className="flex flex-col gap-4 pt-6">
           <form method="GET" className="flex flex-col gap-4">
             {/* Applying/clearing filters is a plain GET submit, which would
                 otherwise drop the view param and silently bounce the user
                 back to the table. */}
             {view === "board" && <input type="hidden" name="view" value="board" />}
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-              <Input name="industry" placeholder="Industry" defaultValue={params.industry} />
-              <Input name="location" placeholder="Location" defaultValue={params.location} />
-              <Select name="status" defaultValue={params.status ?? ""}>
-                <option value="">Any status</option>
-                {Constants.public.Enums.pipeline_status.map((status) => (
-                  <option key={status} value={status}>
-                    {status}
-                  </option>
-                ))}
-              </Select>
-              <Select name="classification" defaultValue={params.classification ?? ""}>
-                <option value="">Any priority</option>
-                {Constants.public.Enums.lead_classification.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </Select>
+
+            <div className="flex flex-col gap-2 sm:flex-row">
               <Input
-                name="min_score"
-                type="number"
-                min={0}
-                max={100}
-                placeholder="Min lead score"
-                defaultValue={params.min_score}
+                name="q"
+                placeholder="Search by name, industry, or location"
+                defaultValue={params.q}
+                className="flex-1"
               />
-              <Input
-                name="min_website_score"
-                type="number"
-                min={0}
-                max={100}
-                placeholder="Min website score"
-                defaultValue={params.min_website_score}
-              />
-              <Input
-                name="min_opportunity_score"
-                type="number"
-                min={0}
-                max={100}
-                placeholder="Min opportunity score"
-                defaultValue={params.min_opportunity_score}
-              />
-              <Select name="opportunity_type" defaultValue={params.opportunity_type ?? ""}>
-                <option value="">Any opportunity type</option>
-                {Constants.public.Enums.opportunity_type.map((type) => (
-                  <option key={type} value={type}>
-                    {type.replace(/_/g, " ")}
-                  </option>
-                ))}
-              </Select>
-              <Select name="primary_opportunity_priority" defaultValue={params.primary_opportunity_priority ?? ""}>
-                <option value="">Any primary opportunity priority</option>
-                {Constants.public.Enums.opportunity_priority.map((priority) => (
-                  <option key={priority} value={priority}>
-                    {priority}
-                  </option>
-                ))}
-              </Select>
-              <Input
-                name="min_personalization_score"
-                type="number"
-                min={0}
-                max={100}
-                placeholder="Min personalization score"
-                defaultValue={params.min_personalization_score}
-              />
-              <Select name="sort" defaultValue={sort}>
-                <option value="discovered_desc">Recently discovered</option>
-                <option value="researched_desc">Recently researched</option>
-                <option value="score_desc">Highest lead score</option>
-                <option value="website_score_desc">Highest website score</option>
-                <option value="opportunity_score_desc">Highest opportunity score</option>
-                <option value="opportunities_desc">Most opportunities</option>
-                <option value="status">Status</option>
-              </Select>
-            </div>
-            <div className="flex flex-wrap gap-4 text-sm">
-              <label className="flex items-center gap-2">
-                <input type="checkbox" name="has_website" defaultChecked={params.has_website === "on"} className="size-4" />
-                Has website
-              </label>
-              <label className="flex items-center gap-2">
-                <input type="checkbox" name="has_phone" defaultChecked={params.has_phone === "on"} className="size-4" />
-                Has phone
-              </label>
-              <label className="flex items-center gap-2">
-                <input type="checkbox" name="has_whatsapp" defaultChecked={params.has_whatsapp === "on"} className="size-4" />
-                Has WhatsApp
-              </label>
-              <label className="flex items-center gap-2">
-                <input type="checkbox" name="has_email" defaultChecked={params.has_email === "on"} className="size-4" />
-                Has email
-              </label>
-              <label className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  name="has_opportunities"
-                  defaultChecked={params.has_opportunities === "on"}
-                  className="size-4"
-                />
-                Has opportunities
-              </label>
-              <label className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  name="never_contacted"
-                  defaultChecked={params.never_contacted === "on"}
-                  className="size-4"
-                />
-                Never contacted
-              </label>
-              <label className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  name="recently_audited"
-                  defaultChecked={params.recently_audited === "on"}
-                  className="size-4"
-                />
-                Recently audited (30d)
-              </label>
-              <label className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  name="ready_for_outreach"
-                  defaultChecked={params.ready_for_outreach === "on"}
-                  className="size-4"
-                />
-                Ready for outreach
-              </label>
-              <label className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  name="has_sales_strategy"
-                  defaultChecked={params.has_sales_strategy === "on"}
-                  className="size-4"
-                />
-                Has sales strategy
-              </label>
-              <label className="flex items-center gap-2">
-                <input type="checkbox" name="has_draft" defaultChecked={params.has_draft === "on"} className="size-4" />
-                Has draft
-              </label>
-              <label className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  name="needs_review"
-                  defaultChecked={params.needs_review === "on"}
-                  className="size-4"
-                />
-                Needs review
-              </label>
-              <label className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  name="has_approved_draft"
-                  defaultChecked={params.has_approved_draft === "on"}
-                  className="size-4"
-                />
-                Approved
-              </label>
-            </div>
-            <div className="flex gap-2">
-              <Button type="submit" size="sm">
-                Apply filters
+              <Button type="submit" size="sm" className="shrink-0">
+                Search
               </Button>
-              {hasAnyFilter && (
-                <Button asChild size="sm" variant="ghost">
-                  <Link href={view === "board" ? "/prospects?view=board" : "/prospects"}>Clear</Link>
-                </Button>
-              )}
             </div>
+
+            <div className="flex flex-wrap gap-2">
+              <Link
+                href={statusChipHref(undefined)}
+                className={cn(
+                  "rounded-full border border-border px-3 py-1 text-xs",
+                  !params.status ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                )}
+              >
+                All statuses
+              </Link>
+              {Constants.public.Enums.pipeline_status.map((status) => (
+                <Link
+                  key={status}
+                  href={statusChipHref(status)}
+                  className={cn(
+                    "rounded-full border border-border px-3 py-1 text-xs",
+                    params.status === status
+                      ? "bg-primary text-primary-foreground"
+                      : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                  )}
+                >
+                  {status}
+                </Link>
+              ))}
+            </div>
+
+            <details className="group rounded-md border border-border p-3">
+              <summary className="cursor-pointer text-sm font-medium text-muted-foreground group-open:text-foreground">
+                More filters
+              </summary>
+              <div className="mt-3 flex flex-col gap-4">
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+                  <Input name="industry" placeholder="Industry" defaultValue={params.industry} />
+                  <Input name="location" placeholder="Location" defaultValue={params.location} />
+                  <Select name="status" defaultValue={params.status ?? ""}>
+                    <option value="">Any status</option>
+                    {Constants.public.Enums.pipeline_status.map((status) => (
+                      <option key={status} value={status}>
+                        {status}
+                      </option>
+                    ))}
+                  </Select>
+                  <Select name="classification" defaultValue={params.classification ?? ""}>
+                    <option value="">Any priority</option>
+                    {Constants.public.Enums.lead_classification.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </Select>
+                  <Input
+                    name="min_score"
+                    type="number"
+                    min={0}
+                    max={100}
+                    placeholder="Min lead score"
+                    defaultValue={params.min_score}
+                  />
+                  <Input
+                    name="min_website_score"
+                    type="number"
+                    min={0}
+                    max={100}
+                    placeholder="Min website score"
+                    defaultValue={params.min_website_score}
+                  />
+                  <Input
+                    name="min_opportunity_score"
+                    type="number"
+                    min={0}
+                    max={100}
+                    placeholder="Min opportunity score"
+                    defaultValue={params.min_opportunity_score}
+                  />
+                  <Select name="opportunity_type" defaultValue={params.opportunity_type ?? ""}>
+                    <option value="">Any opportunity type</option>
+                    {Constants.public.Enums.opportunity_type.map((type) => (
+                      <option key={type} value={type}>
+                        {type.replace(/_/g, " ")}
+                      </option>
+                    ))}
+                  </Select>
+                  <Select name="primary_opportunity_priority" defaultValue={params.primary_opportunity_priority ?? ""}>
+                    <option value="">Any primary opportunity priority</option>
+                    {Constants.public.Enums.opportunity_priority.map((priority) => (
+                      <option key={priority} value={priority}>
+                        {priority}
+                      </option>
+                    ))}
+                  </Select>
+                  <Input
+                    name="min_personalization_score"
+                    type="number"
+                    min={0}
+                    max={100}
+                    placeholder="Min personalization score"
+                    defaultValue={params.min_personalization_score}
+                  />
+                  <Select name="sort" defaultValue={sort}>
+                    <option value="discovered_desc">Recently discovered</option>
+                    <option value="researched_desc">Recently researched</option>
+                    <option value="score_desc">Highest lead score</option>
+                    <option value="website_score_desc">Highest website score</option>
+                    <option value="opportunity_score_desc">Highest opportunity score</option>
+                    <option value="opportunities_desc">Most opportunities</option>
+                    <option value="status">Status</option>
+                  </Select>
+                </div>
+                <div className="flex flex-wrap gap-4 text-sm">
+                  <label className="flex items-center gap-2">
+                    <Checkbox name="has_website" defaultChecked={params.has_website === "on"} />
+                    Has website
+                  </label>
+                  <label className="flex items-center gap-2">
+                    <Checkbox name="has_phone" defaultChecked={params.has_phone === "on"} />
+                    Has phone
+                  </label>
+                  <label className="flex items-center gap-2">
+                    <Checkbox name="has_whatsapp" defaultChecked={params.has_whatsapp === "on"} />
+                    Has WhatsApp
+                  </label>
+                  <label className="flex items-center gap-2">
+                    <Checkbox name="has_email" defaultChecked={params.has_email === "on"} />
+                    Has email
+                  </label>
+                  <label className="flex items-center gap-2">
+                    <Checkbox name="has_opportunities" defaultChecked={params.has_opportunities === "on"} />
+                    Has opportunities
+                  </label>
+                  <label className="flex items-center gap-2">
+                    <Checkbox name="never_contacted" defaultChecked={params.never_contacted === "on"} />
+                    Never contacted
+                  </label>
+                  <label className="flex items-center gap-2">
+                    <Checkbox name="recently_audited" defaultChecked={params.recently_audited === "on"} />
+                    Recently audited (30d)
+                  </label>
+                  <label className="flex items-center gap-2">
+                    <Checkbox name="ready_for_outreach" defaultChecked={params.ready_for_outreach === "on"} />
+                    Ready for outreach
+                  </label>
+                  <label className="flex items-center gap-2">
+                    <Checkbox name="has_sales_strategy" defaultChecked={params.has_sales_strategy === "on"} />
+                    Has sales strategy
+                  </label>
+                  <label className="flex items-center gap-2">
+                    <Checkbox name="has_draft" defaultChecked={params.has_draft === "on"} />
+                    Has draft
+                  </label>
+                  <label className="flex items-center gap-2">
+                    <Checkbox name="needs_review" defaultChecked={params.needs_review === "on"} />
+                    Needs review
+                  </label>
+                  <label className="flex items-center gap-2">
+                    <Checkbox name="has_approved_draft" defaultChecked={params.has_approved_draft === "on"} />
+                    Approved
+                  </label>
+                </div>
+                <div className="flex gap-2">
+                  <Button type="submit" size="sm">
+                    Apply filters
+                  </Button>
+                  {hasAnyFilter && (
+                    <Button asChild size="sm" variant="ghost">
+                      <Link href={view === "board" ? "/prospects?view=board" : "/prospects"}>Clear all</Link>
+                    </Button>
+                  )}
+                </div>
+              </div>
+            </details>
           </form>
         </CardContent>
       </Card>

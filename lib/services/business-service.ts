@@ -140,6 +140,7 @@ export async function createBusiness(
 }
 
 export type BusinessListFilters = {
+  search?: string
   industry?: string
   location?: string
   status?: Enums<"pipeline_status">
@@ -204,6 +205,30 @@ type RawBusinessListRow = Tables<"businesses"> & {
   outreach_drafts: Pick<Tables<"outreach_drafts">, "status" | "personalization_score">[] | null
 }
 
+// Pure predicate backing BusinessListFilters.search - unit-testable without a
+// Supabase client. Matches the Prospects quick-search box against name,
+// industry, and location (city/country/free-text location column).
+export function matchesSearch(
+  business: {
+    name: string
+    industry: string | null
+    location: string | null
+    city: string | null
+    country: string | null
+  },
+  search: string
+): boolean {
+  const needle = search.trim().toLowerCase()
+  if (!needle) return true
+  return (
+    business.name.toLowerCase().includes(needle) ||
+    !!business.industry?.toLowerCase().includes(needle) ||
+    !!business.location?.toLowerCase().includes(needle) ||
+    !!business.city?.toLowerCase().includes(needle) ||
+    !!business.country?.toLowerCase().includes(needle)
+  )
+}
+
 const RECENTLY_AUDITED_WINDOW_MS = 30 * 24 * 60 * 60 * 1000
 
 const STATUS_ORDER: Record<Enums<"pipeline_status">, number> = {
@@ -266,6 +291,9 @@ export async function listBusinesses(
     }
   })
 
+  if (filters.search) {
+    items = items.filter((b) => matchesSearch(b, filters.search!))
+  }
   if (filters.industry) {
     const needle = filters.industry.toLowerCase()
     items = items.filter((b) => b.industry?.toLowerCase().includes(needle))
