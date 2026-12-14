@@ -4,6 +4,7 @@ import { useActionState } from "react"
 
 import { updateOpportunityStatusAction } from "@/app/actions/businesses"
 import { Constants, type Enums } from "@/lib/types/database.types"
+import { useActionFeedback } from "@/lib/hooks/use-action-feedback"
 import { Button } from "@/components/ui/button"
 import { Select } from "@/components/ui/select"
 
@@ -17,6 +18,7 @@ export function OpportunityStatusControl({
   currentStatus: Enums<"opportunity_status">
 }) {
   const [state, action, pending] = useActionState(updateOpportunityStatusAction, null)
+  useActionFeedback(state)
 
   return (
     <form action={action} className="flex items-center gap-2">

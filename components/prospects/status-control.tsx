@@ -4,6 +4,7 @@ import { useActionState } from "react"
 
 import { updateStatusAction } from "@/app/actions/businesses"
 import { Constants, type Enums } from "@/lib/types/database.types"
+import { useActionFeedback } from "@/lib/hooks/use-action-feedback"
 import { Button } from "@/components/ui/button"
 import { Select } from "@/components/ui/select"
 
@@ -15,6 +16,7 @@ export function StatusControl({
   currentStatus: Enums<"pipeline_status">
 }) {
   const [state, action, pending] = useActionState(updateStatusAction, null)
+  useActionFeedback(state)
 
   return (
     <form action={action} className="flex items-center gap-2">

@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react"
 
 import { signInWithPassword, signInWithMagicLink } from "@/app/actions/auth"
+import { useActionFeedback } from "@/lib/hooks/use-action-feedback"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -17,6 +18,8 @@ export function LoginForm({ next }: { next: string }) {
     signInWithMagicLink,
     null
   )
+  useActionFeedback(passwordState)
+  useActionFeedback(magicLinkState)
 
   if (mode === "magic-link") {
     return (

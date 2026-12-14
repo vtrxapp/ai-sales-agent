@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react"
 
 import { setDoNotContactAction, clearDoNotContactAction } from "@/app/actions/outreach"
+import { useActionFeedback } from "@/lib/hooks/use-action-feedback"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -23,6 +24,8 @@ export function DoNotContactControl({
   const [setState, setAction, setPending] = useActionState(setDoNotContactAction, null)
   const [clearState, clearAction, clearPending] = useActionState(clearDoNotContactAction, null)
   const [showForm, setShowForm] = useState(false)
+  useActionFeedback(setState)
+  useActionFeedback(clearState)
 
   if (doNotContact) {
     return (

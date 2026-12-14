@@ -3,12 +3,16 @@
 import { useActionState } from "react"
 
 import { researchBusinessAction, scoreBusinessAction, auditWebsiteAction } from "@/app/actions/businesses"
+import { useActionFeedback } from "@/lib/hooks/use-action-feedback"
 import { Button } from "@/components/ui/button"
 
 export function ResearchScoreActions({ businessId }: { businessId: string }) {
   const [researchState, researchAction, researchPending] = useActionState(researchBusinessAction, null)
   const [scoreState, scoreAction, scorePending] = useActionState(scoreBusinessAction, null)
   const [auditState, auditAction, auditPending] = useActionState(auditWebsiteAction, null)
+  useActionFeedback(researchState)
+  useActionFeedback(scoreState)
+  useActionFeedback(auditState)
 
   return (
     <div className="flex flex-col gap-2">

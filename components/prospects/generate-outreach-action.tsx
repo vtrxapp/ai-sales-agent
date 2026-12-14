@@ -3,12 +3,15 @@
 import { useActionState } from "react"
 
 import { generateOutreachAction, regenerateOutreachAction } from "@/app/actions/outreach"
+import { useActionFeedback } from "@/lib/hooks/use-action-feedback"
 import { Button } from "@/components/ui/button"
 
 export function GenerateOutreachAction({ businessId, hasExisting }: { businessId: string; hasExisting: boolean }) {
   const [genState, genAction, genPending] = useActionState(generateOutreachAction, null)
   const [regenState, regenAction, regenPending] = useActionState(regenerateOutreachAction, null)
   const anyPending = genPending || regenPending
+  useActionFeedback(genState)
+  useActionFeedback(regenState)
 
   return (
     <div className="flex flex-col gap-2">

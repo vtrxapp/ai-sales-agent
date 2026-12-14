@@ -10,6 +10,7 @@ import {
 } from "@/app/actions/businesses"
 import type { BusinessListItem } from "@/lib/services/business-service"
 import { Constants, type Enums } from "@/lib/types/database.types"
+import { useActionFeedback } from "@/lib/hooks/use-action-feedback"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Select } from "@/components/ui/select"
@@ -36,6 +37,9 @@ export function ProspectsTable({ businesses }: { businesses: BusinessListItem[] 
   const [researchState, researchAction, researchPending] = useActionState(bulkResearchAction, null)
   const [scoreState, scoreAction, scorePending] = useActionState(bulkScoreAction, null)
   const [statusState, statusAction, statusPending] = useActionState(bulkUpdateStatusAction, null)
+  useActionFeedback(researchState)
+  useActionFeedback(scoreState)
+  useActionFeedback(statusState)
 
   function toggle(id: string) {
     setSelected((prev) => {

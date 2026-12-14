@@ -4,6 +4,7 @@ import { useActionState } from "react"
 
 import { generateResponseDraftAction, regenerateResponseDraftAction } from "@/app/actions/responses"
 import type { Tables } from "@/lib/types/database.types"
+import { useActionFeedback } from "@/lib/hooks/use-action-feedback"
 import { Button } from "@/components/ui/button"
 import { OutreachDraftCard, type ResolvedRecipient } from "@/components/prospects/outreach-draft-card"
 
@@ -39,6 +40,8 @@ export function ResponseComposer({
   const [genState, genAction, genPending] = useActionState(generateResponseDraftAction, null)
   const [regenState, regenAction, regenPending] = useActionState(regenerateResponseDraftAction, null)
   const anyPending = genPending || regenPending
+  useActionFeedback(genState)
+  useActionFeedback(regenState)
 
   if (isOptedOut) {
     return (

@@ -3,10 +3,12 @@
 import { useActionState } from "react"
 
 import { reclassifyMessageAction } from "@/app/actions/responses"
+import { useActionFeedback } from "@/lib/hooks/use-action-feedback"
 import { Button } from "@/components/ui/button"
 
 export function ReclassifyButton({ messageId, conversationId }: { messageId: string; conversationId: string }) {
   const [state, action, pending] = useActionState(reclassifyMessageAction, null)
+  useActionFeedback(state)
 
   return (
     <div className="flex flex-col gap-1">

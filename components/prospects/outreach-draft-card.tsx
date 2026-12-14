@@ -10,6 +10,7 @@ import {
   retryOutreachSendAction,
 } from "@/app/actions/outreach"
 import type { Tables } from "@/lib/types/database.types"
+import { useActionFeedback } from "@/lib/hooks/use-action-feedback"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -69,6 +70,11 @@ export function OutreachDraftCard({
   const [rejectState, rejectAction, rejectPending] = useActionState(rejectOutreachDraftAction, null)
   const [sendState, sendAction, sendPending] = useActionState(sendOutreachDraftAction, null)
   const [retryState, retryAction, retryPending] = useActionState(retryOutreachSendAction, null)
+  useActionFeedback(editState)
+  useActionFeedback(approveState)
+  useActionFeedback(rejectState)
+  useActionFeedback(sendState)
+  useActionFeedback(retryState)
 
   const issues = (draft.validation_errors as ValidationIssue[] | null) ?? []
   const breakdown = (draft.personalization_reasoning as PersonalizationBreakdown | null) ?? {}

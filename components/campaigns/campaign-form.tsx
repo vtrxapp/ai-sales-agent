@@ -5,6 +5,7 @@ import { useActionState } from "react"
 import { createCampaignAction } from "@/app/actions/campaigns"
 import { Constants } from "@/lib/types/database.types"
 import type { Tables } from "@/lib/types/database.types"
+import { useActionFeedback } from "@/lib/hooks/use-action-feedback"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -29,6 +30,7 @@ export function CampaignForm({
   defaultProductId?: string
 }) {
   const [state, action, pending] = useActionState(createCampaignAction, null)
+  useActionFeedback(state)
 
   return (
     <form action={action} className="flex max-w-2xl flex-col gap-5">

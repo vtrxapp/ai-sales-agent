@@ -3,12 +3,14 @@
 import { useActionState } from "react"
 
 import { createContactAction } from "@/app/actions/businesses"
+import { useActionFeedback } from "@/lib/hooks/use-action-feedback"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 
 export function AddContactForm({ businessId }: { businessId: string }) {
   const [state, action, pending] = useActionState(createContactAction, null)
+  useActionFeedback(state)
 
   return (
     <details className="rounded-md border border-border p-3">

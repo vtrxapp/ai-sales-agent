@@ -3,12 +3,14 @@
 import { useActionState } from "react"
 
 import { createManualBusinessAction } from "@/app/actions/businesses"
+import { useActionFeedback } from "@/lib/hooks/use-action-feedback"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 
 export function QuickAddForm() {
   const [state, action, pending] = useActionState(createManualBusinessAction, null)
+  useActionFeedback(state)
 
   return (
     <form action={action} className="flex flex-col gap-4">

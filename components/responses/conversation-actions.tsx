@@ -4,12 +4,16 @@ import { useActionState } from "react"
 
 import { closeConversationAction, reopenConversationAction, markRepliedOutsideAppAction } from "@/app/actions/responses"
 import type { Enums } from "@/lib/types/database.types"
+import { useActionFeedback } from "@/lib/hooks/use-action-feedback"
 import { Button } from "@/components/ui/button"
 
 export function ConversationActions({ conversationId, status }: { conversationId: string; status: Enums<"conversation_status"> }) {
   const [closeState, closeAction, closePending] = useActionState(closeConversationAction, null)
   const [reopenState, reopenAction, reopenPending] = useActionState(reopenConversationAction, null)
   const [repliedState, repliedAction, repliedPending] = useActionState(markRepliedOutsideAppAction, null)
+  useActionFeedback(closeState)
+  useActionFeedback(reopenState)
+  useActionFeedback(repliedState)
 
   return (
     <div className="flex flex-col items-end gap-2">

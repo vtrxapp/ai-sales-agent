@@ -3,6 +3,7 @@
 import { useActionState } from "react"
 
 import { assignUnmatchedMessageAction } from "@/app/actions/responses"
+import { useActionFeedback } from "@/lib/hooks/use-action-feedback"
 import { Button } from "@/components/ui/button"
 import { Select } from "@/components/ui/select"
 
@@ -14,6 +15,7 @@ export function AssignUnmatchedMessageForm({
   businesses: { id: string; name: string }[]
 }) {
   const [state, action, pending] = useActionState(assignUnmatchedMessageAction, null)
+  useActionFeedback(state)
 
   return (
     <form action={action} className="flex flex-wrap items-center gap-2">

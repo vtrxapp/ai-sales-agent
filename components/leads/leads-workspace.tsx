@@ -3,6 +3,7 @@
 import { useActionState } from "react"
 
 import { discoverLeadsAction, saveLeadsAction } from "@/app/actions/leads"
+import { useActionFeedback } from "@/lib/hooks/use-action-feedback"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -13,6 +14,8 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 export function LeadsWorkspace() {
   const [discoverState, discoverAction, discoverPending] = useActionState(discoverLeadsAction, null)
   const [saveState, saveAction, savePending] = useActionState(saveLeadsAction, null)
+  useActionFeedback(discoverState)
+  useActionFeedback(saveState)
 
   return (
     <div className="flex flex-col gap-6">
