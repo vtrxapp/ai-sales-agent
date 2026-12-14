@@ -18,6 +18,7 @@ import {
 import { listRecentActivities } from "@/lib/services/activity-service"
 import { LEAD_SEARCH_EXAMPLES } from "@/lib/lead-search-examples"
 import { StatCard } from "@/components/dashboard/stat-card"
+import { Suggestions, type Suggestion } from "@/components/dashboard/suggestions"
 import { ActivityFeed } from "@/components/dashboard/activity-feed"
 import { EmptyState } from "@/components/dashboard/empty-state"
 import { DateRangeFilter } from "@/components/dashboard/date-range-filter"
@@ -69,6 +70,43 @@ export default async function OverviewPage({
   ])
   const pipelineStatusRanked = rankPipelineStatusCounts(pipelineStats.statusCounts)
 
+  const newLeadsThisWeek = leadsOverTime.at(-1)?.count ?? 0
+  const suggestions: Suggestion[] = []
+  if (responseStats.needsResponseCount > 0) {
+    suggestions.push({
+      id: "needs-response",
+      text: `${responseStats.needsResponseCount} lead${responseStats.needsResponseCount === 1 ? "" : "s"} need${
+        responseStats.needsResponseCount === 1 ? "s" : ""
+      } your response`,
+      href: "/responses?status=WAITING_FOR_US",
+    })
+  }
+  if (outreachStats.draftsAwaitingReview > 0) {
+    suggestions.push({
+      id: "drafts-awaiting-review",
+      text: `${outreachStats.draftsAwaitingReview} outreach draft${
+        outreachStats.draftsAwaitingReview === 1 ? "" : "s"
+      } need review`,
+      href: "/prospects?needs_review=on",
+    })
+  }
+  if (pipelineStats.highValueUncontactedCount > 0) {
+    suggestions.push({
+      id: "high-value-uncontacted",
+      text: `${pipelineStats.highValueUncontactedCount} high-scoring prospect${
+        pipelineStats.highValueUncontactedCount === 1 ? "" : "s"
+      } haven't been contacted yet`,
+      href: "/prospects?status=NEW&sort=score_desc",
+    })
+  }
+  if (newLeadsThisWeek > 0) {
+    suggestions.push({
+      id: "new-leads-this-week",
+      text: `${newLeadsThisWeek} new lead${newLeadsThisWeek === 1 ? "" : "s"} discovered this week`,
+      href: "/prospects?sort=discovered_desc",
+    })
+  }
+
   return (
     <div className="flex flex-col gap-6">
       <div>
@@ -113,6 +151,8 @@ export default async function OverviewPage({
         </CardContent>
       </Card>
 
+      <Suggestions items={suggestions} />
+
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <StatCard label="Products" value={stats.totalProducts} />
         <StatCard label="Total campaigns" value={stats.totalCampaigns} />
@@ -129,42 +169,7 @@ export default async function OverviewPage({
           <StatCard label="Responded" value={responseStats.uniqueRespondedCount} />
           <StatCard label="Drafts awaiting review" value={outreachStats.draftsAwaitingReview} />
         </div>
-        <div className="mt-3 flex flex-col gap-1">
-          {pipelineStats.highValueUncontactedCount > 0 && (
-            <p className="text-sm">
-              <Link href="/prospects?status=NEW&sort=score_desc" className="text-primary hover:underline">
-                {pipelineStats.highValueUncontactedCount} high-scoring prospect
-                {pipelineStats.highValueUncontactedCount === 1 ? "" : "s"} haven&apos;t been contacted yet
-              </Link>
-            </p>
-          )}
-          {outreachStats.draftsAwaitingReview > 0 && (
-            <p className="text-sm">
-              <Link href="/prospects?needs_review=on" className="text-primary hover:underline">
-                {outreachStats.draftsAwaitingReview} outreach draft{outreachStats.draftsAwaitingReview === 1 ? "" : "s"}{" "}
-                need review
-              </Link>
-            </p>
-          )}
-        </div>
       </div>
-
-      {responseStats.needsResponseCount > 0 && (
-        <Card className="border-warning/50 bg-warning/5">
-          <CardContent className="flex items-center gap-3 py-4">
-            <span className="text-2xl">🔴</span>
-            <div>
-              <p className="text-lg font-semibold">
-                {responseStats.needsResponseCount} lead{responseStats.needsResponseCount === 1 ? "" : "s"} need
-                {responseStats.needsResponseCount === 1 ? "s" : ""} your response
-              </p>
-              <Link href="/responses?status=WAITING_FOR_US" className="text-sm text-primary hover:underline">
-                View them
-              </Link>
-            </div>
-          </CardContent>
-        </Card>
-      )}
 
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-3">

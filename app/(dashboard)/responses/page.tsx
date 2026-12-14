@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Select } from "@/components/ui/select"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
+import { Suggestions, type Suggestion } from "@/components/dashboard/suggestions"
 import { AssignUnmatchedMessageForm } from "@/components/responses/assign-unmatched-message-form"
 
 type SearchParams = {
@@ -50,7 +51,19 @@ export default async function ResponsesPage({ searchParams }: { searchParams: Pr
     supabase.from("businesses").select("id, name").order("name").then((r) => r.data ?? []),
   ])
 
-  const needsResponseCount = allConversations.filter((c) => c.status === "WAITING_FOR_US").length
+  // Count distinct businesses, not conversations - a business can have a
+  // WAITING_FOR_US conversation on more than one channel at once.
+  const needsResponseCount = new Set(
+    allConversations.filter((c) => c.status === "WAITING_FOR_US").map((c) => c.business_id)
+  ).size
+  const suggestions: Suggestion[] = []
+  if (needsResponseCount > 0) {
+    suggestions.push({
+      id: "needs-response",
+      text: `${needsResponseCount} lead${needsResponseCount === 1 ? "" : "s"} need${needsResponseCount === 1 ? "s" : ""} your response`,
+      href: "/responses?status=WAITING_FOR_US",
+    })
+  }
 
   const status = Constants.public.Enums.conversation_status.includes(params.status as Enums<"conversation_status">)
     ? (params.status as Enums<"conversation_status">)
@@ -86,21 +99,7 @@ export default async function ResponsesPage({ searchParams }: { searchParams: Pr
         </p>
       </div>
 
-      {needsResponseCount > 0 && (
-        <Card className="border-warning/50 bg-warning/5">
-          <CardContent className="flex items-center gap-3 py-4">
-            <span className="text-2xl">🔴</span>
-            <div>
-              <p className="text-lg font-semibold">
-                {needsResponseCount} lead{needsResponseCount === 1 ? "" : "s"} need{needsResponseCount === 1 ? "s" : ""} your response
-              </p>
-              <Link href="/responses?status=WAITING_FOR_US" className="text-sm text-primary hover:underline">
-                View them
-              </Link>
-            </div>
-          </CardContent>
-        </Card>
-      )}
+      <Suggestions items={suggestions} />
 
       <Card>
         <CardContent className="pt-6">
