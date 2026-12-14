@@ -5,6 +5,8 @@ export type StructuredCallOptions = {
   prompt: string
   /** Aborts the request (e.g. a deadline) - surfaces as AITimeoutError. */
   signal?: AbortSignal
+  /** Called with provider-reported usage when the call completes. */
+  onUsage?: (usage: AIUsage) => void
 }
 
 export type WebResearchOptions = {

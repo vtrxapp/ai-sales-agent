@@ -1,10 +1,9 @@
+import { requireUser } from "@/lib/dal"
+import { createClient } from "@/lib/supabase/server"
+import { listRecentLeadSearches, toView } from "@/lib/services/lead-search-service"
 import { LeadsWorkspace } from "@/components/leads/leads-workspace"
 import { QuickAddForm } from "@/components/leads/quick-add-form"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-
-// AI web search can involve several tool round-trips - give it more room
-// than the default serverless timeout.
-export const maxDuration = 60
 
 export default async function LeadsPage({
   searchParams,
@@ -12,6 +11,9 @@ export default async function LeadsPage({
   searchParams: Promise<{ q?: string }>
 }) {
   const { q } = await searchParams
+  const user = await requireUser()
+  const supabase = await createClient()
+  const recent = (await listRecentLeadSearches(supabase, user.id, 8)).map(toView)
 
   return (
     <div className="flex flex-col gap-6">
@@ -23,7 +25,7 @@ export default async function LeadsPage({
         </p>
       </div>
 
-      <LeadsWorkspace initialQuery={q} />
+      <LeadsWorkspace initialQuery={q} recent={recent} />
 
       <Card>
         <CardHeader>

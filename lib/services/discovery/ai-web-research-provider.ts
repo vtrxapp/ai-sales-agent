@@ -1,4 +1,4 @@
-import type { AIProvider } from "@/lib/ai/types"
+import type { AIProvider, AIUsage } from "@/lib/ai/types"
 import { AITimeoutError } from "@/lib/ai/errors"
 import { DiscoveryOutputSchema, type DiscoveredBusinessCandidate } from "@/lib/validations/ai-discovery"
 import type { DiscoveryCriteria, LeadDiscoveryProvider } from "@/lib/services/discovery/types"
@@ -36,12 +36,13 @@ export function buildDiscoveryPrompt(criteria: DiscoveryCriteria): string {
   return lines.join("\n")
 }
 
-// Vercel's Hobby plan stops any request at 60 seconds. Both AI calls
-// must finish well inside that, together with sign-in and page work, so
-// each gets its own deadline and is stopped on purpose (with a clear
-// message) rather than being killed by the platform (a crash page, and
-// the work already paid for is lost).
+// Vercel's Hobby plan stops any request at 60 seconds. When both AI calls
+// run in one request (discover()), each gets part of that window; when
+// they run as separate steps (lib/services/lead-search-service.ts), each
+// step gets most of its own request. Either way a slow call is stopped
+// on purpose, with a clear message, before the platform kills it.
 export const DEFAULT_DISCOVERY_TIME_BUDGET = { researchMs: 32_000, extractionMs: 16_000 }
+export const STEP_TIME_BUDGET_MS = 45_000
 
 // Kept small on purpose: each web search/fetch costs money and time, and
 // fetches (reading whole pages) are the slowest part.
@@ -49,54 +50,63 @@ export function discoveryToolBudget(count: number): { maxSearches: number; maxFe
   return { maxSearches: Math.min(Math.max(Math.ceil(count / 2) + 1, 3), 5), maxFetches: 2 }
 }
 
+export const RESEARCH_TIMEOUT_MESSAGE =
+  "The web research step took too long and was stopped before the 60-second hosting limit. " +
+  "Some AI usage may already have been charged for this attempt. Try a narrower search (a specific area or fewer results)."
+export const EXTRACTION_TIMEOUT_MESSAGE =
+  "The research finished, but turning it into a list of businesses took too long and was stopped before the 60-second hosting limit. " +
+  "AI usage for this attempt has likely been charged. Try asking for fewer results."
+
+export type DiscoveryResearch = { summary: string; sourceUrls: string[]; usage: AIUsage | null }
+export type DiscoveryExtraction = { candidates: DiscoveredBusinessCandidate[]; usage: AIUsage | null }
+
 export class AIWebResearchDiscoveryProvider implements LeadDiscoveryProvider {
   constructor(
     private readonly ai: AIProvider,
     private readonly timeBudget: { researchMs: number; extractionMs: number } = DEFAULT_DISCOVERY_TIME_BUDGET
   ) {}
 
-  async discover(criteria: DiscoveryCriteria): Promise<DiscoveredBusinessCandidate[]> {
+  // Step 1: paid web research (searches + page fetches).
+  async research(criteria: DiscoveryCriteria, timeoutMs = this.timeBudget.researchMs): Promise<DiscoveryResearch> {
     const { maxSearches, maxFetches } = discoveryToolBudget(criteria.count)
-
-    let research
     try {
-      research = await this.ai.researchWithWebTools({
+      const research = await this.ai.researchWithWebTools({
         system: DISCOVERY_SYSTEM_PROMPT,
         prompt: buildDiscoveryPrompt(criteria),
         maxSearches,
         maxFetches,
-        signal: AbortSignal.timeout(this.timeBudget.researchMs),
+        signal: AbortSignal.timeout(timeoutMs),
       })
+      return { summary: research.summary, sourceUrls: research.sourceUrls, usage: research.usage ?? null }
     } catch (err) {
-      if (err instanceof AITimeoutError) {
-        throw new AITimeoutError(
-          "The web research step took too long and was stopped before the 60-second hosting limit. " +
-            "Some AI usage may already have been charged for this attempt. Try a narrower search (a specific area or fewer results).",
-          err
-        )
-      }
+      if (err instanceof AITimeoutError) throw new AITimeoutError(RESEARCH_TIMEOUT_MESSAGE, err)
       throw err
     }
+  }
 
-    let structured
+  // Step 2: turn the research notes into a structured list (no web use).
+  async extract(summary: string, count: number, timeoutMs = this.timeBudget.extractionMs): Promise<DiscoveryExtraction> {
+    let usage: AIUsage | null = null
     try {
-      structured = await this.ai.generateStructuredOutput(DiscoveryOutputSchema, {
+      const structured = await this.ai.generateStructuredOutput(DiscoveryOutputSchema, {
         system:
           "Extract the list of distinct real businesses mentioned in the research notes below into the required schema. Do not add any business not actually present in the notes.",
-        prompt: `Research notes:\n${research.summary}`,
-        signal: AbortSignal.timeout(this.timeBudget.extractionMs),
+        prompt: `Research notes:\n${summary}`,
+        signal: AbortSignal.timeout(timeoutMs),
+        onUsage: (u) => {
+          usage = u
+        },
       })
+      return { candidates: structured.candidates.slice(0, count), usage }
     } catch (err) {
-      if (err instanceof AITimeoutError) {
-        throw new AITimeoutError(
-          "The research finished, but turning it into a list of businesses took too long and was stopped before the 60-second hosting limit. " +
-            "AI usage for this attempt has likely been charged. Try asking for fewer results.",
-          err
-        )
-      }
+      if (err instanceof AITimeoutError) throw new AITimeoutError(EXTRACTION_TIMEOUT_MESSAGE, err)
       throw err
     }
+  }
 
-    return structured.candidates.slice(0, criteria.count)
+  async discover(criteria: DiscoveryCriteria): Promise<DiscoveredBusinessCandidate[]> {
+    const research = await this.research(criteria)
+    const { candidates } = await this.extract(research.summary, criteria.count)
+    return candidates
   }
 }

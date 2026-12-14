@@ -32,6 +32,12 @@ export class AnthropicProvider implements AIProvider {
         output_config: { format: zodOutputFormat(schema) },
       }, options.signal ? { signal: options.signal } : undefined)
 
+      if (options.onUsage) {
+        const usage: AIUsage = { inputTokens: 0, outputTokens: 0, webSearchRequests: 0, webFetchRequests: 0 }
+        addUsage(usage, response.usage)
+        options.onUsage(usage)
+      }
+
       if (response.parsed_output === null || response.parsed_output === undefined) {
         throw new AIInvalidOutputError(
           `AI response did not match the expected schema (stop_reason: ${response.stop_reason}).`

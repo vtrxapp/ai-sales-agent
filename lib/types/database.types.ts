@@ -627,6 +627,75 @@ export type Database = {
           },
         ]
       }
+      lead_searches: {
+        Row: {
+          candidates: Json | null
+          completed_at: string | null
+          created_at: string
+          criteria: Json
+          criteria_key: string
+          error_message: string | null
+          extraction_attempts: number
+          failed_step: string | null
+          id: string
+          interrupted_calls: number
+          research_attempts: number
+          research_summary: string | null
+          retryable: boolean | null
+          saved_count: number | null
+          source_urls: Json
+          status: string
+          step_started_at: string | null
+          updated_at: string
+          usage: Json
+          user_id: string
+        }
+        Insert: {
+          candidates?: Json | null
+          completed_at?: string | null
+          created_at?: string
+          criteria: Json
+          criteria_key: string
+          error_message?: string | null
+          extraction_attempts?: number
+          failed_step?: string | null
+          id?: string
+          interrupted_calls?: number
+          research_attempts?: number
+          research_summary?: string | null
+          retryable?: boolean | null
+          saved_count?: number | null
+          source_urls?: Json
+          status?: string
+          step_started_at?: string | null
+          updated_at?: string
+          usage?: Json
+          user_id: string
+        }
+        Update: {
+          candidates?: Json | null
+          completed_at?: string | null
+          created_at?: string
+          criteria?: Json
+          criteria_key?: string
+          error_message?: string | null
+          extraction_attempts?: number
+          failed_step?: string | null
+          id?: string
+          interrupted_calls?: number
+          research_attempts?: number
+          research_summary?: string | null
+          retryable?: boolean | null
+          saved_count?: number | null
+          source_urls?: Json
+          status?: string
+          step_started_at?: string | null
+          updated_at?: string
+          usage?: Json
+          user_id?: string
+        }
+        Relationships: []
+      }
       opportunities: {
         Row: {
           audit_id: string | null
