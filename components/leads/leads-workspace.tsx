@@ -1,21 +1,70 @@
 "use client"
 
-import { useActionState } from "react"
+import { useActionState, useEffect, useRef, useState } from "react"
+import { Search } from "lucide-react"
 
 import { discoverLeadsAction, saveLeadsAction } from "@/app/actions/leads"
 import { useActionFeedback } from "@/lib/hooks/use-action-feedback"
+import { LEAD_SEARCH_EXAMPLES } from "@/lib/lead-search-examples"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 
-export function LeadsWorkspace() {
+const SEARCH_STAGES = [
+  { afterSeconds: 0, label: "Searching the web for matching businesses..." },
+  { afterSeconds: 8, label: "Reading business websites and checking their online presence..." },
+  { afterSeconds: 20, label: "Scoring and organizing the results - almost done..." },
+]
+
+function useElapsedSeconds(active: boolean) {
+  const [elapsed, setElapsed] = useState(0)
+  const startedAtRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    if (!active) {
+      startedAtRef.current = null
+      return
+    }
+    startedAtRef.current = Date.now()
+    const id = setInterval(() => {
+      const startedAt = startedAtRef.current ?? Date.now()
+      setElapsed(Math.floor((Date.now() - startedAt) / 1000))
+    }, 1000)
+    return () => clearInterval(id)
+  }, [active])
+
+  return active ? elapsed : 0
+}
+
+export function LeadsWorkspace({ initialQuery }: { initialQuery?: string }) {
   const [discoverState, discoverAction, discoverPending] = useActionState(discoverLeadsAction, null)
   const [saveState, saveAction, savePending] = useActionState(saveLeadsAction, null)
   useActionFeedback(discoverState)
   useActionFeedback(saveState)
+
+  const formRef = useRef<HTMLFormElement>(null)
+  const searchInputRef = useRef<HTMLInputElement>(null)
+  const autoSubmitted = useRef(false)
+  const elapsed = useElapsedSeconds(discoverPending)
+
+  useEffect(() => {
+    if (initialQuery && !autoSubmitted.current) {
+      autoSubmitted.current = true
+      formRef.current?.requestSubmit()
+    }
+  }, [initialQuery])
+
+  const fillExample = (text: string) => {
+    if (searchInputRef.current) {
+      searchInputRef.current.value = text
+      searchInputRef.current.focus()
+    }
+  }
+
+  const stageLabel =
+    [...SEARCH_STAGES].reverse().find((stage) => elapsed >= stage.afterSeconds)?.label ?? SEARCH_STAGES[0].label
 
   return (
     <div className="flex flex-col gap-6">
@@ -23,54 +72,90 @@ export function LeadsWorkspace() {
         <CardHeader>
           <CardTitle className="text-base">Find leads</CardTitle>
           <CardDescription>
-            Powered by Claude&apos;s web search - not a paid business-data provider. Provide at
-            least one of industry, location, business type, or a search query.
+            Describe who you&apos;re looking for in plain language. Powered by Claude&apos;s web search -
+            not a paid business-data provider.
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form action={discoverAction} className="flex flex-col gap-4">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="industry">Industry</Label>
-                <Input id="industry" name="industry" placeholder="e.g. Gyms" />
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="location">Location</Label>
-                <Input id="location" name="location" placeholder="e.g. Harare, Zimbabwe" />
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="business_type">Business type</Label>
-                <Input id="business_type" name="business_type" placeholder="e.g. Boutique fitness studio" />
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="count">Number to find (max 20)</Label>
-                <Input id="count" name="count" type="number" min={1} max={20} defaultValue={10} required />
-              </div>
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="search_query">Search query / additional criteria</Label>
-              <Textarea
-                id="search_query"
+          <form ref={formRef} action={discoverAction} className="flex flex-col gap-4">
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <Input
+                ref={searchInputRef}
                 name="search_query"
-                placeholder="e.g. gyms that don't appear to have an online class booking system"
+                defaultValue={initialQuery}
+                placeholder="e.g. Find gyms in Harare that don't have a website"
+                className="flex-1"
               />
-            </div>
-            <div className="flex flex-wrap gap-6">
-              <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" name="website_required" className="size-4" />
-                Website required
-              </label>
-              <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" name="contact_required" className="size-4" />
-                Contact information required
-              </label>
-            </div>
-            {discoverState?.error && <p className="text-sm text-destructive">{discoverState.error}</p>}
-            <div>
-              <Button type="submit" disabled={discoverPending}>
-                {discoverPending ? "Searching the web..." : "Find leads"}
+              <Button type="submit" disabled={discoverPending} className="shrink-0 gap-1.5">
+                <Search className="size-4" />
+                {discoverPending ? "Searching..." : "Find leads"}
               </Button>
             </div>
+
+            <div className="flex flex-wrap gap-2">
+              {LEAD_SEARCH_EXAMPLES.map((example) => (
+                <button
+                  key={example}
+                  type="button"
+                  onClick={() => fillExample(example)}
+                  className="rounded-full border border-border px-3 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
+                >
+                  {example}
+                </button>
+              ))}
+            </div>
+
+            <details className="group rounded-md border border-border p-3">
+              <summary className="cursor-pointer text-sm font-medium text-muted-foreground group-open:text-foreground">
+                More options
+              </summary>
+              <div className="mt-3 flex flex-col gap-4">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="industry">Industry</Label>
+                    <Input id="industry" name="industry" placeholder="e.g. Gyms" />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="location">Location</Label>
+                    <Input id="location" name="location" placeholder="e.g. Harare, Zimbabwe" />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="business_type">Business type</Label>
+                    <Input id="business_type" name="business_type" placeholder="e.g. Boutique fitness studio" />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="count">Number to find (max 20)</Label>
+                    <Input id="count" name="count" type="number" min={1} max={20} defaultValue={10} required />
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-6">
+                  <label className="flex items-center gap-2 text-sm">
+                    <input type="checkbox" name="website_required" className="size-4" />
+                    Website required
+                  </label>
+                  <label className="flex items-center gap-2 text-sm">
+                    <input type="checkbox" name="contact_required" className="size-4" />
+                    Contact information required
+                  </label>
+                </div>
+              </div>
+            </details>
+
+            {discoverPending && (
+              <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status">
+                <span className="size-2 animate-pulse rounded-full bg-primary" aria-hidden="true" />
+                {stageLabel} ({elapsed}s)
+              </p>
+            )}
+
+            {discoverState?.error && (
+              <div className="flex flex-col gap-1">
+                <p className="text-sm text-destructive">{discoverState.error}</p>
+                <p className="text-xs text-muted-foreground">
+                  Try different wording, broaden the location or industry, or pick one of the examples above.
+                </p>
+              </div>
+            )}
           </form>
         </CardContent>
       </Card>

@@ -6,7 +6,13 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 // than the default serverless timeout.
 export const maxDuration = 60
 
-export default function LeadsPage() {
+export default async function LeadsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string }>
+}) {
+  const { q } = await searchParams
+
   return (
     <div className="flex flex-col gap-6">
       <div>
@@ -17,7 +23,7 @@ export default function LeadsPage() {
         </p>
       </div>
 
-      <LeadsWorkspace />
+      <LeadsWorkspace initialQuery={q} />
 
       <Card>
         <CardHeader>

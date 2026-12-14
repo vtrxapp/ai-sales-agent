@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { Sparkles } from "lucide-react"
+import { Search, Sparkles } from "lucide-react"
 
 import { createClient } from "@/lib/supabase/server"
 import { listProducts } from "@/lib/services/product-service"
@@ -11,9 +11,12 @@ import {
   getOpportunityResponseStats,
 } from "@/lib/services/analytics-service"
 import { listRecentActivities } from "@/lib/services/activity-service"
+import { LEAD_SEARCH_EXAMPLES } from "@/lib/lead-search-examples"
 import { StatCard } from "@/components/dashboard/stat-card"
 import { ActivityFeed } from "@/components/dashboard/activity-feed"
 import { EmptyState } from "@/components/dashboard/empty-state"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table"
 
@@ -37,6 +40,36 @@ export default async function OverviewPage() {
           What&apos;s happening across Zviko Labs and the Dating App right now.
         </p>
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Find your next leads</CardTitle>
+          <CardDescription>
+            Describe who you&apos;re looking for in plain language - the Growth Engine finds, researches, and
+            scores matching businesses in the background.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form action="/leads" method="GET" className="flex flex-col gap-2 sm:flex-row">
+            <Input name="q" placeholder="e.g. Find gyms in Harare that don't have a website" className="flex-1" />
+            <Button type="submit" className="shrink-0 gap-1.5">
+              <Search className="size-4" />
+              Find leads
+            </Button>
+          </form>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {LEAD_SEARCH_EXAMPLES.map((example) => (
+              <Link
+                key={example}
+                href={`/leads?q=${encodeURIComponent(example)}`}
+                className="rounded-full border border-border px-3 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
+              >
+                {example}
+              </Link>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <StatCard label="Products" value={stats.totalProducts} />
