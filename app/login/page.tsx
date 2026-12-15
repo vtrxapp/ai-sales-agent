@@ -12,8 +12,8 @@ export default async function LoginPage({
   return (
     <div className="flex min-h-screen items-center justify-center bg-muted/30 px-4">
       <Card className="w-full max-w-sm">
-        <CardHeader>
-          <LogoMark className="mb-2" />
+        <CardHeader className="items-center text-center">
+          <LogoMark className="mb-2 self-center" />
           <CardTitle className="text-lg">ZvikoLabz Growth Engine</CardTitle>
           <CardDescription>
             Internal access only. Contact your administrator if you need an account.
