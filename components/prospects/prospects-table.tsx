@@ -76,7 +76,7 @@ export function ProspectsTable({ businesses }: { businesses: BusinessListItem[] 
 
   return (
     <form className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-card p-3">
+      <div className="flex flex-wrap items-center gap-3 rounded-container border border-border bg-card p-3">
         <span className="text-sm font-medium">{selected.size} selected</span>
         <Button
           type="submit"

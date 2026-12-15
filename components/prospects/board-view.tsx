@@ -41,7 +41,7 @@ export function BoardView({ businesses }: { businesses: BusinessListItem[] }) {
 
 function BoardCard({ business }: { business: BusinessListItem }) {
   return (
-    <div className="flex flex-col gap-2 rounded-lg border border-border bg-card p-3">
+    <div className="flex flex-col gap-2 rounded-container border border-border bg-card p-3">
       <Link href={`/prospects/${business.id}`} className="font-medium hover:underline">
         {business.name}
       </Link>

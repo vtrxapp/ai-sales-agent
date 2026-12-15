@@ -52,7 +52,7 @@ export function MobileNav() {
           />
           <nav className="absolute inset-y-0 left-0 flex w-64 max-w-[80vw] flex-col bg-sidebar text-sidebar-foreground shadow-xl">
             <div className="flex h-14 items-center justify-between border-b border-sidebar-border px-4">
-              <Logo tone="onDark" />
+              <Logo />
               <button
                 type="button"
                 aria-label="Close navigation"

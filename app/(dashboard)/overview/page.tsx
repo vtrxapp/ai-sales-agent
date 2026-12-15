@@ -164,7 +164,7 @@ export default async function OverviewPage({
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
           <StatCard label="Total prospects" value={pipelineStats.totalProspects} />
           <StatCard label="New (this range)" value={leadsOverTime.reduce((sum, point) => sum + point.count, 0)} />
-          <StatCard label="Qualified" value={pipelineStats.statusCounts.QUALIFIED} />
+          <StatCard label="Good fit" value={pipelineStats.statusCounts.QUALIFIED} />
           <StatCard label="Contacted" value={responseStats.uniqueContactedCount} />
           <StatCard label="Responded" value={responseStats.uniqueRespondedCount} />
           <StatCard label="Drafts awaiting review" value={outreachStats.draftsAwaitingReview} />
