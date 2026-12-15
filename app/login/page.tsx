@@ -1,4 +1,5 @@
 import { LoginForm } from "@/components/auth/login-form"
+import { Logo } from "@/components/brand/logo"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 
 export default async function LoginPage({
@@ -12,7 +13,8 @@ export default async function LoginPage({
     <div className="flex min-h-screen items-center justify-center bg-muted/30 px-4">
       <Card className="w-full max-w-sm">
         <CardHeader>
-          <CardTitle className="text-lg">Zviko Growth Engine</CardTitle>
+          <Logo className="mb-2 h-7" />
+          <CardTitle className="text-lg">Growth Engine</CardTitle>
           <CardDescription>
             Internal access only. Contact your administrator if you need an account.
           </CardDescription>

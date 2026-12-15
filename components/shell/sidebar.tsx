@@ -4,6 +4,7 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 
 import { NAV_GROUPS } from "@/lib/nav"
+import { Logo } from "@/components/brand/logo"
 import { cn } from "@/lib/utils"
 
 function isActive(pathname: string, href: string) {
@@ -16,7 +17,9 @@ export function Sidebar() {
   return (
     <aside className="hidden w-60 shrink-0 flex-col bg-sidebar text-sidebar-foreground md:flex">
       <div className="flex h-14 items-center border-b border-sidebar-border px-4">
-        <span className="text-sm font-semibold tracking-tight">Zviko Growth Engine</span>
+        <Link href="/overview" aria-label="Zviko Growth Engine home">
+          <Logo tone="onDark" />
+        </Link>
       </div>
       <nav className="flex-1 overflow-y-auto px-2 py-3">
         <ul className="flex flex-col gap-4">
