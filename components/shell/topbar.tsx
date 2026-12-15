@@ -5,12 +5,14 @@ import { signOut } from "@/app/actions/auth"
 import { Button } from "@/components/ui/button"
 import { MobileNav } from "@/components/shell/mobile-nav"
 import { ThemeToggle } from "@/components/shell/theme-toggle"
+import { NotificationsBell } from "@/components/shell/notifications-bell"
 
 export function Topbar({ name }: { name: string }) {
   return (
     <header className="flex h-14 items-center gap-3 border-b border-border bg-card px-4">
       <MobileNav />
       <div className="ml-auto flex items-center gap-3">
+        <NotificationsBell />
         <ThemeToggle />
         <Link
           href="/account"

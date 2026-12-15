@@ -337,7 +337,7 @@ export default async function OverviewPage({
         </CardContent>
       </Card>
 
-      <Card>
+      <Card id="activity" className="scroll-mt-6">
         <CardHeader>
           <CardTitle className="text-base">Recent activity</CardTitle>
         </CardHeader>
