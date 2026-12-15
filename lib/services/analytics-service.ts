@@ -415,6 +415,13 @@ export async function getOpportunityResponseStats(supabase: SupabaseClient<Datab
 
 export type DateRangeOption = "7d" | "30d" | "90d" | "all"
 
+const DATE_RANGE_OPTIONS: DateRangeOption[] = ["7d", "30d", "90d", "all"]
+
+/** `?range=` from the URL, defaulting to the last 30 days. */
+export function parseDateRange(value: string | undefined): DateRangeOption {
+  return (DATE_RANGE_OPTIONS as string[]).includes(value ?? "") ? (value as DateRangeOption) : "30d"
+}
+
 export function resolveDateRangeSince(range: DateRangeOption, now: Date = new Date()): Date | null {
   if (range === "all") return null
   const days = range === "7d" ? 7 : range === "30d" ? 30 : 90
@@ -483,7 +490,7 @@ export function rankCounts(counts: Map<string, number>, options?: { topN?: numbe
 }
 
 // Reuses PipelineStats.statusCounts (already fetched for the existing
-// "Zviko Labs pipeline" section) rather than issuing a second query - this
+// "ZvikoLabz pipeline" section) rather than issuing a second query - this
 // is a current snapshot across all prospects, not scoped to the date filter.
 export function rankPipelineStatusCounts(statusCounts: Record<Enums<"pipeline_status">, number>): RankedItem[] {
   return Object.entries(statusCounts)

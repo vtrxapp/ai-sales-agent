@@ -7,6 +7,7 @@ import { Constants, type Enums } from "@/lib/types/database.types"
 import { useActionFeedback } from "@/lib/hooks/use-action-feedback"
 import { Button } from "@/components/ui/button"
 import { Select } from "@/components/ui/select"
+import { pipelineStatusLabel } from "@/lib/labels"
 
 export function StatusControl({
   businessId,
@@ -24,7 +25,7 @@ export function StatusControl({
       <Select name="status" defaultValue={currentStatus} className="h-8 w-40 text-xs">
         {Constants.public.Enums.pipeline_status.map((status) => (
           <option key={status} value={status}>
-            {status}
+            {pipelineStatusLabel(status)}
           </option>
         ))}
       </Select>

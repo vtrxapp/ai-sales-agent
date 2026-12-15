@@ -3,6 +3,10 @@ import type { z } from "zod"
 export type StructuredCallOptions = {
   system?: string
   prompt: string
+  /** Aborts the request (e.g. a deadline) - surfaces as AITimeoutError. */
+  signal?: AbortSignal
+  /** Called with provider-reported usage when the call completes. */
+  onUsage?: (usage: AIUsage) => void
 }
 
 export type WebResearchOptions = {
@@ -10,6 +14,16 @@ export type WebResearchOptions = {
   prompt: string
   maxSearches?: number
   maxFetches?: number
+  /** Aborts the request (e.g. a deadline) - surfaces as AITimeoutError. */
+  signal?: AbortSignal
+}
+
+/** Usage as reported by the AI provider itself - never estimated. */
+export type AIUsage = {
+  inputTokens: number
+  outputTokens: number
+  webSearchRequests: number
+  webFetchRequests: number
 }
 
 export type WebResearchResult = {
@@ -18,6 +32,8 @@ export type WebResearchResult = {
   /** Real URLs read from the tool_result blocks Anthropic returned - never
    *  the model's own transcription of a URL. */
   sourceUrls: string[]
+  /** Provider-reported usage summed over every turn of the research call. */
+  usage?: AIUsage
 }
 
 // Swappable AI backend. Anthropic is the only concrete implementation

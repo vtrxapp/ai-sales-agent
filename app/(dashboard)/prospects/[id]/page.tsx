@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { readableMessageBody } from "@/lib/inbound/email-text"
 import { notFound } from "next/navigation"
 
 import { createClient } from "@/lib/supabase/server"
@@ -24,6 +25,8 @@ import { AddOpportunityForm } from "@/components/prospects/add-opportunity-form"
 import { GenerateOutreachAction } from "@/components/prospects/generate-outreach-action"
 import { OutreachDraftCard } from "@/components/prospects/outreach-draft-card"
 import { DoNotContactControl } from "@/components/prospects/do-not-contact-control"
+import { pipelineStatusLabel, leadClassificationLabel } from "@/lib/labels"
+import { StepHint } from "@/components/dashboard/step-hint"
 
 // Website audits chain up to 3 sequential AI calls (research + audit
 // extraction + opportunity analysis), and Generate Outreach chains up to
@@ -201,10 +204,10 @@ export default async function ProspectDetailPage({
           </p>
           <div className="mt-1 flex flex-wrap items-center gap-3">
             <h1 className="text-xl font-semibold">{business.name}</h1>
-            <Badge variant="outline">{business.pipeline_status}</Badge>
+            <Badge variant="outline">{pipelineStatusLabel(business.pipeline_status)}</Badge>
             {business.lead_score && (
               <Badge variant="secondary">
-                {business.lead_score.total_score}/100 - {business.lead_score.classification}
+                Score {business.lead_score.total_score}/100 - {leadClassificationLabel(business.lead_score.classification)}
               </Badge>
             )}
             {latestAudit?.overall_score !== null && latestAudit?.overall_score !== undefined && (
@@ -217,6 +220,11 @@ export default async function ProspectDetailPage({
           <StatusControl businessId={business.id} currentStatus={business.pipeline_status} />
         </div>
       </div>
+
+      <StepHint steps={[4, 5, 6]}>
+        Use the numbered buttons above to learn about this business. When you&apos;re happy it&apos;s a good fit, open
+        the Outreach tab, choose Write message, read and edit the draft, approve it, then send it.
+      </StepHint>
 
       <div className="flex flex-wrap gap-1 rounded-md border border-border p-0.5 sm:w-fit">
         {PROSPECT_TABS.map((t) => (
@@ -269,7 +277,7 @@ export default async function ProspectDetailPage({
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Next recommended action</CardTitle>
-            <CardDescription>A deterministic recommendation, never an automatic send - review and act manually.</CardDescription>
+            <CardDescription>A suggestion based on what we know so far. Nothing is sent automatically.</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-2">
             <Badge variant="secondary" className="w-fit">
@@ -286,7 +294,7 @@ export default async function ProspectDetailPage({
           <CardDescription>
             {activeStrategy
               ? `Generated ${new Date(activeStrategy.generated_at).toLocaleString()} - confidence ${Math.round((activeStrategy.confidence ?? 0) * 100)}%${salesStrategies.length > 1 ? ` (${salesStrategies.length} strategies on file)` : ""}`
-              : "No sales strategy yet - use Generate Outreach below to build one from existing research, audit, and opportunities."}
+              : "Nothing here yet - on the Outreach tab, choose Write message and the AI will build this from the research and website check."}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -351,7 +359,7 @@ export default async function ProspectDetailPage({
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Outreach</CardTitle>
-          <CardDescription>Generated drafts for human review - nothing is ever sent automatically.</CardDescription>
+          <CardDescription>AI writes a draft for you to read, edit and approve. Nothing is sent until you click Send.</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <DoNotContactControl businessId={business.id} doNotContact={business.do_not_contact} reason={business.do_not_contact_reason} />
@@ -467,7 +475,7 @@ export default async function ProspectDetailPage({
                 </div>
                 {c.latestMessage && (
                   <>
-                    <p className="text-sm italic text-muted-foreground">&ldquo;{c.latestMessage.message_body}&rdquo;</p>
+                    <p className="line-clamp-3 text-sm italic text-muted-foreground">&ldquo;{readableMessageBody(c.latestMessage.message_body)}&rdquo;</p>
                     <div className="flex flex-wrap items-center gap-2">
                       {c.latestMessage.intent && <Badge variant="outline">{c.latestMessage.intent.replace(/_/g, " ")}</Badge>}
                       {c.latestMessage.sentiment && <Badge variant="outline">{c.latestMessage.sentiment}</Badge>}

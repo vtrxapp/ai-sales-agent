@@ -10,13 +10,13 @@ const RANGE_OPTIONS: { value: DateRangeOption; label: string }[] = [
   { value: "all", label: "All time" },
 ]
 
-export function DateRangeFilter({ value }: { value: DateRangeOption }) {
+export function DateRangeFilter({ value, basePath }: { value: DateRangeOption; basePath: string }) {
   return (
     <div className="flex items-center gap-1 rounded-md border border-border p-1" role="group" aria-label="Date range">
       {RANGE_OPTIONS.map((option) => (
         <Link
           key={option.value}
-          href={option.value === "30d" ? "/overview" : `/overview?range=${option.value}`}
+          href={option.value === "30d" ? basePath : `${basePath}?range=${option.value}`}
           className={cn(
             "rounded px-2.5 py-1 text-xs font-medium transition-colors",
             option.value === value

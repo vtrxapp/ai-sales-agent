@@ -1,6 +1,7 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
+import { after } from "next/server"
 
 import { requireUser } from "@/lib/dal"
 import { createClient } from "@/lib/supabase/server"
@@ -8,6 +9,7 @@ import { getAIProvider, AIError } from "@/lib/ai"
 import { classifyInboundMessage } from "@/lib/services/response-classification-service"
 import { logActivity } from "@/lib/services/activity-service"
 import { findOrCreateConversation } from "@/lib/services/response-matching-service"
+import { classifyAndActOnMessage } from "@/lib/services/response-processing-service"
 import { generateResponseDraft } from "@/lib/services/response-draft-service"
 
 export type ActionState = { error?: string; success?: string } | null
@@ -217,7 +219,28 @@ export async function reclassifyMessageAction(
     const ai = getAIProvider()
     const { data: message, error } = await supabase.from("inbound_messages").select("*").eq("id", messageId).single()
     if (error || !message) throw new Error(error?.message ?? "Message not found.")
-    await classifyInboundMessage(supabase, ai, message)
+
+    if (message.business_id) {
+      // Same flow as automatic analysis, so a retry also applies an opt-out
+      // (Do Not Contact) or the CONTACTED -> REPLIED update if needed.
+      const { data: business, error: businessError } = await supabase
+        .from("businesses")
+        .select("*")
+        .eq("id", message.business_id)
+        .single()
+      if (businessError || !business) throw new Error("Business not found.")
+      await classifyAndActOnMessage(supabase, ai, message, business, message.conversation_id)
+      const { data: after_ } = await supabase
+        .from("inbound_messages")
+        .select("classification_status")
+        .eq("id", messageId)
+        .single()
+      if (after_?.classification_status !== "CLASSIFIED") {
+        return { error: "The AI analysis didn't finish. Try again in a moment." }
+      }
+    } else {
+      await classifyInboundMessage(supabase, ai, message)
+    }
   } catch (err) {
     if (err instanceof AIError) return { error: err.message }
     return { error: err instanceof Error ? err.message : "Failed to reclassify message." }
@@ -225,7 +248,7 @@ export async function reclassifyMessageAction(
 
   revalidatePath("/responses")
   if (typeof conversationId === "string") revalidatePath(`/responses/${conversationId}`)
-  return { success: "Reclassified." }
+  return { success: "Reply analysed." }
 }
 
 // Human-only resolution for an unmatched inbound message (spec section
@@ -260,11 +283,32 @@ export async function assignUnmatchedMessageAction(
 
     const conversation = await findOrCreateConversation(supabase, business.id, null, message.channel, message.provider)
 
-    const { error: updateError } = await supabase
+    // Only a still-unmatched message can be assigned, so a double submit
+    // or two people assigning at once can't attach it twice (or to two
+    // businesses), bump the unread count twice, or pay for two analyses.
+    const { data: assignedRows, error: updateError } = await supabase
       .from("inbound_messages")
       .update({ business_id: business.id, conversation_id: conversation.id, processing_status: "MATCHED" })
       .eq("id", messageId)
+      .eq("processing_status", "UNMATCHED")
+      .select("*")
     if (updateError) throw new Error(updateError.message)
+    const assigned = assignedRows?.[0]
+    if (!assigned) return { error: "This message has already been assigned to a business." }
+
+    // Auto-matched messages are analysed by the webhook; a manually
+    // assigned one previously never was, so it sat at "PENDING" forever.
+    // Run the same analysis after the response is sent, so assigning
+    // stays instant. Registered before the bookkeeping below so a logging
+    // failure can't skip it. If AI isn't configured or the call fails,
+    // the message stays visible and "Analyse reply" retries it.
+    after(async () => {
+      try {
+        await classifyAndActOnMessage(supabase, getAIProvider(), assigned, business, conversation.id)
+      } catch {
+        // Left for the manual "Analyse reply" button.
+      }
+    })
 
     const nextStatus = conversation.status === "DO_NOT_CONTACT" ? "DO_NOT_CONTACT" : "WAITING_FOR_US"
     await supabase
@@ -290,5 +334,5 @@ export async function assignUnmatchedMessageAction(
   }
 
   revalidatePath("/responses")
-  return { success: "Message assigned." }
+  return { success: "Message assigned. Its AI analysis will appear in a few seconds - refresh to see it." }
 }

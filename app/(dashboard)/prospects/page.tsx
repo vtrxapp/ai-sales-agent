@@ -1,3 +1,4 @@
+import Form from "next/form"
 import Link from "next/link"
 import { Building2, LayoutGrid, List } from "lucide-react"
 
@@ -13,6 +14,8 @@ import { Card, CardContent } from "@/components/ui/card"
 import { EmptyState } from "@/components/dashboard/empty-state"
 import { ProspectsTable } from "@/components/prospects/prospects-table"
 import { BoardView } from "@/components/prospects/board-view"
+import { pipelineStatusLabel, leadClassificationLabel } from "@/lib/labels"
+import { StepHint } from "@/components/dashboard/step-hint"
 
 type SearchParams = {
   q?: string
@@ -136,7 +139,7 @@ export default async function ProspectsPage({
         <div>
           <h1 className="text-xl font-semibold">Prospects</h1>
           <p className="text-sm text-muted-foreground">
-            Every business the Growth Engine has discovered, researched, or scored.
+            Every business ZvikoLabz AI Sales has discovered, researched, or scored.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -166,6 +169,11 @@ export default async function ProspectsPage({
         </div>
       </div>
 
+      <StepHint steps={[3, 4]}>
+        Everyone you&apos;ve saved. Open a business to research it, check its website and score it, then set its stage
+        (for example &quot;Good fit&quot;) so you know who to contact first.
+      </StepHint>
+
       {params.saved && (
         <p className="rounded-md border border-border bg-card p-3 text-sm">
           Saved {params.saved} business{params.saved === "1" ? "" : "es"}
@@ -177,7 +185,7 @@ export default async function ProspectsPage({
 
       <Card>
         <CardContent className="flex flex-col gap-4 pt-6">
-          <form method="GET" className="flex flex-col gap-4">
+          <Form action="/prospects" className="flex flex-col gap-4">
             {/* Applying/clearing filters is a plain GET submit, which would
                 otherwise drop the view param and silently bounce the user
                 back to the table. */}
@@ -216,7 +224,7 @@ export default async function ProspectsPage({
                       : "text-muted-foreground hover:bg-muted hover:text-foreground"
                   )}
                 >
-                  {status}
+                  {pipelineStatusLabel(status)}
                 </Link>
               ))}
             </div>
@@ -233,7 +241,7 @@ export default async function ProspectsPage({
                     <option value="">Any status</option>
                     {Constants.public.Enums.pipeline_status.map((status) => (
                       <option key={status} value={status}>
-                        {status}
+                        {pipelineStatusLabel(status)}
                       </option>
                     ))}
                   </Select>
@@ -241,7 +249,7 @@ export default async function ProspectsPage({
                     <option value="">Any priority</option>
                     {Constants.public.Enums.lead_classification.map((c) => (
                       <option key={c} value={c}>
-                        {c}
+                        {leadClassificationLabel(c)}
                       </option>
                     ))}
                   </Select>
@@ -365,7 +373,7 @@ export default async function ProspectsPage({
                 </div>
               </div>
             </details>
-          </form>
+          </Form>
         </CardContent>
       </Card>
 

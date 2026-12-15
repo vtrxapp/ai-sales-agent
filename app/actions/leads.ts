@@ -4,68 +4,108 @@ import { redirect } from "next/navigation"
 
 import { requireUser } from "@/lib/dal"
 import { createClient } from "@/lib/supabase/server"
-import { getAIProvider, AIError, AINotConfiguredError } from "@/lib/ai"
-import { AIWebResearchDiscoveryProvider } from "@/lib/services/discovery/ai-web-research-provider"
-import { discoverBusinesses } from "@/lib/services/business-discovery-service"
+import { getAIProvider, AINotConfiguredError } from "@/lib/ai"
 import { createBusiness } from "@/lib/services/business-service"
+import {
+  LeadSearchError,
+  getLeadSearch,
+  markLeadSearchSaved,
+  startLeadSearch,
+  toView,
+} from "@/lib/services/lead-search-service"
 import { discoveryCriteriaSchema } from "@/lib/validations/business"
-import { DiscoveryOutputSchema, type DiscoveredBusinessCandidate } from "@/lib/validations/ai-discovery"
+import type { LeadSearchView } from "@/lib/lead-search/status"
 
-export type DiscoverLeadsState = {
+export type DiscoverLeadsFormInput = {
+  search_query: string
+  industry: string
+  location: string
+  business_type: string
+  count: string
+  website_required: boolean
+  contact_required: boolean
+}
+
+export type StartLeadSearchState = {
   error?: string
-  candidates?: DiscoveredBusinessCandidate[]
+  /** What was submitted, so the form keeps the user's choices. */
+  input?: DiscoverLeadsFormInput
+  search?: LeadSearchView
+  /** "active": a search was already running; "recent": an identical search
+   *  finished recently, so its results are shown instead of paying again. */
+  reused?: "active" | "recent" | null
+  /** Changes on every submission so the browser can tell results apart. */
+  nonce?: number
 } | null
 
-export async function discoverLeadsAction(
-  _prevState: DiscoverLeadsState,
-  formData: FormData
-): Promise<DiscoverLeadsState> {
-  await requireUser()
+function formString(formData: FormData, name: string): string {
+  const value = formData.get(name)
+  return typeof value === "string" ? value : ""
+}
 
-  const parsed = discoveryCriteriaSchema.safeParse({
-    industry: formData.get("industry"),
-    location: formData.get("location"),
-    business_type: formData.get("business_type"),
-    search_query: formData.get("search_query"),
-    count: formData.get("count"),
+// Validates and records a search - no AI call and no cost here. The paid
+// steps run afterwards, one short request each (app/api/lead-searches).
+export async function startLeadSearchAction(
+  _prevState: StartLeadSearchState,
+  formData: FormData
+): Promise<StartLeadSearchState> {
+  const user = await requireUser()
+
+  const input: DiscoverLeadsFormInput = {
+    search_query: formString(formData, "search_query"),
+    industry: formString(formData, "industry"),
+    location: formString(formData, "location"),
+    business_type: formString(formData, "business_type"),
+    count: formString(formData, "count"),
     website_required: formData.get("website_required") === "on",
     contact_required: formData.get("contact_required") === "on",
-  })
+  }
+  const nonce = Date.now()
 
+  const parsed = discoveryCriteriaSchema.safeParse({
+    industry: input.industry,
+    location: input.location,
+    business_type: input.business_type,
+    search_query: input.search_query,
+    count: input.count,
+    website_required: input.website_required,
+    contact_required: input.contact_required,
+  })
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Invalid input." }
+    return { error: parsed.error.issues[0]?.message ?? "Invalid input.", input, nonce }
   }
 
-  let ai
+  // Check AI is configured before recording a search that couldn't run.
   try {
-    ai = getAIProvider()
+    getAIProvider()
   } catch (err) {
-    if (err instanceof AINotConfiguredError) return { error: err.message }
+    if (err instanceof AINotConfiguredError) return { error: err.message, input, nonce }
     throw err
   }
 
   try {
-    const candidates = await discoverBusinesses(new AIWebResearchDiscoveryProvider(ai), {
-      industry: parsed.data.industry || undefined,
-      location: parsed.data.location || undefined,
-      businessType: parsed.data.business_type || undefined,
-      searchQuery: parsed.data.search_query || undefined,
-      count: parsed.data.count,
-      websiteRequired: parsed.data.website_required,
-      contactRequired: parsed.data.contact_required,
-    })
-
-    if (candidates.length === 0) {
-      return {
-        error:
-          "No businesses were found matching that criteria (or none survived the website/contact filters). Try broadening the search.",
-      }
-    }
-
-    return { candidates }
+    const supabase = await createClient()
+    const { search, reused } = await startLeadSearch(
+      supabase,
+      user.id,
+      {
+        industry: parsed.data.industry || undefined,
+        location: parsed.data.location || undefined,
+        businessType: parsed.data.business_type || undefined,
+        searchQuery: parsed.data.search_query || undefined,
+        count: parsed.data.count,
+        websiteRequired: parsed.data.website_required,
+        contactRequired: parsed.data.contact_required,
+      },
+      { force: formData.get("force") === "1" }
+    )
+    return { search: toView(search), reused, input, nonce }
   } catch (err) {
-    if (err instanceof AIError) return { error: err.message }
-    return { error: err instanceof Error ? err.message : "Discovery failed unexpectedly." }
+    return {
+      error: err instanceof LeadSearchError ? err.message : "Couldn't start the search. Please try again.",
+      input,
+      nonce,
+    }
   }
 }
 
@@ -77,24 +117,22 @@ export async function saveLeadsAction(
 ): Promise<SaveLeadsState> {
   const user = await requireUser()
 
-  const candidatesJson = formData.get("candidates_json")
-  if (typeof candidatesJson !== "string") {
-    return { error: "Missing discovery results. Please run discovery again." }
+  const searchId = formData.get("search_id")
+  if (typeof searchId !== "string" || searchId.length === 0) {
+    return { error: "Missing search. Please run the search again." }
   }
 
-  let candidates: DiscoveredBusinessCandidate[]
-  try {
-    candidates = DiscoveryOutputSchema.shape.candidates.parse(JSON.parse(candidatesJson))
-  } catch {
-    return { error: "Discovery results were corrupted. Please run discovery again." }
-  }
+  const supabase = await createClient()
+  const row = await getLeadSearch(supabase, searchId)
+  if (!row || row.user_id !== user.id) return { error: "That search could not be found." }
+  const candidates = toView(row).candidates
+  if (!candidates || candidates.length === 0) return { error: "This search has no results to save." }
 
   const selectedIndices = formData.getAll("selected").map((value) => Number(value))
   if (selectedIndices.length === 0) {
     return { error: "Select at least one business to save." }
   }
 
-  const supabase = await createClient()
   let savedCount = 0
   let duplicateCount = 0
 
@@ -123,5 +161,6 @@ export async function saveLeadsAction(
     if (result.wasDuplicate) duplicateCount++
   }
 
+  await markLeadSearchSaved(supabase, searchId, savedCount)
   redirect(`/prospects?saved=${savedCount}&duplicates=${duplicateCount}`)
 }

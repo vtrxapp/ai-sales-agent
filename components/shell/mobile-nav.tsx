@@ -6,6 +6,8 @@ import { useState } from "react"
 import { Menu, X } from "lucide-react"
 
 import { NAV_GROUPS } from "@/lib/nav"
+import { Logo } from "@/components/brand/logo"
+import { NavPending } from "@/components/shell/nav-pending"
 import { cn } from "@/lib/utils"
 
 // The sidebar in sidebar.tsx is `hidden md:flex` - there is otherwise no
@@ -51,7 +53,7 @@ export function MobileNav() {
           />
           <nav className="absolute inset-y-0 left-0 flex w-64 max-w-[80vw] flex-col bg-sidebar text-sidebar-foreground shadow-xl">
             <div className="flex h-14 items-center justify-between border-b border-sidebar-border px-4">
-              <span className="text-sm font-semibold tracking-tight">Zviko Growth Engine</span>
+              <Logo />
               <button
                 type="button"
                 aria-label="Close navigation"
@@ -87,6 +89,7 @@ export function MobileNav() {
                             >
                               <Icon className="size-4 shrink-0" />
                               <span className="flex-1 truncate">{item.label}</span>
+                              <NavPending />
                               {item.comingInPhase && (
                                 <span className="rounded border border-sidebar-border px-1 py-0.5 text-[10px] leading-none text-sidebar-muted">
                                   P{item.comingInPhase}

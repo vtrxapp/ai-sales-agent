@@ -8,7 +8,7 @@ export default function SignaturesPage() {
       title="Signatures"
       icon={FileSignature}
       phase={6}
-      description="Signature campaigns, supporters, sign-up sources, and conversion statistics arrive with Signature & Signup Tracking (Phase 6) - real consent capture and attribution, never fabricated signatures."
+      description="This section will track sign-ups and supporters, with their consent. It isn't built yet."
     />
   )
 }

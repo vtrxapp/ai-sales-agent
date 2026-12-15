@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Select } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { pipelineStatusLabel, leadClassificationLabel } from "@/lib/labels"
 
 const MAX_BULK_AI_OPS = 10
 
@@ -75,7 +76,7 @@ export function ProspectsTable({ businesses }: { businesses: BusinessListItem[] 
 
   return (
     <form className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-card p-3">
+      <div className="flex flex-wrap items-center gap-3 rounded-container border border-border bg-card p-3">
         <span className="text-sm font-medium">{selected.size} selected</span>
         <Button
           type="submit"
@@ -102,7 +103,7 @@ export function ProspectsTable({ businesses }: { businesses: BusinessListItem[] 
             </option>
             {Constants.public.Enums.pipeline_status.map((status) => (
               <option key={status} value={status}>
-                {status}
+                {pipelineStatusLabel(status)}
               </option>
             ))}
           </Select>
@@ -178,7 +179,7 @@ export function ProspectsTable({ businesses }: { businesses: BusinessListItem[] 
               <TableCell>
                 {business.lead_score ? (
                   <Badge variant={classificationVariant(business.lead_score.classification)}>
-                    {business.lead_score.classification}
+                    {leadClassificationLabel(business.lead_score.classification)}
                   </Badge>
                 ) : (
                   <span className="text-muted-foreground">Not scored</span>
@@ -194,7 +195,7 @@ export function ProspectsTable({ businesses }: { businesses: BusinessListItem[] 
                 )}
               </TableCell>
               <TableCell>
-                <Badge variant="outline">{business.pipeline_status}</Badge>
+                <Badge variant="outline">{pipelineStatusLabel(business.pipeline_status)}</Badge>
               </TableCell>
               <TableCell className="text-xs text-muted-foreground">
                 <div className="flex flex-col gap-0.5">

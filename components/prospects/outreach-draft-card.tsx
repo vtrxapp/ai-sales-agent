@@ -15,6 +15,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
+import { toWhatsAppTemplateText } from "@/lib/outreach/whatsapp-text"
 
 type ValidationIssue = { code: string; message: string }
 type PersonalizationBreakdown = Record<string, number>
@@ -205,7 +206,19 @@ export function OutreachDraftCard({
               {!recipientAddress && providerConfigured && (
                 <p className="text-destructive">No valid {draft.channel === "WHATSAPP" ? "WhatsApp number" : "email address"} is on file.</p>
               )}
-              <p className="text-muted-foreground">This will send the message exactly as shown above. This cannot be undone.</p>
+              {draft.channel === "WHATSAPP" && draft.body.includes("\n") ? (
+                <div className="flex flex-col gap-1">
+                  <p className="text-muted-foreground">
+                    WhatsApp doesn&apos;t allow line breaks in this kind of message, so it will be sent as one paragraph,
+                    exactly like this. This cannot be undone.
+                  </p>
+                  <p className="whitespace-pre-wrap rounded border border-border bg-background p-2">
+                    {toWhatsAppTemplateText(draft.body)}
+                  </p>
+                </div>
+              ) : (
+                <p className="text-muted-foreground">This will send the message exactly as shown above. This cannot be undone.</p>
+              )}
               <div className="flex gap-2">
                 <form action={sendAction}>
                   <input type="hidden" name="draft_id" value={draft.id} />

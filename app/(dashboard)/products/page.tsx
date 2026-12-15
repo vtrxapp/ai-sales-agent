@@ -14,7 +14,7 @@ export default async function ProductsPage() {
       <div>
         <h1 className="text-xl font-semibold">Products</h1>
         <p className="text-sm text-muted-foreground">
-          The two business objectives the Growth Engine operates on.
+          The two business objectives ZvikoLabz AI Sales works on.
         </p>
       </div>
 

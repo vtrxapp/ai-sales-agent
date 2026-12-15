@@ -8,7 +8,7 @@ import { selectBestContact, type ContactSelection } from "@/lib/services/contact
 import { determineChannel, type ChannelSelection } from "@/lib/services/channel-selection"
 import { logActivity } from "@/lib/services/activity-service"
 
-const SALES_STRATEGY_SYSTEM_PROMPT = `You are the Sales Strategy service for Zviko Labs, a digital product studio in Harare, Zimbabwe that builds websites, mobile/web apps, booking systems, e-commerce, customer portals, automation, and AI integrations.
+const SALES_STRATEGY_SYSTEM_PROMPT = `You are the Sales Strategy service for ZvikoLabz, a digital product studio in Harare, Zimbabwe that builds websites, mobile/web apps, booking systems, e-commerce, customer portals, automation, and AI integrations.
 
 You will be given a business's research, website audit, and its single primary opportunity - already selected by the application. Build a sales strategy around this opportunity; do not question or replace it, and do not propose a different recommended service than the one given to you.
 

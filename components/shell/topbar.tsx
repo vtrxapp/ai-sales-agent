@@ -1,13 +1,27 @@
+import Link from "next/link"
+import { UserRound } from "lucide-react"
+
 import { signOut } from "@/app/actions/auth"
 import { Button } from "@/components/ui/button"
 import { MobileNav } from "@/components/shell/mobile-nav"
+import { ThemeToggle } from "@/components/shell/theme-toggle"
+import { NotificationsBell } from "@/components/shell/notifications-bell"
 
-export function Topbar({ email }: { email: string }) {
+export function Topbar({ name }: { name: string }) {
   return (
-    <header className="flex h-14 items-center justify-between border-b border-border bg-card px-4">
+    <header className="flex h-14 items-center gap-3 border-b border-border bg-card px-4">
       <MobileNav />
-      <div className="flex items-center gap-3">
-        <span className="text-sm text-muted-foreground">{email}</span>
+      <div className="ml-auto flex items-center gap-3">
+        <NotificationsBell />
+        <ThemeToggle />
+        <Link
+          href="/account"
+          title="Account settings"
+          className="flex max-w-40 items-center gap-1.5 rounded-md px-2 py-1 text-sm font-medium hover:bg-muted"
+        >
+          <UserRound className="size-4 shrink-0 text-muted-foreground" />
+          <span className="truncate">{name}</span>
+        </Link>
         <form action={signOut}>
           <Button type="submit" variant="outline" size="sm">
             Sign out

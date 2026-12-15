@@ -5,11 +5,11 @@ import { EmptyState } from "@/components/dashboard/empty-state"
 export function PhaseStub({
   title,
   icon,
-  phase,
   description,
 }: {
   title: string
   icon: LucideIcon
+  /** Build phase from PROJECT_AUDIT.md - kept for reference, not shown to users. */
   phase: number
   description: string
 }) {
@@ -20,7 +20,7 @@ export function PhaseStub({
       </div>
       <EmptyState
         icon={icon}
-        title={`Coming in Phase ${phase}`}
+        title="Not built yet"
         description={description}
       />
     </div>

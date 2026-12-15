@@ -1,9 +1,9 @@
-# Zviko Growth Engine
+# ZvikoLabz AI Sales
 
 An internal, private growth/sales/marketing/CRM platform for two business
 objectives:
 
-- **Zviko Labs** — a digital product studio, finding and converting
+- **ZvikoLabz** — a digital product studio, finding and converting
   organizations that need websites, apps, and custom software.
 - **Dating App** — a Zimbabwe-focused dating app, growing registrations,
   profiles, and referrals among adults 18+.
@@ -252,6 +252,11 @@ automation, browser control, or an unofficial library.
    domain, and create an API key.
 2. Set `RESEND_API_KEY` and `RESEND_FROM_EMAIL` (an address on your
    verified domain) in `.env.local`. `RESEND_FROM_NAME` is optional.
+3. To track replies, set up Resend receiving on a **subdomain** (e.g.
+   `replies.yourdomain.com`), not your main domain, and set
+   `RESEND_REPLY_TO_EMAIL` to an address on it. Pointing your main
+   domain's MX at Resend would take mail away from your normal mailbox
+   (Zoho, Google Workspace, etc.).
 
 Swapping either provider for a different one (e.g. SendGrid/SES instead
 of Resend) means writing a new class implementing `OutreachProvider` in
@@ -846,9 +851,9 @@ generic outreach ones, with the original `INITIAL_OUTREACH` behavior
   two-step review but nothing in this phase's UI produces it. Worth
   flagging in case a two-step review was actually intended.
 - **The `products` table is business lines, not a services catalog** (2
-  rows: Zviko Labs, Dating App). Spec section 29's "existing product/
+  rows: ZvikoLabz, Dating App). Spec section 29's "existing product/
   service structure" is interpreted as `opportunity_type` - the enum
-  already used throughout Phases 2-3 as Zviko Labs' service categories -
+  already used throughout Phases 2-3 as ZvikoLabz' service categories -
   plus the opportunity's own `recommended_service` text; `NO_MATCHING_SERVICE`
   is returned only when neither is usable, never an invented service name.
 - Sales strategies and outreach drafts are never deleted, only superseded/
