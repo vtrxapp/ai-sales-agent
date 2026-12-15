@@ -1,6 +1,7 @@
 import type { LucideIcon } from "lucide-react"
 import {
   LayoutDashboard,
+  ChartPie,
   Boxes,
   Megaphone,
   UserSearch,
@@ -24,7 +25,7 @@ export type NavItem = {
 }
 
 export type NavGroup = {
-  /** Omitted for the first, ungrouped item (Overview) - rendered with no heading. */
+  /** Omitted for the first, ungrouped items (Overview, Dashboards) - rendered with no heading. */
   label?: string
   items: NavItem[]
 }
@@ -34,7 +35,10 @@ export type NavGroup = {
 // components/prospects/board-view.tsx), not a separate destination.
 export const NAV_GROUPS: NavGroup[] = [
   {
-    items: [{ label: "Overview", href: "/overview", icon: LayoutDashboard }],
+    items: [
+      { label: "Overview", href: "/overview", icon: LayoutDashboard },
+      { label: "Dashboards", href: "/dashboards", icon: ChartPie },
+    ],
   },
   {
     label: "Leads & prospects",

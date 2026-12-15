@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import {
+  parseDateRange,
   summarizeCampaigns,
   summarizePipeline,
   summarizeSendAttempts,
@@ -331,5 +332,14 @@ describe("summarizeOutreachActivity", () => {
       new Date("2026-03-02T00:00:00Z")
     )
     expect(result).toEqual([{ weekStart: "2026-03-02", sent: 1, failed: 1 }])
+  })
+})
+
+describe("parseDateRange", () => {
+  it("accepts the known ranges and defaults everything else to 30 days", () => {
+    expect(parseDateRange("7d")).toBe("7d")
+    expect(parseDateRange("all")).toBe("all")
+    expect(parseDateRange(undefined)).toBe("30d")
+    expect(parseDateRange("1y")).toBe("30d")
   })
 })

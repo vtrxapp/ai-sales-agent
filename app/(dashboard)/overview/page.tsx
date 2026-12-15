@@ -1,6 +1,6 @@
 import Form from "next/form"
 import Link from "next/link"
-import { Search, Sparkles } from "lucide-react"
+import { ArrowRight, ChartPie, Search, Sparkles } from "lucide-react"
 
 import { createClient } from "@/lib/supabase/server"
 import { listProducts } from "@/lib/services/product-service"
@@ -9,12 +9,7 @@ import {
   getPipelineStats,
   getOutreachStats,
   getResponseStats,
-  getOpportunityResponseStats,
   getLeadsOverTimeStats,
-  getLeadsByIndustryStats,
-  getOutreachActivityStats,
-  rankPipelineStatusCounts,
-  type DateRangeOption,
 } from "@/lib/services/analytics-service"
 import { listRecentActivities } from "@/lib/services/activity-service"
 import { LEAD_SEARCH_EXAMPLES } from "@/lib/lead-search-examples"
@@ -22,54 +17,23 @@ import { StatCard } from "@/components/dashboard/stat-card"
 import { Suggestions, type Suggestion } from "@/components/dashboard/suggestions"
 import { ActivityFeed } from "@/components/dashboard/activity-feed"
 import { EmptyState } from "@/components/dashboard/empty-state"
-import { DateRangeFilter } from "@/components/dashboard/date-range-filter"
-import { LeadsOverTimeChart } from "@/components/dashboard/charts/leads-over-time-chart"
-import { RankedBarChart } from "@/components/dashboard/charts/ranked-bar-chart"
-import { OutreachActivityChart } from "@/components/dashboard/charts/outreach-activity-chart"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table"
 
-const DATE_RANGE_OPTIONS: DateRangeOption[] = ["7d", "30d", "90d", "all"]
-
-function parseDateRange(value: string | undefined): DateRangeOption {
-  return (DATE_RANGE_OPTIONS as string[]).includes(value ?? "") ? (value as DateRangeOption) : "30d"
-}
-
-export default async function OverviewPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ range?: string }>
-}) {
-  const { range: rangeParam } = await searchParams
-  const range = parseDateRange(rangeParam)
-
+export default async function OverviewPage() {
   const supabase = await createClient()
-  const [
-    products,
-    stats,
-    pipelineStats,
-    outreachStats,
-    responseStats,
-    opportunityResponseStats,
-    activities,
-    leadsOverTime,
-    leadsByIndustry,
-    outreachActivity,
-  ] = await Promise.all([
-    listProducts(supabase),
-    getOverviewStats(supabase),
-    getPipelineStats(supabase),
-    getOutreachStats(supabase),
-    getResponseStats(supabase),
-    getOpportunityResponseStats(supabase),
-    listRecentActivities(supabase, 10),
-    getLeadsOverTimeStats(supabase, range),
-    getLeadsByIndustryStats(supabase, range),
-    getOutreachActivityStats(supabase, range),
-  ])
-  const pipelineStatusRanked = rankPipelineStatusCounts(pipelineStats.statusCounts)
+  const [products, stats, pipelineStats, outreachStats, responseStats, activities, leadsOverTime] =
+    await Promise.all([
+      listProducts(supabase),
+      getOverviewStats(supabase),
+      getPipelineStats(supabase),
+      getOutreachStats(supabase),
+      getResponseStats(supabase),
+      listRecentActivities(supabase, 10),
+      // Fixed 30-day window for the headline numbers; Dashboards has the picker.
+      getLeadsOverTimeStats(supabase, "30d"),
+    ])
 
   const newLeadsThisWeek = leadsOverTime.at(-1)?.count ?? 0
   const suggestions: Suggestion[] = []
@@ -164,7 +128,7 @@ export default async function OverviewPage({
         <h2 className="mb-3 text-sm font-semibold text-muted-foreground">Zviko Labs pipeline</h2>
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
           <StatCard label="Total prospects" value={pipelineStats.totalProspects} />
-          <StatCard label="New (this range)" value={leadsOverTime.reduce((sum, point) => sum + point.count, 0)} />
+          <StatCard label="New (last 30 days)" value={leadsOverTime.reduce((sum, point) => sum + point.count, 0)} />
           <StatCard label="Good fit" value={pipelineStats.statusCounts.QUALIFIED} />
           <StatCard label="Contacted" value={responseStats.uniqueContactedCount} />
           <StatCard label="Responded" value={responseStats.uniqueRespondedCount} />
@@ -172,136 +136,27 @@ export default async function OverviewPage({
         </div>
       </div>
 
-      <div className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-sm font-semibold text-muted-foreground">Trends</h2>
-          <DateRangeFilter value={range} />
-        </div>
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Leads discovered</CardTitle>
-              <CardDescription>New businesses found by week, for the selected range.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <LeadsOverTimeChart data={leadsOverTime} />
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Pipeline by status</CardTitle>
-              <CardDescription>Every prospect right now, regardless of the date range above.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <RankedBarChart
-                data={pipelineStatusRanked}
-                emptyTitle="No prospects yet"
-                emptyDescription="Discovered leads will appear here once they're saved."
-                valueLabel="Prospects"
-              />
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Outreach activity</CardTitle>
-              <CardDescription>Sent vs. failed sends by week, for the selected range.</CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-4">
-              <div className="grid grid-cols-3 gap-3">
-                <StatCard label="Sent via WhatsApp" value={outreachStats.messagesSentByChannel.WHATSAPP} />
-                <StatCard label="Sent via Email" value={outreachStats.messagesSentByChannel.EMAIL} />
-                <StatCard
-                  label="Success rate"
-                  value={outreachStats.sendSuccessRate === null ? "-" : `${outreachStats.sendSuccessRate}%`}
-                />
-              </div>
-              <OutreachActivityChart data={outreachActivity} />
-              <p className="text-sm">
-                <Link href="/outreach" className="text-primary hover:underline">
-                  View provider status and full send history
-                </Link>
+      <Card>
+        <CardContent className="flex flex-col items-start justify-between gap-3 pt-6 sm:flex-row sm:items-center">
+          <div className="flex items-start gap-3">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+              <ChartPie className="size-4" />
+            </span>
+            <div>
+              <p className="text-sm font-medium">Charts, trends and response rates</p>
+              <p className="text-sm text-muted-foreground">
+                Leads over time, pipeline by status, outreach activity and reply rates are on Dashboards.
               </p>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Leads by industry</CardTitle>
-              <CardDescription>Top industries among leads discovered in the selected range.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <RankedBarChart
-                data={leadsByIndustry}
-                emptyTitle="No leads in this range"
-                emptyDescription="Try a wider date range, or discover some leads from the search box above."
-                valueLabel="Leads"
-              />
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-
-      <div>
-        <h2 className="mb-3 text-sm font-semibold text-muted-foreground">Sales &amp; outreach intelligence</h2>
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-          <StatCard label="With opportunities" value={outreachStats.prospectsWithOpportunities} />
-          <StatCard label="Ready for outreach" value={outreachStats.prospectsReadyForOutreach} />
-          <StatCard label="Approved drafts" value={outreachStats.approvedDrafts} />
-          <StatCard label="High-priority opportunities" value={outreachStats.highPriorityOpportunities} />
-        </div>
-      </div>
-
-      <div>
-        <h2 className="mb-3 text-sm font-semibold text-muted-foreground">Responses</h2>
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-          <StatCard label="Response rate" value={responseStats.responseRate === null ? "-" : `${responseStats.responseRate}%`} />
-          <StatCard label="WhatsApp response rate" value={responseStats.whatsappResponseRate === null ? "-" : `${responseStats.whatsappResponseRate}%`} />
-          <StatCard label="Email response rate" value={responseStats.emailResponseRate === null ? "-" : `${responseStats.emailResponseRate}%`} />
-          <StatCard label="Positive response rate" value={responseStats.positiveResponseRate === null ? "-" : `${responseStats.positiveResponseRate}%`} />
-          <StatCard label="Meeting requests" value={responseStats.meetingRequestRate === null ? "-" : `${responseStats.meetingRequestRate}%`} />
-          <StatCard label="Pricing requests" value={responseStats.pricingRequestRate === null ? "-" : `${responseStats.pricingRequestRate}%`} />
-          <StatCard label="Objections" value={responseStats.objectionRate === null ? "-" : `${responseStats.objectionRate}%`} />
-          <StatCard label="Opt-outs" value={responseStats.optOutRate === null ? "-" : `${responseStats.optOutRate}%`} />
-        </div>
-        <p className="mt-3 text-sm">
-          <Link href="/responses" className="text-primary hover:underline">
-            View all responses
-          </Link>
-        </p>
-      </div>
-
-      {opportunityResponseStats.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Which opportunities produce the most responses</CardTitle>
-            <CardDescription>Real counts from sent outreach and replies - only opportunity types actually contacted appear here.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Opportunity type</TableHead>
-                  <TableHead>Contacted</TableHead>
-                  <TableHead>Responded</TableHead>
-                  <TableHead>Interested</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {opportunityResponseStats.map((o) => (
-                  <TableRow key={o.opportunityType}>
-                    <TableCell>{o.opportunityType.replace(/_/g, " ")}</TableCell>
-                    <TableCell>{o.contactedCount}</TableCell>
-                    <TableCell>{o.respondedCount}</TableCell>
-                    <TableCell>{o.interestedCount}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
-      )}
+            </div>
+          </div>
+          <Button asChild variant="outline" size="sm" className="shrink-0 gap-1.5">
+            <Link href="/dashboards">
+              Open Dashboards
+              <ArrowRight className="size-4" />
+            </Link>
+          </Button>
+        </CardContent>
+      </Card>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {products.map((product) => (
