@@ -12,7 +12,7 @@ export type Suggestion = {
 // previously scattered, differently-styled nudges on Overview and
 // Responses with a single reusable panel.
 //
-// Styled to stand out from the neutral cards around it: solid amber edge,
+// Styled to stand out from the neutral cards around it: even amber border,
 // tinted background, a soft amber glow and a pulsing bell badge (the pulse
 // is skipped for people who ask their device for reduced motion).
 export function Suggestions({ items }: { items: Suggestion[] }) {
@@ -21,7 +21,7 @@ export function Suggestions({ items }: { items: Suggestion[] }) {
   return (
     <section
       aria-labelledby="needs-attention-title"
-      className="rounded-container border border-warning border-l-4 bg-warning/10 p-5 shadow-[0_0_28px_-8px_var(--warning)] dark:bg-warning/15"
+      className="rounded-container border border-warning bg-warning/10 p-5 shadow-[0_0_28px_-8px_var(--warning)] dark:bg-warning/15"
     >
       <div className="flex items-center gap-3">
         <span className="relative flex size-9 shrink-0 items-center justify-center rounded-full bg-warning text-warning-foreground">
