@@ -1,3 +1,4 @@
+import Form from "next/form"
 import Link from "next/link"
 
 import { readableMessageBody } from "@/lib/inbound/email-text"
@@ -111,7 +112,7 @@ export default async function ResponsesPage({ searchParams }: { searchParams: Pr
 
       <Card>
         <CardContent className="pt-6">
-          <form method="get" className="flex flex-wrap items-end gap-3">
+          <Form action="/responses" className="flex flex-wrap items-end gap-3">
             <div className="flex flex-col gap-1">
               <label className="text-xs text-muted-foreground">Status</label>
               <Select name="status" defaultValue={status ?? ""} className="w-44">
@@ -177,7 +178,7 @@ export default async function ResponsesPage({ searchParams }: { searchParams: Pr
                 </Button>
               </Link>
             )}
-          </form>
+          </Form>
         </CardContent>
       </Card>
 

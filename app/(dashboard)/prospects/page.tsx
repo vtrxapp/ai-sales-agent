@@ -1,3 +1,4 @@
+import Form from "next/form"
 import Link from "next/link"
 import { Building2, LayoutGrid, List } from "lucide-react"
 
@@ -184,7 +185,7 @@ export default async function ProspectsPage({
 
       <Card>
         <CardContent className="flex flex-col gap-4 pt-6">
-          <form method="GET" className="flex flex-col gap-4">
+          <Form action="/prospects" className="flex flex-col gap-4">
             {/* Applying/clearing filters is a plain GET submit, which would
                 otherwise drop the view param and silently bounce the user
                 back to the table. */}
@@ -372,7 +373,7 @@ export default async function ProspectsPage({
                 </div>
               </div>
             </details>
-          </form>
+          </Form>
         </CardContent>
       </Card>
 

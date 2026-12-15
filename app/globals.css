@@ -96,6 +96,12 @@
   --radius-container: 20px;
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --animate-shimmer: shimmer 1.6s ease-in-out infinite;
+
+  @keyframes shimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
 }
 
 :root[data-theme="dark"] {
@@ -137,4 +143,22 @@
 body {
   background: var(--background);
   color: var(--foreground);
+}
+
+/* Loading placeholder: a soft light sweep across a muted block. Falls back
+   to a static block for people who ask their device for reduced motion. */
+.skeleton {
+  border-radius: var(--radius-md);
+  background-color: var(--muted);
+  background-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in oklab, var(--foreground) 6%, transparent) 50%,
+    transparent 100%
+  );
+  background-size: 200% 100%;
+  animation: var(--animate-shimmer);
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton { animation: none; }
 }

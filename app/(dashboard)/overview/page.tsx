@@ -1,3 +1,4 @@
+import Form from "next/form"
 import Link from "next/link"
 import { Search, Sparkles } from "lucide-react"
 
@@ -125,7 +126,7 @@ export default async function OverviewPage({
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form action="/leads" method="GET" className="flex flex-col gap-2 sm:flex-row">
+          <Form action="/leads" className="flex flex-col gap-2 sm:flex-row">
             <Input
               name="q"
               aria-label="Describe the businesses you're looking for"
@@ -136,7 +137,7 @@ export default async function OverviewPage({
               <Search className="size-4" />
               Find leads
             </Button>
-          </form>
+          </Form>
           <div className="mt-3 flex flex-wrap gap-2">
             {LEAD_SEARCH_EXAMPLES.map((example) => (
               <Link
