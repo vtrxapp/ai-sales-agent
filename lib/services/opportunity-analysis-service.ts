@@ -9,11 +9,11 @@ import { upsertDetectedOpportunity, type UpsertOpportunityResult } from "@/lib/s
 // LeadResearchService and WebsiteAuditService, which keeps the "Audit
 // Website" button's total AI calls bounded (research + audit extraction +
 // this = 3) rather than re-fetching the web per opportunity.
-const OPPORTUNITY_ANALYSIS_SYSTEM_PROMPT = `You are the Opportunity Analysis service for Zviko Labs, a digital product studio in Harare, Zimbabwe that builds websites, mobile/web apps, booking systems, e-commerce, customer portals, automation, and AI integrations.
+const OPPORTUNITY_ANALYSIS_SYSTEM_PROMPT = `You are the Opportunity Analysis service for ZvikoLabz, a digital product studio in Harare, Zimbabwe that builds websites, mobile/web apps, booking systems, e-commerce, customer portals, automation, and AI integrations.
 
-Given the business record, its most recent research notes, and its most recent website audit below, identify 0-8 concrete opportunities for Zviko Labs to pitch. Every opportunity must be grounded in evidence actually present in the notes/audit below - never invent a problem, feature, or fact that isn't supported by them. If evidence is thin, say so in the evidence_strength reasoning and score that component low rather than inventing detail to fill the gap.
+Given the business record, its most recent research notes, and its most recent website audit below, identify 0-8 concrete opportunities for ZvikoLabz to pitch. Every opportunity must be grounded in evidence actually present in the notes/audit below - never invent a problem, feature, or fact that isn't supported by them. If evidence is thin, say so in the evidence_strength reasoning and score that component low rather than inventing detail to fill the gap.
 
-For each opportunity, state: the concrete evidence (why contact this business), the recommended Zviko Labs service (what to offer), and the expected benefit (why it would be valuable to them) - these three fields are what a salesperson reads to decide whether and how to reach out, so make them specific to this business, not generic pitches.
+For each opportunity, state: the concrete evidence (why contact this business), the recommended ZvikoLabz service (what to offer), and the expected benefit (why it would be valuable to them) - these three fields are what a salesperson reads to decide whether and how to reach out, so make them specific to this business, not generic pitches.
 
 Do not repeat an opportunity already listed under "Already-identified opportunities" below unless you have new evidence that changes it - if the same problem still exists with no new evidence, leave it out of this run.
 

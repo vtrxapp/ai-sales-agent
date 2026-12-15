@@ -21,7 +21,7 @@ export default async function LeadsPage({
       <div>
         <h1 className="text-xl font-semibold">Find leads</h1>
         <p className="text-sm text-muted-foreground">
-          Discover organizations that may need Zviko Labs&apos; services. Quality over quantity -
+          Discover organizations that may need ZvikoLabz&apos; services. Quality over quantity -
           a smaller list of genuinely relevant prospects beats a large irrelevant one.
         </p>
       </div>

@@ -1,9 +1,9 @@
-# Zviko Growth Engine
+# ZvikoLabz Growth Engine
 
 An internal, private growth/sales/marketing/CRM platform for two business
 objectives:
 
-- **Zviko Labs** — a digital product studio, finding and converting
+- **ZvikoLabz** — a digital product studio, finding and converting
   organizations that need websites, apps, and custom software.
 - **Dating App** — a Zimbabwe-focused dating app, growing registrations,
   profiles, and referrals among adults 18+.
@@ -851,9 +851,9 @@ generic outreach ones, with the original `INITIAL_OUTREACH` behavior
   two-step review but nothing in this phase's UI produces it. Worth
   flagging in case a two-step review was actually intended.
 - **The `products` table is business lines, not a services catalog** (2
-  rows: Zviko Labs, Dating App). Spec section 29's "existing product/
+  rows: ZvikoLabz, Dating App). Spec section 29's "existing product/
   service structure" is interpreted as `opportunity_type` - the enum
-  already used throughout Phases 2-3 as Zviko Labs' service categories -
+  already used throughout Phases 2-3 as ZvikoLabz' service categories -
   plus the opportunity's own `recommended_service` text; `NO_MATCHING_SERVICE`
   is returned only when neither is usable, never an invented service name.
 - Sales strategies and outreach drafts are never deleted, only superseded/

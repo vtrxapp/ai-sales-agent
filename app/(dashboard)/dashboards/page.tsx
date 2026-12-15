@@ -64,7 +64,7 @@ export default async function DashboardsPage({
       </div>
 
       <div>
-        <h2 className="mb-3 text-sm font-semibold text-muted-foreground">Zviko Labs pipeline</h2>
+        <h2 className="mb-3 text-sm font-semibold text-muted-foreground">ZvikoLabz pipeline</h2>
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
           <StatCard label="Total prospects" value={pipelineStats.totalProspects} />
           <StatCard label="New (this range)" value={leadsOverTime.reduce((sum, point) => sum + point.count, 0)} />

@@ -17,7 +17,7 @@ function draft(overrides: Partial<Tables<"outreach_drafts">> = {}): Tables<"outr
     message_type: "INITIAL_OUTREACH",
     variant: "RECOMMENDED",
     subject: null,
-    body: "Hi Jane, want an idea from Zviko Labs?",
+    body: "Hi Jane, want an idea from ZvikoLabz?",
     personalization_score: 80,
     personalization_reasoning: {},
     validation_status: "PASSED",

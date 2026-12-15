@@ -490,7 +490,7 @@ export function rankCounts(counts: Map<string, number>, options?: { topN?: numbe
 }
 
 // Reuses PipelineStats.statusCounts (already fetched for the existing
-// "Zviko Labs pipeline" section) rather than issuing a second query - this
+// "ZvikoLabz pipeline" section) rather than issuing a second query - this
 // is a current snapshot across all prospects, not scoped to the date filter.
 export function rankPipelineStatusCounts(statusCounts: Record<Enums<"pipeline_status">, number>): RankedItem[] {
   return Object.entries(statusCounts)

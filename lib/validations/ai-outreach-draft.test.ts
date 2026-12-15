@@ -15,7 +15,7 @@ const emailValid = {
     {
       variant: "RECOMMENDED",
       subject: "A quick idea for ABC Gym's booking flow",
-      body: "Hi Jane,\n\nI noticed ABC Gym doesn't have online booking yet. Would you be open to a short chat about it?\n\nBest,\nZviko Labs",
+      body: "Hi Jane,\n\nI noticed ABC Gym doesn't have online booking yet. Would you be open to a short chat about it?\n\nBest,\nZvikoLabz",
     },
   ],
 }

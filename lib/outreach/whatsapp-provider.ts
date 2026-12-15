@@ -91,7 +91,7 @@ export function classifyWhatsAppError(
 // send here is a template message, with the human-approved draft's exact
 // body text passed as that template's single body parameter - this is
 // what "the provider must receive that exact approved content" means in
-// practice for WhatsApp specifically. Zviko Labs must create that
+// practice for WhatsApp specifically. ZvikoLabz must create that
 // template and get it approved in Meta Business Manager before any send
 // can work; no code can do that step.
 export class WhatsAppCloudApiProvider implements OutreachProvider {

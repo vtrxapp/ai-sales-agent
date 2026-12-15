@@ -15,8 +15,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Zviko Growth Engine",
-  description: "Internal growth, sales, marketing, and CRM platform for Zviko Labs and the Dating App.",
+  title: "ZvikoLabz Growth Engine",
+  description: "Internal growth, sales, marketing, and CRM platform for ZvikoLabz and the Dating App.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

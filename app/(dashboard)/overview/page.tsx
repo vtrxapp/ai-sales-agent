@@ -77,7 +77,7 @@ export default async function OverviewPage() {
       <div>
         <h1 className="text-xl font-semibold">Growth overview</h1>
         <p className="text-sm text-muted-foreground">
-          What&apos;s happening across Zviko Labs and the Dating App right now.
+          What&apos;s happening across ZvikoLabz and the Dating App right now.
         </p>
       </div>
 
@@ -125,7 +125,7 @@ export default async function OverviewPage() {
       </div>
 
       <div>
-        <h2 className="mb-3 text-sm font-semibold text-muted-foreground">Zviko Labs pipeline</h2>
+        <h2 className="mb-3 text-sm font-semibold text-muted-foreground">ZvikoLabz pipeline</h2>
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
           <StatCard label="Total prospects" value={pipelineStats.totalProspects} />
           <StatCard label="New (last 30 days)" value={leadsOverTime.reduce((sum, point) => sum + point.count, 0)} />

@@ -3,14 +3,14 @@ import { AITimeoutError } from "@/lib/ai/errors"
 import { DiscoveryOutputSchema, type DiscoveredBusinessCandidate } from "@/lib/validations/ai-discovery"
 import type { DiscoveryCriteria, LeadDiscoveryProvider } from "@/lib/services/discovery/types"
 
-const DISCOVERY_SYSTEM_PROMPT = `You are the Lead Discovery service for Zviko Labs, a digital product studio based in Harare, Zimbabwe. Find real, distinct, publicly-verifiable businesses matching the given criteria using web search and web fetch.
+const DISCOVERY_SYSTEM_PROMPT = `You are the Lead Discovery service for ZvikoLabz, a digital product studio based in Harare, Zimbabwe. Find real, distinct, publicly-verifiable businesses matching the given criteria using web search and web fetch.
 
 Rules:
 - Only return real businesses you found actual public evidence for (a website, a directory listing, a social media page, a review site, a news mention). Never invent a business or its details.
 - Do not return the same business twice.
 - If you cannot find as many businesses as requested, return fewer - never pad the list with invented or low-confidence guesses.
 - For each business, include a source_url pointing to where you found it, if you have one.
-- Quality over quantity: prefer businesses that plausibly have a real reason to need Zviko Labs' services (websites, apps, booking systems, e-commerce, automation) over a large but irrelevant list.
+- Quality over quantity: prefer businesses that plausibly have a real reason to need ZvikoLabz' services (websites, apps, booking systems, e-commerce, automation) over a large but irrelevant list.
 - Work efficiently: you have a small search budget and a strict time limit. Prefer directory, map and listing pages that name several businesses at once, and stop as soon as you have enough.
 - If the brief asks for businesses WITHOUT a website, do not spend searches trying to prove a website doesn't exist. Use directory/social/listing sources, and simply note "no website found" where that is the case.`
 

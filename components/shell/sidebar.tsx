@@ -18,7 +18,7 @@ export function Sidebar() {
   return (
     <aside className="hidden w-60 shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground md:flex">
       <div className="flex h-14 items-center border-b border-sidebar-border px-4">
-        <Link href="/overview" aria-label="Zviko Growth Engine home">
+        <Link href="/overview" aria-label="ZvikoLabz Growth Engine home">
           <Logo />
         </Link>
       </div>
