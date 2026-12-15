@@ -139,7 +139,7 @@ export default async function ProspectsPage({
         <div>
           <h1 className="text-xl font-semibold">Prospects</h1>
           <p className="text-sm text-muted-foreground">
-            Every business the Growth Engine has discovered, researched, or scored.
+            Every business ZvikoLabz AI Sales has discovered, researched, or scored.
           </p>
         </div>
         <div className="flex items-center gap-2">

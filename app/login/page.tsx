@@ -14,7 +14,7 @@ export default async function LoginPage({
       <Card className="w-full max-w-sm">
         <CardHeader className="items-center text-center">
           <LogoMark className="mb-2 self-center" />
-          <CardTitle className="text-lg">ZvikoLabz Growth Engine</CardTitle>
+          <CardTitle className="text-lg">ZvikoLabz AI Sales</CardTitle>
           <CardDescription>
             Internal access only. Contact your administrator if you need an account.
           </CardDescription>

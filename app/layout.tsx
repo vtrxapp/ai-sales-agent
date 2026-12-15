@@ -15,7 +15,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "ZvikoLabz Growth Engine",
+  title: "ZvikoLabz AI Sales",
   description: "Internal growth, sales, marketing, and CRM platform for ZvikoLabz and the Dating App.",
 };
 

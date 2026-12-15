@@ -85,7 +85,7 @@ export default async function OverviewPage() {
         <CardHeader>
           <CardTitle className="text-base">Find your next leads</CardTitle>
           <CardDescription>
-            Describe who you&apos;re looking for in plain language - the Growth Engine searches, researches, and
+            Describe who you&apos;re looking for in plain language - ZvikoLabz AI Sales searches, researches, and
             scores matching businesses for you to review.
           </CardDescription>
         </CardHeader>

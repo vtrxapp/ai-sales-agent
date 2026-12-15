@@ -1,4 +1,4 @@
-# ZvikoLabz Growth Engine
+# ZvikoLabz AI Sales
 
 An internal, private growth/sales/marketing/CRM platform for two business
 objectives:

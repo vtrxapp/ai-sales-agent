@@ -1,4 +1,4 @@
-# PROJECT_AUDIT.md — ZvikoLabz Growth Engine
+# PROJECT_AUDIT.md — ZvikoLabz AI Sales
 
 **Phase:** 0 — Repository & System Audit (finalized)
 **Date:** 2026-09-05
