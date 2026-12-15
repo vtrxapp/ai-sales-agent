@@ -110,8 +110,8 @@ export default async function DashboardsPage({
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
               <div className="grid grid-cols-3 gap-3">
-                <StatCard label="Sent via WhatsApp" value={outreachStats.messagesSentByChannel.WHATSAPP} />
-                <StatCard label="Sent via Email" value={outreachStats.messagesSentByChannel.EMAIL} />
+                <StatCard label="Via WhatsApp" value={outreachStats.messagesSentByChannel.WHATSAPP} />
+                <StatCard label="Via email" value={outreachStats.messagesSentByChannel.EMAIL} />
                 <StatCard
                   label="Success rate"
                   value={outreachStats.sendSuccessRate === null ? "-" : `${outreachStats.sendSuccessRate}%`}
