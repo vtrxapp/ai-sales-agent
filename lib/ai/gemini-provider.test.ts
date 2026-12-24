@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { z } from "zod"
 
 import { getAIProvider } from "@/lib/ai"
-import { GeminiProvider, NO_SEARCH_MESSAGE } from "@/lib/ai/gemini-provider"
+import { GEMINI_FALLBACK_MODELS, GeminiProvider, NO_SEARCH_MESSAGE } from "@/lib/ai/gemini-provider"
 import { AIInvalidOutputError, AINotConfiguredError, AIRateLimitError, AITimeoutError } from "@/lib/ai/errors"
 import { DiscoveryOutputSchema } from "@/lib/validations/ai-discovery"
 
@@ -93,6 +93,26 @@ describe("GeminiProvider errors", () => {
     const err = await provider().generateStructuredOutput(schema, { prompt: "x" }).catch((e) => e)
     expect(err).toBeInstanceOf(AINotConfiguredError)
     expect(err.message).not.toContain("test-key")
+  })
+
+  it("switches to a backup model when the main one is overloaded or out of quota", async () => {
+    for (const status of [503, 429]) {
+      fetchMock.mockReset()
+      fetchMock
+        .mockResolvedValueOnce(json({ error: { code: status, message: "busy" } }, status))
+        .mockResolvedValueOnce(reply('{"a":"ok"}'))
+      const ai = provider()
+      await expect(ai.generateStructuredOutput(schema, { prompt: "x" })).resolves.toEqual({ a: "ok" })
+      expect(String(fetchMock.mock.calls[1][0])).toContain(GEMINI_FALLBACK_MODELS[0])
+      expect(ai.model).toBe(GEMINI_FALLBACK_MODELS[0])
+    }
+  })
+
+  it("reports the main model's error when every backup fails too", async () => {
+    fail(404, "no such model")
+    fetchMock.mockResolvedValueOnce(json({ error: { code: 503, message: "busy" } }, 503))
+    await expect(provider().generateStructuredOutput(schema, { prompt: "x" })).rejects.toThrow(/overloaded/)
+    expect(fetchMock).toHaveBeenCalledTimes(1 + GEMINI_FALLBACK_MODELS.length)
   })
 
   it("explains that web search needs billing when research is limited", async () => {

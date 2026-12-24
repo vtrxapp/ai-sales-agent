@@ -35,13 +35,13 @@ type Page = { title: string; url: string; text: string }
 // search tool: the AI picks the searches, Tavily runs them, and the AI
 // writes up only what came back. Everything else passes straight through.
 export class TavilyResearchProvider implements AIProvider {
-  readonly model: string
-
   constructor(
     private readonly ai: AIProvider,
     private readonly apiKey: string
-  ) {
-    this.model = ai.model
+  ) {}
+
+  get model(): string {
+    return this.ai.model
   }
 
   generateStructuredOutput<T>(schema: z.ZodType<T>, options: StructuredCallOptions): Promise<T> {

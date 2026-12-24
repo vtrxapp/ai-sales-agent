@@ -1,5 +1,5 @@
 import "server-only"
-import { ApiError, GoogleGenAI, type GenerateContentResponse } from "@google/genai"
+import { ApiError, GoogleGenAI, type GenerateContentConfig, type GenerateContentResponse } from "@google/genai"
 import { z } from "zod"
 
 import type { AIProvider, AIUsage, StructuredCallOptions, WebResearchOptions, WebResearchResult } from "@/lib/ai/types"
@@ -7,6 +7,10 @@ import { AIError, AIInvalidOutputError, AINotConfiguredError, AIRateLimitError, 
 
 // Google AI Studio (Gemini) backend. Override with GEMINI_MODEL.
 export const DEFAULT_GEMINI_MODEL = "gemini-4-hydrogen"
+
+// Tried in order when the main model is overloaded or out of quota: Google
+// counts free usage per model, and the lighter ones are busy less often.
+export const GEMINI_FALLBACK_MODELS = ["gemini-3.8-flash", "gemini-flash-lite-latest"]
 
 const MAX_OUTPUT_TOKENS = 16000
 
@@ -22,28 +26,58 @@ const REDIRECT_HOST = "vertexaisearch.cloud.google.com"
 const REDIRECT_TIMEOUT_MS = 3_000
 
 export class GeminiProvider implements AIProvider {
-  readonly model: string
   private readonly client: GoogleGenAI
+  private readonly models: string[]
+  private lastModel: string
 
   constructor(apiKey: string, model: string = DEFAULT_GEMINI_MODEL) {
     this.client = new GoogleGenAI({ apiKey })
-    this.model = model
+    this.models = [model, ...GEMINI_FALLBACK_MODELS.filter((m) => m !== model)]
+    this.lastModel = model
+  }
+
+  /** The model behind the latest answer, so saved records name the right one. */
+  get model(): string {
+    return this.lastModel
+  }
+
+  // Moves to the next model on the given statuses. If none works, the main
+  // model's error is the one reported.
+  private async generate(
+    contents: string,
+    config: GenerateContentConfig,
+    fallbackOn: number[]
+  ): Promise<GenerateContentResponse> {
+    let firstError: unknown
+    for (const model of this.models) {
+      try {
+        const response = await this.client.models.generateContent({ model, contents, config })
+        this.lastModel = model
+        return response
+      } catch (err) {
+        if (config.abortSignal?.aborted) throw err
+        firstError ??= err
+        const isMain = model === this.models[0]
+        if (isMain && !(err instanceof ApiError && fallbackOn.includes(err.status))) throw err
+      }
+    }
+    throw firstError
   }
 
   async generateStructuredOutput<T>(schema: z.ZodType<T>, options: StructuredCallOptions): Promise<T> {
     let response: GenerateContentResponse
     try {
-      response = await this.client.models.generateContent({
-        model: this.model,
-        contents: options.prompt,
-        config: {
+      response = await this.generate(
+        options.prompt,
+        {
           systemInstruction: options.system,
           maxOutputTokens: MAX_OUTPUT_TOKENS,
           responseMimeType: "application/json",
           responseJsonSchema: toGeminiSchema(schema),
           abortSignal: options.signal,
         },
-      })
+        [429, 500, 503]
+      )
     } catch (err) {
       throw mapGeminiError(err, options.signal, RATE_LIMIT_MESSAGE)
     }
@@ -69,20 +103,21 @@ export class GeminiProvider implements AIProvider {
   async researchWithWebTools(options: WebResearchOptions): Promise<WebResearchResult> {
     let response: GenerateContentResponse
     try {
-      response = await this.client.models.generateContent({
-        model: this.model,
+      response = await this.generate(
         // Gemini has no hard cap on searches per call, so the budget is
         // stated in the prompt; the caller's deadline is the real limit.
-        contents: `${options.prompt}\n\nSearch the web before answering; do not answer from memory. Use at most ${
+        `${options.prompt}\n\nSearch the web before answering; do not answer from memory. Use at most ${
           options.maxSearches ?? 2
         } web searches and open at most ${options.maxFetches ?? 2} pages.`,
-        config: {
+        {
           systemInstruction: options.system,
           maxOutputTokens: MAX_OUTPUT_TOKENS,
           tools: [{ googleSearch: {} }, { urlContext: {} }],
           abortSignal: options.signal,
         },
-      })
+        // Not 429: here that means the key has no web search on any model.
+        [500, 503]
+      )
     } catch (err) {
       throw mapGeminiError(err, options.signal, RESEARCH_LIMIT_MESSAGE)
     }
