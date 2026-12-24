@@ -75,6 +75,7 @@ export class AIWebResearchDiscoveryProvider implements LeadDiscoveryProvider {
         prompt: buildDiscoveryPrompt(criteria),
         maxSearches,
         maxFetches,
+        rawSources: true,
         signal: AbortSignal.timeout(timeoutMs),
       })
       return { summary: research.summary, sourceUrls: research.sourceUrls, usage: research.usage ?? null }

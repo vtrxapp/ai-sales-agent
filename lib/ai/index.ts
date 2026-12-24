@@ -3,6 +3,7 @@ import "server-only"
 import type { AIProvider } from "@/lib/ai/types"
 import { AnthropicProvider, DEFAULT_MODEL } from "@/lib/ai/anthropic-provider"
 import { DEFAULT_GEMINI_MODEL, GeminiProvider } from "@/lib/ai/gemini-provider"
+import { TavilyResearchProvider } from "@/lib/ai/tavily-research-provider"
 import { AINotConfiguredError } from "@/lib/ai/errors"
 
 export type { AIProvider } from "@/lib/ai/types"
@@ -22,7 +23,10 @@ export function getAIProvider(): AIProvider {
     throw new AINotConfiguredError('AI_PROVIDER must be "gemini" or "anthropic".')
   }
   if (choice === "gemini" && geminiKey) {
-    return new GeminiProvider(geminiKey, process.env.GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL)
+    const gemini = new GeminiProvider(geminiKey, process.env.GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL)
+    // Free Gemini keys have no web search, so Tavily does it when set up.
+    const tavilyKey = process.env.TAVILY_API_KEY?.trim()
+    return tavilyKey ? new TavilyResearchProvider(gemini, tavilyKey) : gemini
   }
   if (choice === "anthropic" && anthropicKey) {
     return new AnthropicProvider(anthropicKey, process.env.ANTHROPIC_MODEL || DEFAULT_MODEL)

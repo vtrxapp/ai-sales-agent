@@ -13,7 +13,7 @@ const MAX_OUTPUT_TOKENS = 16000
 const RATE_LIMIT_MESSAGE =
   "Google Gemini's usage limit was reached. Free keys have a small daily allowance - try again later, or turn on billing for the key in Google AI Studio."
 const RESEARCH_LIMIT_MESSAGE =
-  "Google Gemini refused the web search because of a usage limit. Web search is not included with free Gemini keys - turn on billing for the key in Google AI Studio to use Find Leads, Research and Audit Website."
+  "Google Gemini refused the web search because of a usage limit. Web search is not included with free Gemini keys - add a free TAVILY_API_KEY in Vercel, or turn on billing for the key in Google AI Studio, to use Find Leads, Research and Audit Website."
 export const NO_SEARCH_MESSAGE =
   "Gemini answered without searching the web, so the result was discarded rather than risk made-up information. Please try again."
 

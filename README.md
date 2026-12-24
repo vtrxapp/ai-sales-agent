@@ -152,8 +152,9 @@ Lead discovery, research, and scoring need one AI key. Add it to
 If both are set Gemini wins; `AI_PROVIDER=anthropic` switches back.
 
 **Free Gemini keys:** Google does not include web search for current models on
-the free tier, so Find Leads, Research and Audit Website need billing turned on
-for the key. Google's terms also say not to send personal or confidential
+the free tier, so Find Leads, Research and Audit Website need either
+billing turned on for the key or `TAVILY_API_KEY` ([Tavily](https://app.tavily.com),
+1,000 free credits a month, no card), which then does the searching. Google's terms also say not to send personal or confidential
 information through the unpaid tier (it may be used to improve Google's
 products), and drafting and reply handling send prospect details.
 

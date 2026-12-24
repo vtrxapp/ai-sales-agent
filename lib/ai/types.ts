@@ -14,6 +14,10 @@ export type WebResearchOptions = {
   prompt: string
   maxSearches?: number
   maxFetches?: number
+  /** The caller only extracts facts from the result, so a provider that
+   *  searches separately may return the page text itself instead of
+   *  spending another AI call on a write-up. */
+  rawSources?: boolean
   /** Aborts the request (e.g. a deadline) - surfaces as AITimeoutError. */
   signal?: AbortSignal
 }
