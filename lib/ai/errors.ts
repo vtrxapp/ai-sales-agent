@@ -10,7 +10,7 @@ export class AIError extends Error {
 }
 
 export class AINotConfiguredError extends AIError {
-  constructor(message = "AI features are not configured. Set ANTHROPIC_API_KEY to enable them.") {
+  constructor(message = "AI features are not configured. Set GEMINI_API_KEY or ANTHROPIC_API_KEY to enable them.") {
     super(message)
     this.name = "AINotConfiguredError"
   }

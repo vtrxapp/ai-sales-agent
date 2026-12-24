@@ -67,7 +67,7 @@ function UsageLine({ search }: { search: LeadSearchView }) {
         ? `AI usage reported for this search: ${plural(u.webSearchRequests, "web search")}, ${plural(u.webFetchRequests, "page read")}, ${u.inputTokens.toLocaleString()} input and ${u.outputTokens.toLocaleString()} output tokens.`
         : "No AI usage has been reported for this search yet."}
       {search.interruptedCalls > 0 &&
-        ` ${plural(search.interruptedCalls, "AI call")} ${search.interruptedCalls === 1 ? "was" : "were"} cut off before reporting usage - any charge only shows in your Anthropic Console.`}
+        ` ${plural(search.interruptedCalls, "AI call")} ${search.interruptedCalls === 1 ? "was" : "were"} cut off before reporting usage - any charge only shows in your AI provider's billing page.`}
     </p>
   )
 }
