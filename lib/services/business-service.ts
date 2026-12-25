@@ -48,6 +48,16 @@ function fillMissing<T extends Record<string, unknown>>(
   return patch
 }
 
+// By the time this runs the business is already saved, so a missing history
+// entry must not make the save look like it failed.
+async function logSavedBusiness(...args: Parameters<typeof logActivity>): Promise<void> {
+  try {
+    await logActivity(...args)
+  } catch (err) {
+    console.error("createBusiness: the business was saved but its activity entry wasn't", err)
+  }
+}
+
 // Creates a business, or - if a likely duplicate already exists - fills in
 // any fields the existing record is missing and logs the dedup event
 // instead of creating a second row. Never merges on name similarity alone.
@@ -87,7 +97,7 @@ export async function createBusiness(
       business = data
     }
 
-    await logActivity(supabase, {
+    await logSavedBusiness(supabase, {
       entityType: "business",
       entityId: business.id,
       activityType: "DUPLICATE_DETECTED",
@@ -126,7 +136,7 @@ export async function createBusiness(
 
   if (error) throw new Error(`Failed to create business: ${error.message}`)
 
-  await logActivity(supabase, {
+  await logSavedBusiness(supabase, {
     entityType: "business",
     entityId: business.id,
     activityType: "BUSINESS_DISCOVERED",
@@ -272,6 +282,12 @@ async function fetchAllBusinessListRows(
     offset += data.length
   }
   return rows
+}
+
+/** How many businesses there are in all, or null if that couldn't be read. */
+export async function countBusinesses(supabase: SupabaseClient<Database>): Promise<number | null> {
+  const { count, error } = await supabase.from("businesses").select("id", { count: "exact", head: true })
+  return error ? null : count
 }
 
 export async function listBusinesses(

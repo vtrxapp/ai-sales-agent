@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr"
-import { isAuthRetryableFetchError } from "@supabase/supabase-js"
 import { NextResponse, type NextRequest } from "next/server"
+
+import { signInProblem } from "@/lib/supabase/sign-in-problem"
 
 // Public routes that don't require an authenticated session. Everything
 // else in the app is internal-only per the Growth Engine spec: no public
@@ -62,9 +63,8 @@ export async function updateSession(request: NextRequest) {
     // Background requests get a plain answer instead of the sign-in page, and
     // can tell "signed out" from "couldn't check just now".
     if (pathname.startsWith("/api/")) {
-      return isAuthRetryableFetchError(error)
-        ? NextResponse.json({ error: "Couldn't check your sign-in." }, { status: 503 })
-        : NextResponse.json({ error: "Signed out" }, { status: 401 })
+      const { body, status } = signInProblem(error)
+      return NextResponse.json(body, { status })
     }
     const redirectUrl = new URL("/login", request.url)
     redirectUrl.searchParams.set("next", pathname)

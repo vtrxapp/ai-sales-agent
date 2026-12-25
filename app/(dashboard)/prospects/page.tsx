@@ -3,7 +3,7 @@ import Link from "next/link"
 import { Building2, LayoutGrid, List } from "lucide-react"
 
 import { createClient } from "@/lib/supabase/server"
-import { listBusinesses, type BusinessListSort } from "@/lib/services/business-service"
+import { countBusinesses, listBusinesses, type BusinessListSort } from "@/lib/services/business-service"
 import { Constants, type Enums } from "@/lib/types/database.types"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
@@ -48,6 +48,8 @@ type SearchParams = {
   duplicates?: string
 }
 
+const LOAD_AHEAD_MAX_BUSINESSES = 200
+
 export default async function ProspectsPage({
   searchParams,
 }: {
@@ -79,35 +81,41 @@ export default async function ProspectsPage({
   // at runtime despite the SearchParams type above saying string - guard
   // against that before it reaches matchesSearch's .trim().
   const q = Array.isArray(params.q) ? params.q[0] : params.q
-  const businesses = await listBusinesses(
-    supabase,
-    {
-      search: q || undefined,
-      industry: params.industry || undefined,
-      location: params.location || undefined,
-      status,
-      classification,
-      minScore: params.min_score ? Number(params.min_score) : undefined,
-      hasWebsite: params.has_website === "on",
-      hasPhone: params.has_phone === "on",
-      hasWhatsapp: params.has_whatsapp === "on",
-      hasEmail: params.has_email === "on",
-      hasOpportunities: params.has_opportunities === "on",
-      minWebsiteScore: params.min_website_score ? Number(params.min_website_score) : undefined,
-      minOpportunityScore: params.min_opportunity_score ? Number(params.min_opportunity_score) : undefined,
-      opportunityType,
-      neverContacted: params.never_contacted === "on",
-      recentlyAudited: params.recently_audited === "on",
-      readyForOutreach: params.ready_for_outreach === "on",
-      hasSalesStrategy: params.has_sales_strategy === "on",
-      hasOutreachDraft: params.has_draft === "on",
-      needsReview: params.needs_review === "on",
-      hasApprovedDraft: params.has_approved_draft === "on",
-      primaryOpportunityPriority,
-      minPersonalizationScore: params.min_personalization_score ? Number(params.min_personalization_score) : undefined,
-    },
-    sort
-  )
+  const [businesses, total] = await Promise.all([
+    listBusinesses(
+      supabase,
+      {
+        search: q || undefined,
+        industry: params.industry || undefined,
+        location: params.location || undefined,
+        status,
+        classification,
+        minScore: params.min_score ? Number(params.min_score) : undefined,
+        hasWebsite: params.has_website === "on",
+        hasPhone: params.has_phone === "on",
+        hasWhatsapp: params.has_whatsapp === "on",
+        hasEmail: params.has_email === "on",
+        hasOpportunities: params.has_opportunities === "on",
+        minWebsiteScore: params.min_website_score ? Number(params.min_website_score) : undefined,
+        minOpportunityScore: params.min_opportunity_score ? Number(params.min_opportunity_score) : undefined,
+        opportunityType,
+        neverContacted: params.never_contacted === "on",
+        recentlyAudited: params.recently_audited === "on",
+        readyForOutreach: params.ready_for_outreach === "on",
+        hasSalesStrategy: params.has_sales_strategy === "on",
+        hasOutreachDraft: params.has_draft === "on",
+        needsReview: params.needs_review === "on",
+        hasApprovedDraft: params.has_approved_draft === "on",
+        primaryOpportunityPriority,
+        minPersonalizationScore: params.min_personalization_score ? Number(params.min_personalization_score) : undefined,
+      },
+      sort
+    ),
+    countBusinesses(supabase),
+  ])
+  // Loading every filter ahead of the tap reads the whole list once per
+  // filter: fine while it's short, too heavy once it grows.
+  const loadAhead = total !== null && total <= LOAD_AHEAD_MAX_BUSINESSES ? true : undefined
 
   const hasAnyFilter = Object.entries(params).some(
     ([key, value]) => key !== "saved" && key !== "duplicates" && key !== "sort" && key !== "view" && !!value
@@ -147,7 +155,7 @@ export default async function ProspectsPage({
           <div className="flex rounded-xl border border-border p-0.5">
             <Link
               href={viewHref("table")}
-              prefetch
+              prefetch={loadAhead}
               scroll={false}
               className={cn(
                 "relative flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm",
@@ -159,7 +167,7 @@ export default async function ProspectsPage({
             </Link>
             <Link
               href={viewHref("board")}
-              prefetch
+              prefetch={loadAhead}
               scroll={false}
               className={cn(
                 "relative flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm",
@@ -213,7 +221,7 @@ export default async function ProspectsPage({
             <div className="flex flex-wrap gap-2">
               <Link
                 href={statusChipHref(undefined)}
-                prefetch
+                prefetch={loadAhead}
                 scroll={false}
                 className={cn(
                   "relative rounded-full border border-border px-3 py-1.5 text-xs sm:py-1",
@@ -227,7 +235,7 @@ export default async function ProspectsPage({
                 <Link
                   key={status}
                   href={statusChipHref(status)}
-                  prefetch
+                  prefetch={loadAhead}
                   scroll={false}
                   className={cn(
                     "relative rounded-full border border-border px-3 py-1.5 text-xs sm:py-1",

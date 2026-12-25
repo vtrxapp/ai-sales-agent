@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState, useTransition } from "react"
-import { useRouter } from "next/navigation"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
 
 import { LogoMark } from "@/components/brand/logo"
 import { cn } from "@/lib/utils"
@@ -24,6 +24,8 @@ function insideScrolledBox(target: EventTarget | null) {
 // opened from the Home Screen; browsers already have their own.
 export function AppRefresh({ account }: { account: string }) {
   const router = useRouter()
+  const page = `${usePathname()}?${useSearchParams()}`
+  const checkedPage = useRef(page)
   const [pull, setPull] = useState(0)
   const [refreshing, startRefresh] = useTransition()
   const busy = useRef(false)
@@ -31,6 +33,20 @@ export function AppRefresh({ account }: { account: string }) {
   useEffect(() => {
     busy.current = refreshing
   }, [refreshing])
+
+  // A page shown from memory never reaches the server, so ask whether this
+  // person is still allowed in each time they move to another one.
+  useEffect(() => {
+    if (checkedPage.current === page) return
+    checkedPage.current = page
+    fetch("/api/session", { cache: "no-store" })
+      .then((res) => {
+        if (res.status === 401) window.location.reload()
+      })
+      .catch(() => {
+        // Offline: the banner says so, and the next move asks again.
+      })
+  }, [page])
 
   useEffect(() => {
     let hiddenAt = 0
