@@ -632,8 +632,8 @@ export default async function ProspectDetailPage({
               </div>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 {AUDIT_CATEGORY_COMPONENTS.map((c) => (
-                  <div key={c.key} className="rounded-container border border-border p-2 text-center">
-                    <p className="text-xs uppercase tracking-wide text-muted-foreground">{c.label}</p>
+                  <div key={c.key} className="rounded-container border border-border p-3 text-center">
+                    <p data-oneline className="truncate text-xs text-muted-foreground">{c.label}</p>
                     <p className="text-lg font-medium">
                       {(latestAudit as unknown as Record<string, number | null>)[c.key] ?? "-"}
                     </p>

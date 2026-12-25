@@ -58,9 +58,9 @@ export default async function OverviewPage() {
   if (pipelineStats.highValueUncontactedCount > 0) {
     suggestions.push({
       id: "high-value-uncontacted",
-      text: `${pipelineStats.highValueUncontactedCount} high-scoring prospect${
+      text: `${pipelineStats.highValueUncontactedCount} top prospect${
         pipelineStats.highValueUncontactedCount === 1 ? "" : "s"
-      } haven't been contacted yet`,
+      } not contacted yet`,
       href: "/prospects?status=NEW&sort=score_desc",
     })
   }
@@ -88,7 +88,7 @@ export default async function OverviewPage() {
 
       <Card className="bg-linear-to-br from-primary/15 via-card to-card">
         <CardHeader>
-          <CardTitle className="text-lg">Who do you want to sell to next?</CardTitle>
+          <CardTitle className="text-lg">Find your next customers</CardTitle>
           <CardDescription>
             Describe them in plain language. AI searches the web and gives you matching businesses to review.
           </CardDescription>
@@ -145,7 +145,7 @@ export default async function OverviewPage() {
         <StatCard
           label="Replied"
           value={responseStats.uniqueRespondedCount}
-          hint={responseStats.responseRate === null ? "No replies to measure yet" : `${responseStats.responseRate}% reply rate`}
+          hint={responseStats.responseRate === null ? "No replies yet" : `${responseStats.responseRate}% reply rate`}
           icon={MessageCircle}
           href="/responses"
         />

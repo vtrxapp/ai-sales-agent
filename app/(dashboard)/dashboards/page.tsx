@@ -71,12 +71,12 @@ export default async function DashboardsPage({
       <div>
         <h2 className="mb-3 text-base font-semibold">ZvikoLabz pipeline</h2>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-6">
-          <StatCard label="Total prospects" value={pipelineStats.totalProspects} />
-          <StatCard label="New (this range)" value={leadsOverTime.reduce((sum, point) => sum + point.count, 0)} />
+          <StatCard label="Prospects" value={pipelineStats.totalProspects} />
+          <StatCard label="New in range" value={leadsOverTime.reduce((sum, point) => sum + point.count, 0)} />
           <StatCard label="Good fit" value={pipelineStats.statusCounts.QUALIFIED} />
           <StatCard label="Contacted" value={responseStats.uniqueContactedCount} />
-          <StatCard label="Responded" value={responseStats.uniqueRespondedCount} />
-          <StatCard label="Drafts awaiting review" value={outreachStats.draftsAwaitingReview} />
+          <StatCard label="Replied" value={responseStats.uniqueRespondedCount} />
+          <StatCard label="Drafts to review" value={outreachStats.draftsAwaitingReview} />
         </div>
       </div>
 
@@ -150,23 +150,23 @@ export default async function DashboardsPage({
 
       <div>
         <h2 className="mb-3 text-base font-semibold">Sales &amp; outreach intelligence</h2>
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-          <StatCard label="With opportunities" value={outreachStats.prospectsWithOpportunities} />
-          <StatCard label="Ready for outreach" value={outreachStats.prospectsReadyForOutreach} />
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+          <StatCard label="With opportunity" value={outreachStats.prospectsWithOpportunities} />
+          <StatCard label="Ready to contact" value={outreachStats.prospectsReadyForOutreach} />
           <StatCard label="Approved drafts" value={outreachStats.approvedDrafts} />
-          <StatCard label="High-priority opportunities" value={outreachStats.highPriorityOpportunities} />
+          <StatCard label="High priority" value={outreachStats.highPriorityOpportunities} />
         </div>
       </div>
 
       <div>
         <h2 className="mb-3 text-base font-semibold">Responses</h2>
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-          <StatCard label="Response rate" value={responseStats.responseRate === null ? "-" : `${responseStats.responseRate}%`} />
-          <StatCard label="WhatsApp response rate" value={responseStats.whatsappResponseRate === null ? "-" : `${responseStats.whatsappResponseRate}%`} />
-          <StatCard label="Email response rate" value={responseStats.emailResponseRate === null ? "-" : `${responseStats.emailResponseRate}%`} />
-          <StatCard label="Positive response rate" value={responseStats.positiveResponseRate === null ? "-" : `${responseStats.positiveResponseRate}%`} />
-          <StatCard label="Meeting requests" value={responseStats.meetingRequestRate === null ? "-" : `${responseStats.meetingRequestRate}%`} />
-          <StatCard label="Pricing requests" value={responseStats.pricingRequestRate === null ? "-" : `${responseStats.pricingRequestRate}%`} />
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+          <StatCard label="Reply rate" value={responseStats.responseRate === null ? "-" : `${responseStats.responseRate}%`} />
+          <StatCard label="On WhatsApp" value={responseStats.whatsappResponseRate === null ? "-" : `${responseStats.whatsappResponseRate}%`} />
+          <StatCard label="By email" value={responseStats.emailResponseRate === null ? "-" : `${responseStats.emailResponseRate}%`} />
+          <StatCard label="Positive replies" value={responseStats.positiveResponseRate === null ? "-" : `${responseStats.positiveResponseRate}%`} />
+          <StatCard label="Ask to meet" value={responseStats.meetingRequestRate === null ? "-" : `${responseStats.meetingRequestRate}%`} />
+          <StatCard label="Ask for price" value={responseStats.pricingRequestRate === null ? "-" : `${responseStats.pricingRequestRate}%`} />
           <StatCard label="Objections" value={responseStats.objectionRate === null ? "-" : `${responseStats.objectionRate}%`} />
           <StatCard label="Opt-outs" value={responseStats.optOutRate === null ? "-" : `${responseStats.optOutRate}%`} />
         </div>
@@ -180,7 +180,7 @@ export default async function DashboardsPage({
       {opportunityResponseStats.length > 0 && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Which opportunities produce the most responses</CardTitle>
+            <CardTitle className="text-base">Best opportunities by reply</CardTitle>
             <CardDescription>Real counts from sent outreach and replies - only opportunity types actually contacted appear here.</CardDescription>
           </CardHeader>
           <CardContent>
