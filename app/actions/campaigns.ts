@@ -1,5 +1,6 @@
 "use server"
 
+import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 
 import { createClient } from "@/lib/supabase/server"
@@ -49,5 +50,7 @@ export async function createCampaignAction(
     return { error: err instanceof Error ? err.message : "Failed to create campaign." }
   }
 
+  // Pages are reused for a few minutes; make every one show the new record.
+  revalidatePath("/", "layout")
   redirect(`/campaigns/${campaignId}`)
 }

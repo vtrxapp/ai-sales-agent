@@ -40,7 +40,7 @@ export default async function CampaignDetailPage({
           / {campaign.products?.name}
         </p>
         <div className="mt-1 flex items-center gap-3">
-          <h1 className="text-xl font-semibold">{campaign.name}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">{campaign.name}</h1>
           <Badge variant="outline">{campaign.status}</Badge>
         </div>
       </div>

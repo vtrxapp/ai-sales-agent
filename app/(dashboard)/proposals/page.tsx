@@ -8,7 +8,7 @@ export default function ProposalsPage() {
       title="Proposals"
       icon={FileText}
       phase={4}
-      description="Draft, sent, accepted, and rejected proposals arrive with Sales Intelligence (Phase 4), generated from a business's problem, opportunity, and recommended solution."
+      description="This section will help you write and track proposals for interested businesses. It isn't built yet."
     />
   )
 }

@@ -17,7 +17,7 @@ function draft(overrides: Partial<Tables<"outreach_drafts">> = {}): Tables<"outr
     message_type: "INITIAL_OUTREACH",
     variant: "DIRECT",
     subject: "Quick idea for ABC Gym",
-    body: "Hi Jane, want an idea from Zviko Labs?",
+    body: "Hi Jane, want an idea from ZvikoLabz?",
     personalization_score: 80,
     personalization_reasoning: {},
     validation_status: "PASSED",
@@ -57,7 +57,7 @@ describe("classifyResendError", () => {
 })
 
 describe("ResendEmailProvider.send", () => {
-  const config = { apiKey: "re_test_key", fromEmail: "hello@zvikolabs.com", fromName: "Zviko Labs" }
+  const config = { apiKey: "re_test_key", fromEmail: "hello@zvikolabs.com", fromName: "ZvikoLabz" }
 
   beforeEach(() => {
     vi.stubGlobal("fetch", vi.fn())
@@ -97,10 +97,21 @@ describe("ResendEmailProvider.send", () => {
     expect(url).toBe("https://api.resend.com/emails")
     expect((init?.headers as Record<string, string>).Authorization).toBe("Bearer re_test_key")
     const body = JSON.parse(init?.body as string)
-    expect(body.from).toBe("Zviko Labs <hello@zvikolabs.com>")
+    expect(body.from).toBe("ZvikoLabz <hello@zvikolabs.com>")
     expect(body.to).toBe("jane@abcgym.co.zw")
     expect(body.subject).toBe(draft().subject)
     expect(body.text).toBe(draft().body)
+    expect(body).not.toHaveProperty("reply_to")
+  })
+
+  it("sets reply_to when a reply-to address is configured", async () => {
+    vi.mocked(fetch).mockResolvedValue({ ok: true, status: 200, json: async () => ({ id: "re_abc123" }) } as Response)
+    const provider = new ResendEmailProvider({ ...config, replyTo: "replies@replies.zvikolabs.com" })
+
+    await provider.send(draft(), { name: "Jane", email: "jane@abcgym.co.zw" })
+
+    const body = JSON.parse(vi.mocked(fetch).mock.calls[0][1]?.body as string)
+    expect(body.reply_to).toBe("replies@replies.zvikolabs.com")
   })
 
   it("returns a retryable NETWORK_ERROR when fetch throws", async () => {

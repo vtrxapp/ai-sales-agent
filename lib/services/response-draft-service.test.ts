@@ -401,7 +401,7 @@ describe("generateResponseDraft", () => {
           provider: "whatsapp_cloud_api",
           recipient_address: "263771234567",
           sender_identity: "123",
-          message_body: "Hi Jane, we build online booking systems at Zviko Labs - open to hearing an idea?",
+          message_body: "Hi Jane, we build online booking systems at ZvikoLabz - open to hearing an idea?",
           message_subject: null,
           status: "SENT",
           attempted_at: "2026-01-01T00:05:00.000Z",

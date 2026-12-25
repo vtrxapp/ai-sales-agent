@@ -26,7 +26,7 @@ export function LoginForm({ next }: { next: string }) {
       <form action={magicLinkAction} className="flex flex-col gap-4">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="email">Email</Label>
-          <Input id="email" name="email" type="email" placeholder="you@zviko.com" required />
+          <Input id="email" name="email" type="email" placeholder="you@zvikolabz.dev" required />
         </div>
         {magicLinkState?.error && (
           <p className="text-sm text-destructive">{magicLinkState.error}</p>
@@ -53,7 +53,7 @@ export function LoginForm({ next }: { next: string }) {
       <input type="hidden" name="next" value={next} />
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="email">Email</Label>
-        <Input id="email" name="email" type="email" placeholder="you@zviko.com" required />
+        <Input id="email" name="email" type="email" placeholder="you@zvikolabz.dev" required />
       </div>
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="password">Password</Label>

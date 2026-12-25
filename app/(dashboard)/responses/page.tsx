@@ -1,5 +1,7 @@
+import Form from "next/form"
 import Link from "next/link"
 
+import { readableMessageBody } from "@/lib/inbound/email-text"
 import { createClient } from "@/lib/supabase/server"
 import { listConversationSummaries, listUnmatchedMessages } from "@/lib/services/response-dashboard-service"
 import { Constants, type Enums } from "@/lib/types/database.types"
@@ -9,6 +11,8 @@ import { Select } from "@/components/ui/select"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Suggestions, type Suggestion } from "@/components/dashboard/suggestions"
 import { AssignUnmatchedMessageForm } from "@/components/responses/assign-unmatched-message-form"
+import { pipelineStatusLabel } from "@/lib/labels"
+import { StepHint } from "@/components/dashboard/step-hint"
 
 type SearchParams = {
   status?: string
@@ -93,17 +97,22 @@ export default async function ResponsesPage({ searchParams }: { searchParams: Pr
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-xl font-semibold">Responses</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Responses</h1>
         <p className="text-sm text-muted-foreground">
           Who has replied, what it means, and what to do next - nothing here is ever sent automatically.
         </p>
       </div>
 
+      <StepHint steps={[6]}>
+        Email replies to your outreach appear here within a minute or two, with an AI summary of what the person
+        wants. Open a conversation to write a reply - you approve it before it&apos;s sent.
+      </StepHint>
+
       <Suggestions items={suggestions} />
 
       <Card>
         <CardContent className="pt-6">
-          <form method="get" className="flex flex-wrap items-end gap-3">
+          <Form action="/responses" className="flex flex-wrap items-end gap-3">
             <div className="flex flex-col gap-1">
               <label className="text-xs text-muted-foreground">Status</label>
               <Select name="status" defaultValue={status ?? ""} className="w-44">
@@ -149,12 +158,12 @@ export default async function ResponsesPage({ searchParams }: { searchParams: Pr
               </Select>
             </div>
             <div className="flex flex-col gap-1">
-              <label className="text-xs text-muted-foreground">CRM stage</label>
+              <label className="text-xs text-muted-foreground">Stage</label>
               <Select name="crm_stage" defaultValue={crmStage ?? ""} className="w-40">
                 <option value="">All</option>
                 {Constants.public.Enums.pipeline_status.map((s) => (
                   <option key={s} value={s}>
-                    {s}
+                    {pipelineStatusLabel(s)}
                   </option>
                 ))}
               </Select>
@@ -169,7 +178,7 @@ export default async function ResponsesPage({ searchParams }: { searchParams: Pr
                 </Button>
               </Link>
             )}
-          </form>
+          </Form>
         </CardContent>
       </Card>
 
@@ -204,12 +213,12 @@ export default async function ResponsesPage({ searchParams }: { searchParams: Pr
 
                   {c.latestMessage ? (
                     <>
-                      <p className="text-sm italic text-muted-foreground">&ldquo;{c.latestMessage.message_body}&rdquo;</p>
+                      <p className="line-clamp-3 text-sm italic text-muted-foreground">&ldquo;{readableMessageBody(c.latestMessage.message_body)}&rdquo;</p>
                       <div className="flex flex-wrap items-center gap-2">
                         {c.latestMessage.intent && <Badge variant={intentBadgeVariant(c.latestMessage.intent)}>{c.latestMessage.intent.replace(/_/g, " ")}</Badge>}
                         {c.latestMessage.sentiment && <Badge variant="outline">{c.latestMessage.sentiment}</Badge>}
-                        {c.latestMessage.classification_status === "PENDING" && <Badge variant="secondary">Classifying...</Badge>}
-                        {c.latestMessage.classification_status === "FAILED" && <Badge variant="destructive">Classification failed</Badge>}
+                        {c.latestMessage.classification_status === "PENDING" && <Badge variant="secondary" title="This reply hasn't been analysed by AI yet. Open the conversation and choose Analyse reply.">Not analysed yet</Badge>}
+                        {c.latestMessage.classification_status === "FAILED" && <Badge variant="destructive" title="The AI analysis didn't finish. Open the conversation and choose Analyse reply to try again.">Analysis failed</Badge>}
                       </div>
                       {c.latestMessage.recommended_action && (
                         <p className="text-sm">
@@ -241,18 +250,18 @@ export default async function ResponsesPage({ searchParams }: { searchParams: Pr
           <CardHeader>
             <CardTitle className="text-base">Unmatched messages</CardTitle>
             <CardDescription>
-              Received but not confidently matched to a known business - assign manually rather than guessing.
+              Replies we couldn&apos;t link to one of your prospects for certain. Pick the right business for each one, and the AI will then analyse it.
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
             {unmatched.map((m) => (
-              <div key={m.id} className="flex flex-col gap-2 rounded-md border border-border p-3 text-sm">
+              <div key={m.id} className="flex flex-col gap-2 rounded-container border border-border p-4 text-sm">
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge variant="outline">{m.channel}</Badge>
                   <span className="text-muted-foreground">From: {m.sender_identifier}</span>
                   <span className="text-xs text-muted-foreground">{new Date(m.received_at).toLocaleString()}</span>
                 </div>
-                <p className="italic text-muted-foreground">&ldquo;{m.message_body}&rdquo;</p>
+                <p className="line-clamp-4 whitespace-pre-line italic text-muted-foreground">&ldquo;{readableMessageBody(m.message_body)}&rdquo;</p>
                 <AssignUnmatchedMessageForm messageId={m.id} businesses={businesses} />
               </div>
             ))}

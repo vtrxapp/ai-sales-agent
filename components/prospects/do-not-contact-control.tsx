@@ -29,7 +29,7 @@ export function DoNotContactControl({
 
   if (doNotContact) {
     return (
-      <div className="flex flex-col gap-2 rounded-md border border-destructive/40 bg-destructive/5 p-3">
+      <div className="flex flex-col gap-2 rounded-container border border-destructive/40 bg-destructive/5 p-4">
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant="destructive">Do Not Contact</Badge>
           {reason && <span className="text-sm text-muted-foreground">{reason}</span>}

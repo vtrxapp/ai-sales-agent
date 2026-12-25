@@ -12,7 +12,7 @@ export function EmptyState({
   action?: React.ReactNode
 }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-border py-16 text-center">
+    <div className="flex flex-col items-center justify-center gap-3 rounded-container border border-dashed border-border py-16 text-center">
       <Icon className="size-8 text-muted-foreground" />
       <div className="flex flex-col gap-1">
         <p className="text-sm font-medium">{title}</p>

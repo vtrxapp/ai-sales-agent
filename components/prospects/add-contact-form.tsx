@@ -13,11 +13,11 @@ export function AddContactForm({ businessId }: { businessId: string }) {
   useActionFeedback(state)
 
   return (
-    <details className="rounded-md border border-border p-3">
+    <details className="rounded-container border border-border p-4">
       <summary className="cursor-pointer text-sm font-medium">Add contact</summary>
       <form action={action} className="mt-3 flex flex-col gap-3">
         <input type="hidden" name="business_id" value={businessId} />
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="contact-name">Name</Label>
             <Input id="contact-name" name="name" required />

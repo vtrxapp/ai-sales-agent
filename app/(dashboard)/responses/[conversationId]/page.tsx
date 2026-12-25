@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { readableMessageBody } from "@/lib/inbound/email-text"
 import { notFound } from "next/navigation"
 
 import { createClient } from "@/lib/supabase/server"
@@ -12,6 +13,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { ConversationActions } from "@/components/responses/conversation-actions"
 import { ReclassifyButton } from "@/components/responses/reclassify-button"
 import { ResponseComposer } from "@/components/responses/response-composer"
+import { pipelineStatusLabel } from "@/lib/labels"
 
 export default async function ConversationDetailPage({
   params,
@@ -70,7 +72,7 @@ export default async function ConversationDetailPage({
             </Link>
           </p>
           <div className="mt-1 flex flex-wrap items-center gap-3">
-            <h1 className="text-xl font-semibold">{business.name}</h1>
+            <h1 className="text-2xl font-semibold tracking-tight">{business.name}</h1>
             <Badge variant="outline">{conversation.channel}</Badge>
             <Badge variant="outline">{conversation.status.replace(/_/g, " ")}</Badge>
             <Link href={`/prospects/${business.id}`} className="text-sm text-primary hover:underline">
@@ -93,7 +95,7 @@ export default async function ConversationDetailPage({
                 Lead score: {leadScore.total_score}/100 ({leadScore.classification})
               </p>
             )}
-            <p className="text-muted-foreground">Pipeline: {business.pipeline_status}</p>
+            <p className="text-muted-foreground">Stage: {pipelineStatusLabel(business.pipeline_status)}</p>
             {business.do_not_contact && <Badge variant="destructive" className="w-fit">Do Not Contact</Badge>}
           </CardContent>
         </Card>
@@ -138,7 +140,7 @@ export default async function ConversationDetailPage({
       {latestInbound?.direction === "INBOUND" && (
         <Card className="border-warning/50 bg-warning/5">
           <CardHeader>
-            <CardTitle className="text-base">Latest response - sales intelligence</CardTitle>
+            <CardTitle className="text-base">Latest reply insights</CardTitle>
             <CardDescription>What this means and what to consider doing next.</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-2 text-sm">
@@ -146,8 +148,8 @@ export default async function ConversationDetailPage({
               {latestInbound.message.intent && <Badge variant="outline">Intent: {latestInbound.message.intent.replace(/_/g, " ")}</Badge>}
               {latestInbound.message.sentiment && <Badge variant="outline">Sentiment: {latestInbound.message.sentiment}</Badge>}
               {latestInbound.message.urgency && <Badge variant="outline">Urgency: {latestInbound.message.urgency}</Badge>}
-              {latestInbound.message.classification_status === "PENDING" && <Badge variant="secondary">Classifying...</Badge>}
-              {latestInbound.message.classification_status === "FAILED" && <Badge variant="destructive">Classification failed</Badge>}
+              {latestInbound.message.classification_status === "PENDING" && <Badge variant="secondary" title="This reply hasn't been analysed by AI yet. Open the conversation and choose Analyse reply.">Not analysed yet</Badge>}
+              {latestInbound.message.classification_status === "FAILED" && <Badge variant="destructive" title="The AI analysis didn't finish. Open the conversation and choose Analyse reply to try again.">Analysis failed</Badge>}
             </div>
             {latestInbound.message.recommended_action && (
               <p>
@@ -166,7 +168,11 @@ export default async function ConversationDetailPage({
                 </p>
               )}
             <div>
-              <ReclassifyButton messageId={latestInbound.message.id} conversationId={conversation.id} />
+              <ReclassifyButton
+                messageId={latestInbound.message.id}
+                conversationId={conversation.id}
+                analysed={latestInbound.message.classification_status === "CLASSIFIED"}
+              />
             </div>
           </CardContent>
         </Card>
@@ -211,7 +217,7 @@ export default async function ConversationDetailPage({
               {timeline.map((entry, index) => (
                 <li
                   key={index}
-                  className={`flex flex-col gap-1 rounded-md border p-3 text-sm ${
+                  className={`flex flex-col gap-1 rounded-container border p-4 text-sm ${
                     entry.direction === "OUTBOUND" ? "ml-8 border-primary/30 bg-primary/5" : "mr-8 border-border"
                   }`}
                 >
@@ -220,7 +226,7 @@ export default async function ConversationDetailPage({
                     <span className="text-xs text-muted-foreground">{new Date(entry.at).toLocaleString()}</span>
                   </div>
                   {entry.direction === "OUTBOUND" && entry.subject && <p className="font-medium">{entry.subject}</p>}
-                  <p className="whitespace-pre-wrap">{entry.direction === "OUTBOUND" ? entry.body : entry.message.message_body}</p>
+                  <p className="whitespace-pre-wrap">{entry.direction === "OUTBOUND" ? entry.body : readableMessageBody(entry.message.message_body)}</p>
                   {entry.direction === "INBOUND" && entry.message.intent && (
                     <Badge variant="outline" className="w-fit">
                       {entry.message.intent.replace(/_/g, " ")}

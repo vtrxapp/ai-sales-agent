@@ -2,12 +2,20 @@ import * as z from "zod"
 
 import { Constants } from "@/lib/types/database.types"
 
+export const MAX_DISCOVERY_COUNT = 10
+
 export const discoveryCriteriaSchema = z.object({
   industry: z.string().trim().max(200).optional().or(z.literal("")),
   location: z.string().trim().max(200).optional().or(z.literal("")),
   business_type: z.string().trim().max(200).optional().or(z.literal("")),
   search_query: z.string().trim().max(1000).optional().or(z.literal("")),
-  count: z.coerce.number().int().min(1).max(20),
+  // Capped at 10: a search has to finish inside the hosting plan's
+  // 60-second limit, and bigger lists take longer to research and list.
+  count: z.coerce
+    .number()
+    .int()
+    .min(1, { error: "Ask for at least 1 business." })
+    .max(MAX_DISCOVERY_COUNT, { error: `You can find up to ${MAX_DISCOVERY_COUNT} businesses per search.` }),
   website_required: z.coerce.boolean().optional(),
   contact_required: z.coerce.boolean().optional(),
 })

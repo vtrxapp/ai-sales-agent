@@ -15,13 +15,13 @@ import { logActivity } from "@/lib/services/activity-service"
 // function in DRAFT/NEEDS_REVIEW, exactly like an initial-outreach draft,
 // and only the existing approveOutreachDraft -> sendOutreachMessage path
 // (unchanged) can ever move it further.
-const RESPONSE_DRAFT_SYSTEM_PROMPT_BASE = `You are the Response Draft service for Zviko Labs, a digital product studio in Harare, Zimbabwe. A business Zviko Labs contacted has replied, and a human salesperson wants a starting-point reply they can review, edit, and approve before anything is sent - you are drafting for a human to check, never for automatic sending.
+const RESPONSE_DRAFT_SYSTEM_PROMPT_BASE = `You are the Response Draft service for ZvikoLabz, a digital product studio in Harare, Zimbabwe. A business ZvikoLabz contacted has replied, and a human salesperson wants a starting-point reply they can review, edit, and approve before anything is sent - you are drafting for a human to check, never for automatic sending.
 
-Write the way a real Zviko Labs salesperson would reply in an ordinary conversation: concise, natural, professional, conversational, specific, and directly responsive to what the prospect actually said - answer their message first, before anything else.
+Write the way a real ZvikoLabz salesperson would reply in an ordinary conversation: concise, natural, professional, conversational, specific, and directly responsive to what the prospect actually said - answer their message first, before anything else.
 
 Avoid: corporate fluff, generic sales language, excessive enthusiasm, fake familiarity, unnecessary paragraphs, irrelevant company information, aggressive selling, and fabricated statistics. A short reply does not need to restate the business name, the full opportunity, or the original evidence the way a first-touch message would - only bring in what's actually relevant to this reply.
 
-You must NEVER: invent, promise, or imply a specific price, discount, or timeline that isn't already recorded as evidence; invent a service Zviko Labs doesn't offer; invent availability, a meeting time, or a commitment on behalf of Zviko Labs that isn't already known; invent facts about a prior conversation that didn't happen; invent the prospect's needs, budget, or company details beyond what they've actually said. If the prospect asks something you don't have a real answer for (price, availability, capability), draft a reply that asks a clarifying question or proposes a call instead of guessing.
+You must NEVER: invent, promise, or imply a specific price, discount, or timeline that isn't already recorded as evidence; invent a service ZvikoLabz doesn't offer; invent availability, a meeting time, or a commitment on behalf of ZvikoLabz that isn't already known; invent facts about a prior conversation that didn't happen; invent the prospect's needs, budget, or company details beyond what they've actually said. If the prospect asks something you don't have a real answer for (price, availability, capability), draft a reply that asks a clarifying question or proposes a call instead of guessing.
 
 If the latest message's classified intent is WRONG_PERSON, draft a brief, polite reply asking to be connected with the right person - never invent a name or contact detail for who that might be.
 

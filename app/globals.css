@@ -1,19 +1,23 @@
 @import "tailwindcss";
 
+/* Theme is chosen by data-theme on <html> (set before paint by the script in
+   app/layout.tsx from the saved choice or the device setting). */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 :root {
-  --background: oklch(0.99 0 0);
+  --background: #f6f8fb;
   --foreground: oklch(0.17 0.01 260);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.17 0.01 260);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.17 0.01 260);
-  --primary: oklch(0.32 0.14 265);
+  --primary: #0072b8;
   --primary-foreground: oklch(0.98 0 0);
   --secondary: oklch(0.96 0.005 260);
   --secondary-foreground: oklch(0.25 0.01 260);
   --muted: oklch(0.96 0.005 260);
   --muted-foreground: oklch(0.5 0.01 260);
-  --accent: oklch(0.94 0.02 265);
+  --accent: #e6f5ff;
   --accent-foreground: oklch(0.25 0.01 260);
   --destructive: oklch(0.55 0.22 25);
   --destructive-foreground: oklch(0.98 0 0);
@@ -23,13 +27,18 @@
   --warning-foreground: oklch(0.17 0.01 260);
   --border: oklch(0.9 0.005 260);
   --input: oklch(0.9 0.005 260);
-  --ring: oklch(0.32 0.14 265);
-  --radius: 0.5rem;
-  --sidebar: oklch(0.17 0.02 260);
-  --sidebar-foreground: oklch(0.9 0.005 260);
-  --sidebar-muted: oklch(0.65 0.02 260);
-  --sidebar-accent: oklch(0.26 0.03 260);
-  --sidebar-border: oklch(0.26 0.02 260);
+  --ring: #0072b8;
+  --radius: 0.75rem;
+  /* Status words on a pale tint of the same colour (badges). */
+  --success-text: oklch(0.43 0.11 155);
+  --warning-text: oklch(0.45 0.1 65);
+  --destructive-text: oklch(0.48 0.19 25);
+  --card-shadow: 0 1px 2px rgb(6 26 46 / 0.04), 0 8px 24px -12px rgb(6 26 46 / 0.1);
+  --sidebar: #ffffff;
+  --sidebar-foreground: #061a2e;
+  --sidebar-muted: oklch(0.48 0.02 260);
+  --sidebar-accent: #e6f5ff;
+  --sidebar-border: oklch(0.9 0.005 260);
   --chart-1: #257de0;
   --chart-2: #f47230;
   --chart-3: #00b894;
@@ -40,6 +49,8 @@
   --chart-8: #ec4647;
   --chart-grid: #e7e7e7;
   --chart-axis: #c2c2c2;
+  --brand: #00a3ff;
+  color-scheme: light;
 }
 
 @theme inline {
@@ -81,32 +92,55 @@
   --color-chart-8: var(--chart-8);
   --color-chart-grid: var(--chart-grid);
   --color-chart-axis: var(--chart-axis);
+  --color-brand: var(--brand);
+  --color-success-text: var(--success-text);
+  --color-warning-text: var(--warning-text);
+  --color-destructive-text: var(--destructive-text);
+  --shadow-card: var(--card-shadow);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
+  /* Cards, panels and other containers. */
+  --radius-container: 20px;
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --animate-shimmer: shimmer 1.6s ease-in-out infinite;
+
+  @keyframes shimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: oklch(0.14 0.01 260);
+:root[data-theme="dark"] {
+    color-scheme: dark;
+    --success-text: oklch(0.82 0.14 155);
+    --warning-text: oklch(0.85 0.13 80);
+    --destructive-text: oklch(0.78 0.13 22);
+    --card-shadow: 0 1px 2px rgb(0 0 0 / 0.3);
+    --background: #04121f;
     --foreground: oklch(0.95 0.005 260);
-    --card: oklch(0.18 0.01 260);
+    --card: #0a1e33;
     --card-foreground: oklch(0.95 0.005 260);
-    --popover: oklch(0.18 0.01 260);
+    --popover: #0a1e33;
     --popover-foreground: oklch(0.95 0.005 260);
-    --primary: oklch(0.75 0.12 265);
-    --primary-foreground: oklch(0.17 0.02 260);
-    --secondary: oklch(0.24 0.01 260);
+    --primary: #00a3ff;
+    --primary-foreground: #061a2e;
+    --ring: #00a3ff;
+    --secondary: #12304f;
     --secondary-foreground: oklch(0.95 0.005 260);
-    --muted: oklch(0.24 0.01 260);
+    --muted: #10273f;
     --muted-foreground: oklch(0.65 0.01 260);
-    --accent: oklch(0.27 0.03 265);
+    --accent: #12304f;
     --accent-foreground: oklch(0.95 0.005 260);
-    --border: oklch(0.28 0.01 260);
-    --input: oklch(0.28 0.01 260);
+    --border: #1a3858;
+    --input: #1a3858;
+    --sidebar: #061a2e;
+    --sidebar-foreground: oklch(0.9 0.005 260);
+    --sidebar-muted: oklch(0.65 0.02 260);
+    --sidebar-accent: #0d2a47;
+    --sidebar-border: #12304f;
     --chart-1: #338ced;
     --chart-2: #e76624;
     --chart-3: #00a888;
@@ -117,10 +151,99 @@
     --chart-8: #eb6263;
     --chart-grid: #303030;
     --chart-axis: #474747;
-  }
 }
 
 body {
+  /* Keeps the page clear of the notch when the phone is sideways. */
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
   background: var(--background);
   color: var(--foreground);
+}
+
+/* Loading placeholder: a soft light sweep across a muted block. Falls back
+   to a static block for people who ask their device for reduced motion. */
+.skeleton {
+  border-radius: var(--radius-md);
+  background-color: var(--muted);
+  background-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in oklab, var(--foreground) 6%, transparent) 50%,
+    transparent 100%
+  );
+  background-size: 200% 100%;
+  animation: var(--animate-shimmer);
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton { animation: none; }
+}
+
+:root {
+  --card-pad: 1rem;
+}
+
+@media (min-width: 640px) {
+  :root {
+    --card-pad: 1.5rem;
+  }
+}
+
+/* iPhones zoom in when you tap a field with text under 16px, and stay zoomed,
+   leaving the page off-centre. Unlayered on purpose so it beats text-sm/xs. */
+@media (max-width: 767px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+/* Keep the page still behind an open pop-up such as the phone menu. */
+html:has(dialog:modal) {
+  overflow: hidden;
+}
+
+/* A page eases in when you move to it. */
+@media (prefers-reduced-motion: no-preference) {
+  .page-body > :not(.launch-screen) {
+    animation: page-in 180ms ease-out;
+  }
+}
+@keyframes page-in {
+  from { opacity: 0.35; }
+}
+
+/* The logo with rings spreading from it: opening screen and error pages. */
+.logo-pulse {
+  position: relative;
+  display: inline-flex;
+}
+.logo-pulse::before,
+.logo-pulse::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--brand);
+  border-radius: 50%;
+  opacity: 0;
+}
+.launch-bar {
+  width: 7rem;
+  height: 3px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, transparent, var(--brand), transparent) 200% 0 / 200% 100% var(--muted);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .logo-pulse img { animation: logo-breathe 2.4s ease-in-out infinite; }
+  .logo-pulse::before,
+  .logo-pulse::after { animation: logo-ring 2.4s ease-out infinite; }
+  .logo-pulse::after { animation-delay: 1.2s; }
+  .launch-bar { animation: var(--animate-shimmer); }
+}
+@keyframes logo-ring {
+  from { transform: scale(1.2); opacity: 0.6; }
+  to { transform: scale(2.6); opacity: 0; }
+}
+@keyframes logo-breathe {
+  50% { transform: scale(1.08); }
 }

@@ -8,7 +8,7 @@ export default function AssistantPage() {
       title="AI Assistant"
       icon={Sparkles}
       phase={8}
-      description="A conversational interface grounded in real database data arrives with the AI Growth Advisor (Phase 8), once there is enough lead, campaign, and conversion data for it to reason about."
+      description="This section will let you ask questions about your leads and results in plain English. It isn't built yet."
     />
   )
 }

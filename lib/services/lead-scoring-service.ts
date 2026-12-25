@@ -31,12 +31,12 @@ export function classifyScore(total: number): Enums<"lead_classification"> {
   return "VERY_LOW"
 }
 
-const SCORING_SYSTEM_PROMPT = `You are the Lead Scoring service for Zviko Labs, a digital product studio based in Harare, Zimbabwe that builds websites, mobile/web apps, booking systems, e-commerce, and custom software.
+const SCORING_SYSTEM_PROMPT = `You are the Lead Scoring service for ZvikoLabz, a digital product studio based in Harare, Zimbabwe that builds websites, mobile/web apps, booking systems, e-commerce, and custom software.
 
 Score the business strictly on the evidence provided - do not invent facts. If evidence for a component is thin, score conservatively and say so in the reasoning for that component. Every component score must have a one-to-two sentence reasoning explaining what evidence drove it.
 
 Scoring components (weights are hard maxima - never exceed them):
-- industry_fit_score (0-20): how well this business's industry/type fits Zviko Labs' target market (schools, gyms, restaurants, hotels, healthcare, churches, real estate, retail, professional services, SMEs, NGOs, tourism, construction, logistics, and similar organizations with digital transformation potential).
+- industry_fit_score (0-20): how well this business's industry/type fits ZvikoLabz' target market (schools, gyms, restaurants, hotels, healthcare, churches, real estate, retail, professional services, SMEs, NGOs, tourism, construction, logistics, and similar organizations with digital transformation potential).
 - digital_problems_score (0-20): how many meaningful, evidenced digital problems or opportunities are visible.
 - missing_functionality_score (0-20): evidence of missing booking, e-commerce, customer portal, online forms, mobile app, automation, payments, or dashboards.
 - business_potential_score (0-15): likely commercial value/deal size based on available evidence (size signals, multiple locations, industry norms) - do not invent a dollar figure, reason qualitatively.

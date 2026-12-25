@@ -8,7 +8,7 @@ export default function MarketingPage() {
       title="Marketing"
       icon={Radio}
       phase={7}
-      description="Campaign, content, channel, and UTM/referral tracking intelligence arrives with Marketing Intelligence (Phase 7), once there is real campaign_events data to analyze."
+      description="This section will show how your marketing campaigns and channels are performing. It isn't built yet."
     />
   )
 }

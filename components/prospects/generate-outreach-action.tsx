@@ -19,14 +19,14 @@ export function GenerateOutreachAction({ businessId, hasExisting }: { businessId
         <form action={genAction}>
           <input type="hidden" name="business_id" value={businessId} />
           <Button type="submit" size="sm" disabled={anyPending}>
-            {genPending ? "Generating..." : "Generate Outreach"}
+            {genPending ? "Writing..." : "Write message"}
           </Button>
         </form>
         {hasExisting && (
           <form action={regenAction}>
             <input type="hidden" name="business_id" value={businessId} />
             <Button type="submit" size="sm" variant="outline" disabled={anyPending}>
-              {regenPending ? "Regenerating..." : "Regenerate"}
+              {regenPending ? "Rewriting..." : "Write a new version"}
             </Button>
           </form>
         )}

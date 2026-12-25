@@ -45,7 +45,7 @@ export function ResponseComposer({
 
   if (isOptedOut) {
     return (
-      <div className="rounded-md border border-destructive/40 bg-destructive/5 p-4 text-sm">
+      <div className="rounded-container border border-destructive/40 bg-destructive/5 p-4 text-sm">
         <p className="font-medium text-destructive">Do Not Contact</p>
         <p className="text-muted-foreground">
           This prospect has opted out of further communication. A response draft cannot be generated.
@@ -102,7 +102,7 @@ export function ResponseComposer({
       )}
 
       {priorRoundDrafts.length > 0 && (
-        <details className="rounded-md border border-border p-3 text-sm">
+        <details className="rounded-container border border-border p-4 text-sm">
           <summary className="cursor-pointer font-medium">Earlier response drafts ({priorRoundDrafts.length})</summary>
           <ul className="mt-3 flex flex-col gap-4">{priorRoundDrafts.map(draftCard)}</ul>
         </details>

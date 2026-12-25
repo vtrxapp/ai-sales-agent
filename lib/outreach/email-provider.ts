@@ -7,6 +7,11 @@ export type ResendProviderConfig = {
   apiKey: string
   fromEmail: string
   fromName?: string
+  // Optional address replies should go to. Lets outreach be sent from a
+  // normal mailbox address while replies land on a dedicated inbound
+  // subdomain that Resend receives (and this app tracks), without that
+  // subdomain taking over the main domain's mailbox.
+  replyTo?: string
 }
 
 type ResendErrorBody = { name?: string; message?: string }
@@ -88,6 +93,7 @@ export class ResendEmailProvider implements OutreachProvider {
           to: recipient.email,
           subject: draft.subject,
           text: draft.body,
+          ...(this.config.replyTo ? { reply_to: this.config.replyTo } : {}),
         }),
       })
     } catch {

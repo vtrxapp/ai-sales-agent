@@ -90,7 +90,7 @@ export function CampaignForm({
         <Textarea id="description" name="description" />
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="target_location">Target location</Label>
           <Input id="target_location" name="target_location" placeholder="e.g. Harare, Zimbabwe" />
@@ -109,7 +109,7 @@ export function CampaignForm({
         <Textarea id="target_audience" name="target_audience" placeholder="e.g. Zimbabwean adults 18+ in Harare" />
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="start_date">Start date</Label>
           <Input id="start_date" name="start_date" type="date" />
