@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from "react"
 import { Monitor, Moon, Sun } from "lucide-react"
 
-import { THEME_STORAGE_KEY, parseThemeChoice, resolveTheme, type ThemeChoice } from "@/lib/theme"
+import { THEME_COLORS, THEME_STORAGE_KEY, parseThemeChoice, resolveTheme, type ThemeChoice } from "@/lib/theme"
 import { cn } from "@/lib/utils"
 
 const CHANGE_EVENT = "themechange"
@@ -33,7 +33,9 @@ function setChoice(choice: ThemeChoice) {
     // Storage blocked (private mode): the theme still changes for this page.
   }
   const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches
-  document.documentElement.dataset.theme = resolveTheme(choice, prefersDark)
+  const theme = resolveTheme(choice, prefersDark)
+  document.documentElement.dataset.theme = theme
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", THEME_COLORS[theme])
   window.dispatchEvent(new Event(CHANGE_EVENT))
 }
 

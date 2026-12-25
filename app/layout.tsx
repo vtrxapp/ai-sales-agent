@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/ui/sonner";
@@ -17,7 +17,14 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "ZvikoLabz AI Sales",
   description: "Internal growth, sales, marketing, and CRM platform for ZvikoLabz and the Dating App.",
+  // Opened from an iPhone's Home Screen, run full screen like an app.
+  appleWebApp: { capable: true, title: "ZvikoLabz", statusBarStyle: "default" },
+  // Next only writes the newer "mobile-web-app-capable"; older iPhones read this.
+  other: { "apple-mobile-web-app-capable": "yes" },
 };
+
+// "cover" is what makes env(safe-area-inset-*) report the notch and home bar.
+export const viewport: Viewport = { viewportFit: "cover" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
