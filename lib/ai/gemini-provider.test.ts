@@ -10,6 +10,7 @@ import { DiscoveryOutputSchema } from "@/lib/validations/ai-discovery"
 const fetchMock = vi.fn<typeof fetch>()
 
 beforeEach(() => {
+  vi.spyOn(console, "warn").mockImplementation(() => {})
   fetchMock.mockReset()
   vi.stubGlobal("fetch", fetchMock)
 })
@@ -39,6 +40,7 @@ describe("GeminiProvider structured output", () => {
     expect(String(fetchMock.mock.calls[0][0])).toContain("models/test-model:generateContent")
     const config = sentBody().generationConfig
     expect(config.responseMimeType).toBe("application/json")
+    expect(config.thinkingConfig).toEqual({ thinkingLevel: "LOW" })
     expect(config.responseJsonSchema.properties.candidates.type).toBe("array")
     expect(config.responseJsonSchema.$schema).toBeUndefined()
     expect(onUsage).toHaveBeenCalledWith({ inputTokens: 10, outputTokens: 12, webSearchRequests: 0, webFetchRequests: 0 })
@@ -106,6 +108,24 @@ describe("GeminiProvider errors", () => {
       expect(String(fetchMock.mock.calls[1][0])).toContain(GEMINI_FALLBACK_MODELS[0])
       expect(ai.model).toBe(GEMINI_FALLBACK_MODELS[0])
     }
+  })
+
+  it("moves to a backup model when the main one is too slow", async () => {
+    const realTimeout = AbortSignal.timeout.bind(AbortSignal)
+    const spy = vi.spyOn(AbortSignal, "timeout").mockImplementation((ms) => realTimeout(ms === 18_000 ? 20 : ms))
+    fetchMock
+      .mockImplementationOnce(
+        (_url, init) =>
+          new Promise((_resolve, reject) => {
+            init?.signal?.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")))
+          })
+      )
+      .mockResolvedValueOnce(reply('{"a":"ok"}'))
+    await expect(provider().generateStructuredOutput(schema, { prompt: "secret prompt" })).resolves.toEqual({ a: "ok" })
+    spy.mockRestore()
+    const logged = JSON.stringify(vi.mocked(console.warn).mock.calls)
+    expect(logged).toContain("timeout")
+    expect(logged).not.toMatch(/secret prompt|test-key/)
   })
 
   it("reports the main model's error when every backup fails too", async () => {

@@ -48,6 +48,16 @@ describe("TavilyResearchProvider", () => {
     expect(result.usage).toEqual({ inputTokens: 10, outputTokens: 1, webSearchRequests: 3, webFetchRequests: 0 })
   })
 
+  it("keeps the text passed on small, however long the pages are", async () => {
+    const { provider } = setup({ queries: ["a", "b", "c", "d", "e"], pages: [] })
+    let n = 0
+    fetchMock.mockImplementation(async () =>
+      json({ results: Array.from({ length: 5 }, () => hit(`https://site${n++}.example/`, "x".repeat(50_000))) })
+    )
+    const result = await provider.researchWithWebTools({ prompt: "x", maxSearches: 5, rawSources: true })
+    expect(result.summary.length).toBeLessThan(26_000)
+  })
+
   it("opens only sites named in the task and tells the AI what failed to open", async () => {
     const { calls, provider } = setup({ queries: ["cafe"], pages: ["www.cafe.example", "https://invented.example"] })
     fetchMock.mockImplementation(async (url) =>

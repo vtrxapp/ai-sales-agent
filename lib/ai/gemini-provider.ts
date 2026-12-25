@@ -1,5 +1,5 @@
 import "server-only"
-import { ApiError, GoogleGenAI, type GenerateContentConfig, type GenerateContentResponse } from "@google/genai"
+import { ApiError, GoogleGenAI, ThinkingLevel, type GenerateContentConfig, type GenerateContentResponse } from "@google/genai"
 import { z } from "zod"
 
 import type { AIProvider, AIUsage, StructuredCallOptions, WebResearchOptions, WebResearchResult } from "@/lib/ai/types"
@@ -11,6 +11,10 @@ export const DEFAULT_GEMINI_MODEL = "gemini-4-hydrogen"
 // Tried in order when the main model is overloaded or out of quota: Google
 // counts free usage per model, and the lighter ones are busy less often.
 export const GEMINI_FALLBACK_MODELS = ["gemini-3.8-flash", "gemini-flash-lite-latest"]
+
+// Each model's share of a step's 45 seconds (hosting stops requests at 60),
+// so a slow main model still leaves time for the backups.
+const MODEL_TIME_LIMITS_MS = [18_000, 14_000, 20_000]
 
 const MAX_OUTPUT_TOKENS = 16000
 
@@ -41,24 +45,37 @@ export class GeminiProvider implements AIProvider {
     return this.lastModel
   }
 
-  // Moves to the next model on the given statuses. If none works, the main
-  // model's error is the one reported.
+  // Moves to the next model when one fails with a listed status or uses up
+  // its share of the time. If none works, the main model's error is the one
+  // reported. Failures are logged without prompts, content or keys.
   private async generate(
     contents: string,
     config: GenerateContentConfig,
-    fallbackOn: number[]
+    fallback: { statuses: number[]; timeLimitsMs: number[] }
   ): Promise<GenerateContentResponse> {
+    const callerSignal = config.abortSignal
     let firstError: unknown
-    for (const model of this.models) {
+    for (const [index, model] of this.models.entries()) {
+      const limit = fallback.timeLimitsMs[index]
+      const timeout = limit ? AbortSignal.timeout(limit) : undefined
+      const signals = [callerSignal, timeout].filter((s) => s !== undefined)
+      const startedAt = Date.now()
       try {
-        const response = await this.client.models.generateContent({ model, contents, config })
+        const response = await this.client.models.generateContent({
+          model,
+          contents,
+          config: { ...config, abortSignal: signals.length ? AbortSignal.any(signals) : undefined },
+        })
         this.lastModel = model
         return response
       } catch (err) {
-        if (config.abortSignal?.aborted) throw err
-        firstError ??= err
-        const isMain = model === this.models[0]
-        if (isMain && !(err instanceof ApiError && fallbackOn.includes(err.status))) throw err
+        const status = err instanceof ApiError ? err.status : timeout?.aborted || callerSignal?.aborted ? "timeout" : "error"
+        console.warn(`Gemini ${model} failed: ${status} after ${Date.now() - startedAt}ms (${contents.length} characters sent)`)
+        if (callerSignal?.aborted) throw err
+        const failure = timeout?.aborted ? new AITimeoutError(undefined, err) : err
+        firstError ??= failure
+        const canMoveOn = timeout?.aborted || (err instanceof ApiError && fallback.statuses.includes(err.status))
+        if (index === 0 && !canMoveOn) throw failure
       }
     }
     throw firstError
@@ -74,9 +91,12 @@ export class GeminiProvider implements AIProvider {
           maxOutputTokens: MAX_OUTPUT_TOKENS,
           responseMimeType: "application/json",
           responseJsonSchema: toGeminiSchema(schema),
+          // Extraction and drafting don't need long reasoning, and it is what
+          // makes calls run out of time. Gemini 2.x has no such setting.
+          thinkingConfig: this.models[0].startsWith("gemini-2") ? undefined : { thinkingLevel: ThinkingLevel.LOW },
           abortSignal: options.signal,
         },
-        [429, 500, 503]
+        { statuses: [429, 500, 503], timeLimitsMs: MODEL_TIME_LIMITS_MS }
       )
     } catch (err) {
       throw mapGeminiError(err, options.signal, RATE_LIMIT_MESSAGE)
@@ -116,7 +136,7 @@ export class GeminiProvider implements AIProvider {
           abortSignal: options.signal,
         },
         // Not 429: here that means the key has no web search on any model.
-        [500, 503]
+        { statuses: [500, 503], timeLimitsMs: [] }
       )
     } catch (err) {
       throw mapGeminiError(err, options.signal, RESEARCH_LIMIT_MESSAGE)

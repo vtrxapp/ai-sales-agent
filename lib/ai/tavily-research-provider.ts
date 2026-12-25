@@ -7,9 +7,10 @@ import { AIError, AINotConfiguredError, AIRateLimitError, AITimeoutError } from 
 const API_URL = "https://api.tavily.com"
 const REQUEST_TIMEOUT_MS = 15_000
 const RESULTS_PER_SEARCH = 5
-const MAX_CHARS_PER_PAGE = 5_000
-const MAX_CHARS_PER_OPENED_PAGE = 15_000
-const MAX_CHARS_TOTAL = 80_000
+// Free AI models get slow or refuse on long input, so keep this small.
+const MAX_CHARS_PER_PAGE = 1_500
+const MAX_CHARS_PER_OPENED_PAGE = 8_000
+const MAX_CHARS_TOTAL = 24_000
 
 const PlanSchema = z.object({ queries: z.array(z.string()), pages: z.array(z.string()) })
 const NotesSchema = z.object({ notes: z.string() })
