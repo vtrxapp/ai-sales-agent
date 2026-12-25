@@ -41,6 +41,7 @@ export function MobileNav() {
     const onChange = () => {
       if (wide.matches) dialogRef.current?.close()
     }
+    onChange()
     wide.addEventListener("change", onChange)
     return () => wide.removeEventListener("change", onChange)
   }, [])
@@ -96,6 +97,13 @@ export function MobileNav() {
                         <li key={item.href}>
                           <Link
                             href={item.href}
+                            aria-current={active ? "page" : undefined}
+                            // The link to the page you're on changes nothing, so the
+                            // effect above won't close the menu. Other links leave it
+                            // open to show their spinner until the new page is ready.
+                            onClick={() => {
+                              if (pathname === item.href) dialogRef.current?.close()
+                            }}
                             className={cn(
                               "flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm transition-colors",
                               active
