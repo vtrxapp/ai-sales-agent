@@ -138,34 +138,46 @@ export async function saveLeadsAction(
   let savedCount = 0
   let duplicateCount = 0
 
-  for (const index of selectedIndices) {
-    const candidate = candidates[index]
-    if (!candidate) continue
+  let failed = false
+  try {
+    for (const index of selectedIndices) {
+      const candidate = candidates[index]
+      if (!candidate) continue
 
-    const result = await createBusiness(
-      supabase,
-      {
-        name: candidate.name,
-        industry: candidate.industry ?? null,
-        description: candidate.description ?? null,
-        location: candidate.location ?? null,
-        city: candidate.city ?? null,
-        country: candidate.country ?? null,
-        website: candidate.website ?? null,
-        phone: candidate.phone ?? null,
-        email: candidate.email ?? null,
-        source: "ai_web_search",
-        sourceUrl: candidate.source_url ?? null,
-      },
-      user.id
-    )
-    savedCount++
-    if (result.wasDuplicate) duplicateCount++
+      const result = await createBusiness(
+        supabase,
+        {
+          name: candidate.name,
+          industry: candidate.industry ?? null,
+          description: candidate.description ?? null,
+          location: candidate.location ?? null,
+          city: candidate.city ?? null,
+          country: candidate.country ?? null,
+          website: candidate.website ?? null,
+          phone: candidate.phone ?? null,
+          email: candidate.email ?? null,
+          source: "ai_web_search",
+          sourceUrl: candidate.source_url ?? null,
+        },
+        user.id
+      )
+      savedCount++
+      if (result.wasDuplicate) duplicateCount++
+    }
+  } catch (err) {
+    // Businesses saved before this one stay saved, so still count and show them.
+    console.error("saveLeadsAction: saving a business failed", err)
+    failed = true
   }
 
-  await markLeadSearchSaved(supabase, searchId, savedCount)
+  if (savedCount > 0) await markLeadSearchSaved(supabase, searchId, savedCount)
   // Pages are reused for a few minutes; make every one show the new record.
   revalidatePath("/", "layout")
+  if (failed) {
+    return {
+      error: `Saved ${savedCount} of ${selectedIndices.length}, then something went wrong. Check Prospects to see which ones are missing, then save only those.`,
+    }
+  }
   redirect(`/prospects?saved=${savedCount}&duplicates=${duplicateCount}`)
 }
 

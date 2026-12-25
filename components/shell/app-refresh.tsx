@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils"
 const TRIGGER_PX = 72
 const MAX_PX = 104
 const AWAY_MS = 2 * 60_000
+const ACCOUNT_KEY = "signed-in-account"
 
 /** True if something between the touch and the page is itself scrolled down. */
 function insideScrolledBox(target: EventTarget | null) {
@@ -21,7 +22,7 @@ function insideScrolledBox(target: EventTarget | null) {
 // Keeps the app fresh: swipe down from the top to refresh, and refresh
 // quietly when you come back after a while. The swipe is only added when
 // opened from the Home Screen; browsers already have their own.
-export function AppRefresh() {
+export function AppRefresh({ account }: { account: string }) {
   const router = useRouter()
   const [pull, setPull] = useState(0)
   const [refreshing, startRefresh] = useTransition()
@@ -34,12 +35,32 @@ export function AppRefresh() {
   useEffect(() => {
     let hiddenAt = 0
     const onVisibility = () => {
-      if (document.visibilityState === "hidden") hiddenAt = Date.now()
-      else if (hiddenAt && Date.now() - hiddenAt > AWAY_MS && navigator.onLine) router.refresh()
+      if (document.visibilityState === "hidden") {
+        hiddenAt = Date.now()
+        return
+      }
+      const away = hiddenAt ? Date.now() - hiddenAt : 0
+      hiddenAt = 0
+      if (away > AWAY_MS && navigator.onLine) router.refresh()
     }
     document.addEventListener("visibilitychange", onVisibility)
     return () => document.removeEventListener("visibilitychange", onVisibility)
   }, [router])
+
+  // If someone else signs in from another tab, start over so this one doesn't
+  // keep showing pages loaded for the previous person.
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === ACCOUNT_KEY && event.newValue && event.newValue !== account) window.location.reload()
+    }
+    window.addEventListener("storage", onStorage)
+    try {
+      localStorage.setItem(ACCOUNT_KEY, account)
+    } catch {
+      // Private mode etc. - pages still expire by themselves.
+    }
+    return () => window.removeEventListener("storage", onStorage)
+  }, [account])
 
   useEffect(() => {
     const standalone =

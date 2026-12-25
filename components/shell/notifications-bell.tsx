@@ -54,7 +54,7 @@ export function NotificationsBell() {
   const rootRef = useRef<HTMLDivElement>(null)
   const pathname = usePathname()
   const router = useRouter()
-  const newestId = useRef<string | null>(null)
+  const knownIds = useRef<Set<string> | null>(null)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -65,9 +65,9 @@ export function NotificationsBell() {
       setItems(body.items)
       // Something new happened (e.g. a reply came in): reload the pages kept
       // in memory so they don't show yesterday's news.
-      const newest = body.items[0]?.id ?? null
-      if (newestId.current && newest && newest !== newestId.current) router.refresh()
-      newestId.current = newest
+      const known = knownIds.current
+      if (known && body.items.some((item) => !known.has(item.id))) router.refresh()
+      knownIds.current = new Set(body.items.map((item) => item.id))
       setError(false)
     } catch {
       setError(true)

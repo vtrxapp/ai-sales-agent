@@ -1,7 +1,8 @@
 // Shows /offline.html when a page can't be reached. It stores only that page,
 // never anything from your account.
 // Change the version whenever offline.html changes, so phones fetch it again.
-const CACHE = "offline-v1"
+const PREFIX = "zvikolabz-offline-"
+const CACHE = `${PREFIX}v1`
 const PAGE = "/offline.html"
 const TIMEOUT_MS = 20000
 
@@ -17,7 +18,7 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     (async () => {
-      for (const key of await caches.keys()) if (key !== CACHE) await caches.delete(key)
+      for (const key of await caches.keys()) if (key.startsWith(PREFIX) && key !== CACHE) await caches.delete(key)
       // Lets the page request start without waiting for this script to wake up.
       if (self.registration.navigationPreload) await self.registration.navigationPreload.enable()
       await self.clients.claim()

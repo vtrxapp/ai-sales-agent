@@ -22,7 +22,7 @@ export default async function DashboardLayout({
   // proxy.ts already redirects unauthenticated requests; this is the real
   // per-request check, close to the data, per the Next.js auth guide's DAL pattern.
   // Nothing here waits on the database, so the frame appears immediately.
-  await requireSession()
+  const user = await requireSession()
 
   return (
     <LeadSearchProvider>
@@ -47,7 +47,7 @@ export default async function DashboardLayout({
           </main>
         </div>
         <BottomNav />
-        <AppRefresh />
+        <AppRefresh account={user.id} />
       </div>
     </LeadSearchProvider>
   )
