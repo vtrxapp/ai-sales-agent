@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 
-import { isRunning, outcomeOf, stageOf, type LeadSearchView } from "@/lib/lead-search/status"
+import { isActive, isRunning, outcomeOf, stageOf, type LeadSearchView } from "@/lib/lead-search/status"
 
 // Drives a lead search one step at a time from the browser. It lives in
 // the dashboard layout, which stays mounted while you move between pages,
@@ -25,6 +25,8 @@ type LeadSearchContextValue = {
   retry: () => void
   /** Hide the "search finished" notice once seen. */
   acknowledge: () => void
+  /** Stop showing a deleted search (null: every search was deleted). */
+  forget: (id: string | null) => void
   finishedWhileAway: boolean
 }
 
@@ -179,8 +181,14 @@ export function LeadSearchProvider({ children }: { children: React.ReactNode }) 
 
   const acknowledge = useCallback(() => setFinishedWhileAway(false), [])
 
+  const forget = useCallback((id: string | null) => {
+    // An unfinished search can't be deleted, so it is never forgotten.
+    setSearch((current) => (current && !isActive(current.status) && (id === null || current.id === id) ? null : current))
+    setError(null)
+  }, [])
+
   return (
-    <LeadSearchContext.Provider value={{ search, error, working, track, retry, acknowledge, finishedWhileAway }}>
+    <LeadSearchContext.Provider value={{ search, error, working, track, retry, acknowledge, forget, finishedWhileAway }}>
       {children}
     </LeadSearchContext.Provider>
   )

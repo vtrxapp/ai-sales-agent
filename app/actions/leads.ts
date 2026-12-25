@@ -1,5 +1,6 @@
 "use server"
 
+import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 
 import { requireUser } from "@/lib/dal"
@@ -8,6 +9,7 @@ import { getAIProvider, AINotConfiguredError } from "@/lib/ai"
 import { createBusiness } from "@/lib/services/business-service"
 import {
   LeadSearchError,
+  deleteLeadSearches,
   getLeadSearch,
   markLeadSearchSaved,
   startLeadSearch,
@@ -163,4 +165,22 @@ export async function saveLeadsAction(
 
   await markLeadSearchSaved(supabase, searchId, savedCount)
   redirect(`/prospects?saved=${savedCount}&duplicates=${duplicateCount}`)
+}
+
+// Deletes one finished search, or every finished one when id is null.
+export async function deleteLeadSearchesAction(id: string | null): Promise<{ error?: string }> {
+  const user = await requireUser()
+  // Arguments come from the browser: anything but an id or an explicit
+  // null must not fall through to "delete all".
+  if (id !== null && (typeof id !== "string" || id.length === 0)) return { error: "That search could not be found." }
+
+  let removed: number
+  try {
+    removed = await deleteLeadSearches(await createClient(), user.id, id)
+  } catch {
+    return { error: "Couldn't delete that. Please try again." }
+  }
+  if (removed === 0) return { error: "Nothing was deleted. The search may still be running or already gone." }
+  revalidatePath("/leads")
+  return {}
 }

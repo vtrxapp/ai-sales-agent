@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from "vitest"
 import { AINotConfiguredError, AIRateLimitError, AITimeoutError } from "@/lib/ai/errors"
 import type { Tables } from "@/lib/types/database.types"
 import {
+  deleteLeadSearches,
   REUSE_WINDOW_MS,
   runLeadSearchStep,
   startLeadSearch,
@@ -34,7 +35,7 @@ function fakeDb(seed: Row[] = []) {
 
   function builder() {
     const filters: Array<(r: Row) => boolean> = []
-    let op: { kind: "select" } | { kind: "insert"; values: Partial<Row> } | { kind: "update"; values: Partial<Row> } = {
+    let op: { kind: "select" } | { kind: "insert"; values: Partial<Row> } | { kind: "update"; values: Partial<Row> } | { kind: "delete" } = {
       kind: "select",
     }
     let order: { col: keyof Row; asc: boolean } | null = null
@@ -80,6 +81,9 @@ function fakeDb(seed: Row[] = []) {
           return r
         })
       }
+      if (op.kind === "delete") {
+        for (const r of matched) rows.splice(rows.indexOf(r), 1)
+      }
       let out = matched.map((r) => ({ ...r }))
       if (order) {
         const { col, asc } = order
@@ -95,6 +99,7 @@ function fakeDb(seed: Row[] = []) {
       select: () => b,
       insert: (values: Partial<Row>) => ((op = { kind: "insert", values }), b),
       update: (values: Partial<Row>) => ((op = { kind: "update", values }), b),
+      delete: () => ((op = { kind: "delete" }), b),
       eq: (col: keyof Row, v: unknown) => (filters.push((r) => r[col] === v), b),
       in: (col: keyof Row, vs: unknown[]) => (filters.push((r) => vs.includes(r[col])), b),
       gte: (col: keyof Row, v: string) => (filters.push((r) => String(r[col]) >= v), b),
@@ -316,5 +321,35 @@ describe("lead search - recovery after the page or server request was cut off", 
     const result = await runLeadSearchStep(client, fakeSteps(), search.id, USER, { nowMs: clock })
     expect(result.busy).toBe(true)
     expect(rows[0].status).toBe("extracting")
+  })
+})
+
+describe("deleteLeadSearches", () => {
+  const seed = () =>
+    [
+      { id: "done", user_id: USER, status: "completed" },
+      { id: "bad", user_id: USER, status: "failed" },
+      { id: "busy", user_id: USER, status: "researching" },
+      { id: "theirs", user_id: "someone-else", status: "completed" },
+    ] as Row[]
+  const ids = (rows: Row[]) => rows.map((r) => r.id)
+
+  it("deletes one finished search", async () => {
+    const { client, rows } = fakeDb(seed())
+    expect(await deleteLeadSearches(client, USER, "done")).toBe(1)
+    expect(ids(rows)).toEqual(["bad", "busy", "theirs"])
+  })
+
+  it("deletes all finished searches but not running ones or another person's", async () => {
+    const { client, rows } = fakeDb(seed())
+    expect(await deleteLeadSearches(client, USER, null)).toBe(2)
+    expect(ids(rows)).toEqual(["busy", "theirs"])
+  })
+
+  it("refuses a running search and another person's search", async () => {
+    const { client, rows } = fakeDb(seed())
+    expect(await deleteLeadSearches(client, USER, "busy")).toBe(0)
+    expect(await deleteLeadSearches(client, USER, "theirs")).toBe(0)
+    expect(rows).toHaveLength(4)
   })
 })

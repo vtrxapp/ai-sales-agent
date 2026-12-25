@@ -335,3 +335,15 @@ export async function markLeadSearchSaved(supabase: Client, searchId: string, sa
   await supabase.from("lead_searches").update({ saved_count: savedCount }).eq("id", searchId)
 }
 
+const FINISHED_STATUSES: LeadSearchStatus[] = ["completed", "no_results", "failed"]
+
+// Deletes one finished search, or all of them when searchId is null.
+// Unfinished searches are never touched (the database rule agrees).
+// Returns how many were removed.
+export async function deleteLeadSearches(supabase: Client, userId: string, searchId: string | null): Promise<number> {
+  let query = supabase.from("lead_searches").delete().eq("user_id", userId).in("status", FINISHED_STATUSES)
+  if (searchId !== null) query = query.eq("id", searchId)
+  const { data, error } = await query.select("id")
+  if (error) throw new LeadSearchError(error.message)
+  return data?.length ?? 0
+}

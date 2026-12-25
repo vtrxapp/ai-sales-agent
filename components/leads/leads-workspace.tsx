@@ -16,6 +16,7 @@ import {
 } from "@/lib/lead-search/status"
 import { MAX_DISCOVERY_COUNT } from "@/lib/validations/business"
 import { useLeadSearch } from "@/components/leads/lead-search-runner"
+import { RecentSearches } from "@/components/leads/recent-searches"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
@@ -190,7 +191,7 @@ export function LeadsWorkspace({ initialQuery, recent }: { initialQuery?: string
         <CardHeader>
           <CardTitle className="text-base">Find leads</CardTitle>
           <CardDescription>
-            Describe who you&apos;re looking for in plain language. Powered by Claude&apos;s web search -
+            Describe who you&apos;re looking for in plain language. AI searches the public web -
             not a paid business-data provider.
           </CardDescription>
         </CardHeader>
@@ -366,7 +367,7 @@ export function LeadsWorkspace({ initialQuery, recent }: { initialQuery?: string
                       {search.failedStep === "extraction" ? "Retry step 2" : "Retry step 1"}
                     </Button>
                     <span className="text-xs text-muted-foreground">
-                      Retrying makes a new paid AI call. Nothing is retried automatically.
+                      Retrying uses another AI request. Nothing is retried automatically.
                     </span>
                   </div>
                 )}
@@ -452,34 +453,12 @@ export function LeadsWorkspace({ initialQuery, recent }: { initialQuery?: string
         </Card>
       )}
 
-      {recent.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Recent searches</CardTitle>
-            <CardDescription>Results are kept - open one to review or save its businesses.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <ul className="flex flex-col divide-y divide-border">
-              {recent.map((r) => {
-                const o = outcomeOf(r)
-                return (
-                  <li key={r.id} className="flex flex-wrap items-center gap-2 py-2 text-sm">
-                    <span className="min-w-0 flex-1 truncate">{describeCriteria(r.criteria)}</span>
-                    <Badge variant={OUTCOME_BADGE[o].variant}>{OUTCOME_BADGE[o].label}</Badge>
-                    {r.status === "completed" && (
-                      <span className="text-xs text-muted-foreground">{r.candidates?.length ?? 0} found</span>
-                    )}
-                    <span className="text-xs text-muted-foreground">{new Date(r.createdAt).toLocaleString()}</span>
-                    <Button type="button" size="sm" variant="ghost" onClick={() => setViewed({ search: r, after: startState?.nonce })}>
-                      Open
-                    </Button>
-                  </li>
-                )
-              })}
-            </ul>
-          </CardContent>
-        </Card>
-      )}
+      <RecentSearches
+        recent={recent}
+        badges={OUTCOME_BADGE}
+        onOpen={(r) => setViewed({ search: r, after: startState?.nonce })}
+        onDeleted={(id) => setViewed((v) => (id === null || v?.search.id === id ? null : v))}
+      />
     </div>
   )
 }
