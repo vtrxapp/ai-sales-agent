@@ -145,7 +145,13 @@ export default async function OverviewPage() {
         <StatCard
           label="Replied"
           value={responseStats.uniqueRespondedCount}
-          hint={responseStats.responseRate === null ? "No replies yet" : `${responseStats.responseRate}% reply rate`}
+          hint={
+            responseStats.responseRate !== null
+              ? `${responseStats.responseRate}% reply rate`
+              : responseStats.uniqueRespondedCount > 0
+                ? "No reply rate yet"
+                : "No replies yet"
+          }
           icon={MessageCircle}
           href="/responses"
         />

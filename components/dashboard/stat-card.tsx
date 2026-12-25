@@ -35,7 +35,9 @@ export function StatCard({
           </span>
         )}
       </span>
-      <span data-oneline className="truncate text-3xl font-semibold tabular-nums tracking-tight">{value}</span>
+      <span data-oneline className="truncate text-3xl font-semibold tabular-nums tracking-tight" title={String(value)}>
+        {value}
+      </span>
       {hint && <span data-oneline className="truncate text-xs text-muted-foreground">{hint}</span>}
     </>
   )
