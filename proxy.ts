@@ -10,9 +10,10 @@ export async function proxy(request: NextRequest) {
   return updateSession(request)
 }
 
-// The manifest is skipped because phones fetch it without the sign-in cookie.
+// The manifest is skipped because phones fetch it without the sign-in cookie;
+// the service worker and its offline page must load whether or not you're signed in.
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest$|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest$|sw.js$|offline.html$|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 }

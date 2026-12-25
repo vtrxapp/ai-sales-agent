@@ -17,6 +17,16 @@ export const getCurrentUser = cache(async () => {
   return user
 })
 
+// Who is signed in, from the token's verified signature - no round trip to the
+// Supabase server, so the page frame can show straight away. Only for reading
+// and display: anything that changes data uses requireUser below.
+export const requireSession = cache(async (): Promise<{ id: string; email?: string }> => {
+  const supabase = await createClient()
+  const { data } = await supabase.auth.getClaims()
+  if (!data) redirect("/login")
+  return { id: data.claims.sub, email: data.claims.email }
+})
+
 export const requireUser = cache(async () => {
   const user = await getCurrentUser()
   if (!user) redirect("/login")
@@ -24,8 +34,7 @@ export const requireUser = cache(async () => {
 })
 
 export const getCurrentProfile = cache(async (): Promise<Tables<"profiles"> | null> => {
-  const user = await getCurrentUser()
-  if (!user) return null
+  const user = await requireSession()
 
   const supabase = await createClient()
   const { data } = await supabase

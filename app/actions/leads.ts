@@ -164,6 +164,8 @@ export async function saveLeadsAction(
   }
 
   await markLeadSearchSaved(supabase, searchId, savedCount)
+  // Pages are reused for a few minutes; make every one show the new record.
+  revalidatePath("/", "layout")
   redirect(`/prospects?saved=${savedCount}&duplicates=${duplicateCount}`)
 }
 

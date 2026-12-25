@@ -1,3 +1,3 @@
-import { PageSkeleton } from "@/components/dashboard/page-skeleton"
+import { LoadingScreen } from "@/components/shell/launch-screen"
 
-export default PageSkeleton
+export default LoadingScreen

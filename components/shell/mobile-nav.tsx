@@ -97,6 +97,8 @@ export function MobileNav() {
                         <li key={item.href}>
                           <Link
                             href={item.href}
+                            // Live pages start loading as soon as the menu opens.
+                            prefetch={item.comingInPhase ? undefined : true}
                             aria-current={active ? "page" : undefined}
                             // The link to the page you're on changes nothing, so the
                             // effect above won't close the menu. Other links leave it

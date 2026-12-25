@@ -43,11 +43,14 @@ export async function updateSession(request: NextRequest) {
   )
 
   // IMPORTANT: avoid writing logic between createServerClient and
-  // getUser(). A mistake here can make it very hard to debug users being
+  // getClaims(). A mistake here can make it very hard to debug users being
   // randomly logged out.
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  //
+  // getClaims() checks the token's signature here instead of asking the
+  // Supabase server on every tap (it still refreshes an expired session, and
+  // falls back to asking the server for projects on the older shared secret).
+  const { data } = await supabase.auth.getClaims()
+  const user = data?.claims
 
   const { pathname } = request.nextUrl
 

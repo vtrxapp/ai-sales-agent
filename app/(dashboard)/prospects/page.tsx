@@ -15,6 +15,7 @@ import { EmptyState } from "@/components/dashboard/empty-state"
 import { ProspectsTable } from "@/components/prospects/prospects-table"
 import { BoardView } from "@/components/prospects/board-view"
 import { pipelineStatusLabel, leadClassificationLabel } from "@/lib/labels"
+import { FilterPending } from "@/components/shell/nav-pending"
 import { StepHint } from "@/components/dashboard/step-hint"
 
 type SearchParams = {
@@ -146,21 +147,27 @@ export default async function ProspectsPage({
           <div className="flex rounded-xl border border-border p-0.5">
             <Link
               href={viewHref("table")}
+              prefetch
+              scroll={false}
               className={cn(
-                "flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm",
+                "relative flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm",
                 view === "table" ? "bg-muted font-medium" : "text-muted-foreground hover:text-foreground"
               )}
             >
               <List className="size-4" /> List
+              <FilterPending />
             </Link>
             <Link
               href={viewHref("board")}
+              prefetch
+              scroll={false}
               className={cn(
-                "flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm",
+                "relative flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm",
                 view === "board" ? "bg-muted font-medium" : "text-muted-foreground hover:text-foreground"
               )}
             >
               <LayoutGrid className="size-4" /> Board
+              <FilterPending />
             </Link>
           </div>
           <Button asChild variant="outline">
@@ -206,25 +213,31 @@ export default async function ProspectsPage({
             <div className="flex flex-wrap gap-2">
               <Link
                 href={statusChipHref(undefined)}
+                prefetch
+                scroll={false}
                 className={cn(
-                  "rounded-full border border-border px-3 py-1.5 text-xs sm:py-1",
+                  "relative rounded-full border border-border px-3 py-1.5 text-xs sm:py-1",
                   !params.status ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"
                 )}
               >
                 All statuses
+                <FilterPending />
               </Link>
               {Constants.public.Enums.pipeline_status.map((status) => (
                 <Link
                   key={status}
                   href={statusChipHref(status)}
+                  prefetch
+                  scroll={false}
                   className={cn(
-                    "rounded-full border border-border px-3 py-1.5 text-xs sm:py-1",
+                    "relative rounded-full border border-border px-3 py-1.5 text-xs sm:py-1",
                     params.status === status
                       ? "bg-primary text-primary-foreground"
                       : "text-muted-foreground hover:bg-muted hover:text-foreground"
                   )}
                 >
                   {pipelineStatusLabel(status)}
+                  <FilterPending />
                 </Link>
               ))}
             </div>

@@ -32,6 +32,8 @@ export function BottomNav() {
             <li key={href}>
               <Link
                 href={href}
+                // Load the whole page ahead of the tap, not just its outline.
+                prefetch
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "relative flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors",

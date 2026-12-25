@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react"
 import Link from "next/link"
-import { usePathname } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import { Activity, Bell, Loader2, MessageSquare } from "lucide-react"
 
 import { countUnseen, isUnseen, type NotificationItem } from "@/lib/notifications"
@@ -53,6 +53,8 @@ export function NotificationsBell() {
   const lastSeen = useSyncExternalStore(subscribeLastSeen, readLastSeen, () => null)
   const rootRef = useRef<HTMLDivElement>(null)
   const pathname = usePathname()
+  const router = useRouter()
+  const newestId = useRef<string | null>(null)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -61,13 +63,18 @@ export function NotificationsBell() {
       if (!res.ok || !res.headers.get("content-type")?.includes("application/json")) throw new Error()
       const body = (await res.json()) as { items: NotificationItem[] }
       setItems(body.items)
+      // Something new happened (e.g. a reply came in): reload the pages kept
+      // in memory so they don't show yesterday's news.
+      const newest = body.items[0]?.id ?? null
+      if (newestId.current && newest && newest !== newestId.current) router.refresh()
+      newestId.current = newest
       setError(false)
     } catch {
       setError(true)
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [router])
 
   useEffect(() => {
     const first = setTimeout(load, 0)
