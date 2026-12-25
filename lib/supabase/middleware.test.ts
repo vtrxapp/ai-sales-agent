@@ -11,6 +11,11 @@ const visit = (path: string) => updateSession(new NextRequest(`http://localhost$
 const revoked = { data: { user: null }, error: new AuthApiError("Session not found", 403, "session_not_found") }
 const unreachable = { data: { user: null }, error: new AuthRetryableFetchError("fetch failed", 0) }
 
+const rateLimited = {
+  data: { user: null },
+  error: new AuthApiError("Request rate limit reached", 429, "over_request_rate_limit"),
+}
+
 describe("updateSession", () => {
   beforeEach(() => {
     getUser.mockReset()
@@ -31,8 +36,11 @@ describe("updateSession", () => {
     expect((await visit("/api/notifications")).status).toBe(401)
   })
 
-  it("doesn't report signed out when the check itself failed, but still blocks", async () => {
-    getUser.mockResolvedValue(unreachable)
+  it.each([
+    ["the check itself failed", unreachable],
+    ["the check was rate limited", rateLimited],
+  ])("doesn't report signed out when %s, but still blocks", async (_, answer) => {
+    getUser.mockResolvedValue(answer)
     expect((await visit("/api/notifications")).status).toBe(503)
   })
 

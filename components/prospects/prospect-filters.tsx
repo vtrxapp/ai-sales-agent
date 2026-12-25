@@ -104,6 +104,20 @@ export function ClearFilters() {
   )
 }
 
+/** Shown after saving from Find leads, until a stage or layout is chosen. */
+export function SavedNote() {
+  const params = useSearchParams()
+  const saved = params.get("saved")
+  if (!saved) return null
+  const duplicates = Number(params.get("duplicates"))
+  return (
+    <p className="rounded-container border border-border bg-card p-4 text-sm">
+      Saved {saved} business{saved === "1" ? "" : "es"}
+      {duplicates > 0 ? ` (${duplicates} matched an existing record and were updated instead of duplicated).` : "."}
+    </p>
+  )
+}
+
 export function ProspectResults({ businesses }: { businesses: BusinessListItem[] }) {
   const { status, view, hasAnyFilter } = readProspectView(useSearchParams())
   const shown = useMemo(

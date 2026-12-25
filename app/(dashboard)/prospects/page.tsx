@@ -13,6 +13,7 @@ import { Card, CardContent } from "@/components/ui/card"
 import {
   ClearFilters,
   ProspectResults,
+  SavedNote,
   StatusChips,
   StatusField,
   ViewField,
@@ -46,9 +47,6 @@ type SearchParams = {
   primary_opportunity_priority?: string
   min_personalization_score?: string
   sort?: string
-  view?: string
-  saved?: string
-  duplicates?: string
 }
 
 export default async function ProspectsPage({
@@ -139,14 +137,7 @@ export default async function ProspectsPage({
         (for example &quot;Good fit&quot;) so you know who to contact first.
       </StepHint>
 
-      {params.saved && (
-        <p className="rounded-container border border-border bg-card p-4 text-sm">
-          Saved {params.saved} business{params.saved === "1" ? "" : "es"}
-          {params.duplicates && Number(params.duplicates) > 0
-            ? ` (${params.duplicates} matched an existing record and were updated instead of duplicated).`
-            : "."}
-        </p>
-      )}
+      <SavedNote />
 
       <Card>
         <CardContent className="flex flex-col gap-4 pt-6">
