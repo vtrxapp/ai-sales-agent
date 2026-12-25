@@ -119,8 +119,7 @@ export function LeadSearchProvider({ children }: { children: React.ReactNode }) 
             current = body.search
             setSearch(body.search)
           }
-          if (response.ok && !body.search) {
-            // e.g. signed out: the request was redirected to the sign-in page.
+          if (response.status === 401 || (response.ok && !body.search)) {
             setError("Couldn't reach the search. You may have been signed out - reload the page to continue.")
             break
           }

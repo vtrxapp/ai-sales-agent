@@ -17,9 +17,10 @@ export const getCurrentUser = cache(async () => {
   return user
 })
 
-// Who is signed in, from the token's verified signature - no round trip to the
-// Supabase server, so the page frame can show straight away. Only for reading
-// and display: anything that changes data uses requireUser below.
+// Who is signed in, from the token's verified signature. proxy.ts has already
+// asked the Supabase server whether the session is still allowed, so this
+// doesn't make the page wait for the same answer twice. Only for reading and
+// display: anything that changes data uses requireUser below.
 export const requireSession = cache(async (): Promise<{ id: string; email?: string }> => {
   const supabase = await createClient()
   const { data } = await supabase.auth.getClaims()

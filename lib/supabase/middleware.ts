@@ -1,4 +1,5 @@
 import { createServerClient } from "@supabase/ssr"
+import { isAuthRetryableFetchError } from "@supabase/supabase-js"
 import { NextResponse, type NextRequest } from "next/server"
 
 // Public routes that don't require an authenticated session. Everything
@@ -43,18 +44,28 @@ export async function updateSession(request: NextRequest) {
   )
 
   // IMPORTANT: avoid writing logic between createServerClient and
-  // getClaims(). A mistake here can make it very hard to debug users being
+  // getUser(). A mistake here can make it very hard to debug users being
   // randomly logged out.
   //
-  // getClaims() checks the token's signature here instead of asking the
-  // Supabase server on every tap (it still refreshes an expired session, and
-  // falls back to asking the server for projects on the older shared secret).
-  const { data } = await supabase.auth.getClaims()
-  const user = data?.claims
+  // This asks the Supabase server on every request, on purpose: a valid token
+  // isn't enough, because someone whose access was revoked still holds one
+  // until it expires. It is the one place that check is made for page views,
+  // so the pages themselves (requireSession) don't have to ask again.
+  const {
+    data: { user },
+    error,
+  } = await supabase.auth.getUser()
 
   const { pathname } = request.nextUrl
 
   if (!user && !isPublicRoute(pathname)) {
+    // Background requests get a plain answer instead of the sign-in page, and
+    // can tell "signed out" from "couldn't check just now".
+    if (pathname.startsWith("/api/")) {
+      return isAuthRetryableFetchError(error)
+        ? NextResponse.json({ error: "Couldn't check your sign-in." }, { status: 503 })
+        : NextResponse.json({ error: "Signed out" }, { status: 401 })
+    }
     const redirectUrl = new URL("/login", request.url)
     redirectUrl.searchParams.set("next", pathname)
     return NextResponse.redirect(redirectUrl)

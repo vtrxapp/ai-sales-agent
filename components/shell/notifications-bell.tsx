@@ -60,6 +60,11 @@ export function NotificationsBell() {
     setLoading(true)
     try {
       const res = await fetch("/api/notifications", { cache: "no-store" })
+      // Signed out or access revoked: leave, instead of keeping loaded pages up.
+      if (res.status === 401) {
+        window.location.reload()
+        return
+      }
       if (!res.ok || !res.headers.get("content-type")?.includes("application/json")) throw new Error()
       const body = (await res.json()) as { items: NotificationItem[] }
       setItems(body.items)
@@ -81,9 +86,15 @@ export function NotificationsBell() {
     const timer = setInterval(() => {
       if (document.visibilityState === "visible") load()
     }, REFRESH_MS)
+    // Phones pause timers in the background, so check again on coming back.
+    const onVisible = () => {
+      if (document.visibilityState === "visible") load()
+    }
+    document.addEventListener("visibilitychange", onVisible)
     return () => {
       clearTimeout(first)
       clearInterval(timer)
+      document.removeEventListener("visibilitychange", onVisible)
     }
   }, [load])
 
