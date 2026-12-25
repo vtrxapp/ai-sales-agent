@@ -1,5 +1,6 @@
 import Link from "next/link"
 
+import { FilterPending } from "@/components/shell/nav-pending"
 import type { DateRangeOption } from "@/lib/services/analytics-service"
 import { cn } from "@/lib/utils"
 
@@ -17,8 +18,10 @@ export function DateRangeFilter({ value, basePath }: { value: DateRangeOption; b
         <Link
           key={option.value}
           href={option.value === "30d" ? basePath : `${basePath}?range=${option.value}`}
+          prefetch
+          scroll={false}
           className={cn(
-            "rounded-lg px-2.5 py-1 text-xs font-medium transition-colors",
+            "relative rounded-lg px-2.5 py-1 text-xs font-medium transition-colors",
             option.value === value
               ? "bg-primary text-primary-foreground"
               : "text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -26,6 +29,7 @@ export function DateRangeFilter({ value, basePath }: { value: DateRangeOption; b
           aria-current={option.value === value ? "true" : undefined}
         >
           {option.label}
+          <FilterPending />
         </Link>
       ))}
     </div>

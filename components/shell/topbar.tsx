@@ -7,7 +7,7 @@ import { MobileNav } from "@/components/shell/mobile-nav"
 import { ThemeToggle } from "@/components/shell/theme-toggle"
 import { NotificationsBell } from "@/components/shell/notifications-bell"
 
-export function Topbar({ name }: { name: string }) {
+export function Topbar({ name }: { name: React.ReactNode }) {
   return (
     <header className="sticky top-0 z-40 flex h-[calc(3.5rem+env(safe-area-inset-top))] items-center gap-2 border-b border-border bg-card/90 px-3 pt-[env(safe-area-inset-top)] backdrop-blur sm:gap-3 sm:px-4">
       <MobileNav />

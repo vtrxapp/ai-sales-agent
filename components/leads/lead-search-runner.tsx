@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react"
 import Link from "next/link"
-import { usePathname } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 
 import { isActive, isRunning, outcomeOf, stageOf, type LeadSearchView } from "@/lib/lead-search/status"
 
@@ -58,6 +58,7 @@ export function LeadSearchProvider({ children }: { children: React.ReactNode }) 
   const [working, setWorking] = useState(false)
   const [finishedWhileAway, setFinishedWhileAway] = useState(false)
   const pathname = usePathname()
+  const router = useRouter()
   const pathnameRef = useRef(pathname)
   const drivingRef = useRef(false)
   const mountedRef = useRef(true)
@@ -118,8 +119,7 @@ export function LeadSearchProvider({ children }: { children: React.ReactNode }) 
             current = body.search
             setSearch(body.search)
           }
-          if (response.ok && !body.search) {
-            // e.g. signed out: the request was redirected to the sign-in page.
+          if (response.status === 401 || (response.ok && !body.search)) {
             setError("Couldn't reach the search. You may have been signed out - reload the page to continue.")
             break
           }
@@ -137,13 +137,15 @@ export function LeadSearchProvider({ children }: { children: React.ReactNode }) 
         drivingRef.current = false
         if (mountedRef.current) {
           setWorking(false)
+          // The steps save on the server without telling the pages kept in memory.
+          router.refresh()
           if (pathnameRef.current !== "/leads" && !isRunning(current.status) && current.status !== "queued") {
             setFinishedWhileAway(true)
           }
         }
       }
     },
-    [fetchCurrent]
+    [fetchCurrent, router]
   )
 
   // Pick up an unfinished search after a reload or on returning to the app.

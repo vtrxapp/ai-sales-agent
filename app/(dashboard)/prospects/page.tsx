@@ -1,20 +1,25 @@
 import Form from "next/form"
 import Link from "next/link"
-import { Building2, LayoutGrid, List } from "lucide-react"
+import { LayoutGrid, List } from "lucide-react"
 
 import { createClient } from "@/lib/supabase/server"
 import { listBusinesses, type BusinessListSort } from "@/lib/services/business-service"
 import { Constants, type Enums } from "@/lib/types/database.types"
-import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Select } from "@/components/ui/select"
 import { Card, CardContent } from "@/components/ui/card"
-import { EmptyState } from "@/components/dashboard/empty-state"
-import { ProspectsTable } from "@/components/prospects/prospects-table"
-import { BoardView } from "@/components/prospects/board-view"
-import { pipelineStatusLabel, leadClassificationLabel } from "@/lib/labels"
+import {
+  ClearFilters,
+  ProspectResults,
+  SavedNote,
+  StatusChips,
+  StatusField,
+  ViewField,
+  ViewLink,
+} from "@/components/prospects/prospect-filters"
+import { leadClassificationLabel } from "@/lib/labels"
 import { StepHint } from "@/components/dashboard/step-hint"
 
 type SearchParams = {
@@ -42,9 +47,6 @@ type SearchParams = {
   primary_opportunity_priority?: string
   min_personalization_score?: string
   sort?: string
-  view?: string
-  saved?: string
-  duplicates?: string
 }
 
 export default async function ProspectsPage({
@@ -56,9 +58,6 @@ export default async function ProspectsPage({
   const supabase = await createClient()
 
   const sort = (params.sort as BusinessListSort) || "discovered_desc"
-  const status = Constants.public.Enums.pipeline_status.includes(params.status as Enums<"pipeline_status">)
-    ? (params.status as Enums<"pipeline_status">)
-    : undefined
   const classification = Constants.public.Enums.lead_classification.includes(
     params.classification as Enums<"lead_classification">
   )
@@ -78,13 +77,14 @@ export default async function ProspectsPage({
   // at runtime despite the SearchParams type above saying string - guard
   // against that before it reaches matchesSearch's .trim().
   const q = Array.isArray(params.q) ? params.q[0] : params.q
+  // Stage and List/Board are applied in the browser from this list, so that
+  // tapping them is instant and reads nothing again.
   const businesses = await listBusinesses(
     supabase,
     {
       search: q || undefined,
       industry: params.industry || undefined,
       location: params.location || undefined,
-      status,
       classification,
       minScore: params.min_score ? Number(params.min_score) : undefined,
       hasWebsite: params.has_website === "on",
@@ -108,31 +108,6 @@ export default async function ProspectsPage({
     sort
   )
 
-  const hasAnyFilter = Object.entries(params).some(
-    ([key, value]) => key !== "saved" && key !== "duplicates" && key !== "sort" && key !== "view" && !!value
-  )
-
-  const view = params.view === "board" ? "board" : "table"
-  const viewHref = (nextView: "table" | "board") => {
-    const query = new URLSearchParams(
-      Object.entries(params).filter(([key, value]) => key !== "view" && key !== "saved" && key !== "duplicates" && !!value) as [string, string][]
-    )
-    if (nextView === "board") query.set("view", "board")
-    const qs = query.toString()
-    return qs ? `/prospects?${qs}` : "/prospects"
-  }
-
-  const statusChipHref = (nextStatus: Enums<"pipeline_status"> | undefined) => {
-    const query = new URLSearchParams(
-      Object.entries(params).filter(
-        ([key, value]) => key !== "status" && key !== "saved" && key !== "duplicates" && !!value
-      ) as [string, string][]
-    )
-    if (nextStatus) query.set("status", nextStatus)
-    const qs = query.toString()
-    return qs ? `/prospects?${qs}` : "/prospects"
-  }
-
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -144,24 +119,12 @@ export default async function ProspectsPage({
         </div>
         <div className="flex shrink-0 items-center justify-between gap-2">
           <div className="flex rounded-xl border border-border p-0.5">
-            <Link
-              href={viewHref("table")}
-              className={cn(
-                "flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm",
-                view === "table" ? "bg-muted font-medium" : "text-muted-foreground hover:text-foreground"
-              )}
-            >
+            <ViewLink view="table">
               <List className="size-4" /> List
-            </Link>
-            <Link
-              href={viewHref("board")}
-              className={cn(
-                "flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm",
-                view === "board" ? "bg-muted font-medium" : "text-muted-foreground hover:text-foreground"
-              )}
-            >
+            </ViewLink>
+            <ViewLink view="board">
               <LayoutGrid className="size-4" /> Board
-            </Link>
+            </ViewLink>
           </div>
           <Button asChild variant="outline">
             <Link href="/leads">Find leads</Link>
@@ -174,14 +137,7 @@ export default async function ProspectsPage({
         (for example &quot;Good fit&quot;) so you know who to contact first.
       </StepHint>
 
-      {params.saved && (
-        <p className="rounded-container border border-border bg-card p-4 text-sm">
-          Saved {params.saved} business{params.saved === "1" ? "" : "es"}
-          {params.duplicates && Number(params.duplicates) > 0
-            ? ` (${params.duplicates} matched an existing record and were updated instead of duplicated).`
-            : "."}
-        </p>
-      )}
+      <SavedNote />
 
       <Card>
         <CardContent className="flex flex-col gap-4 pt-6">
@@ -189,7 +145,7 @@ export default async function ProspectsPage({
             {/* Applying/clearing filters is a plain GET submit, which would
                 otherwise drop the view param and silently bounce the user
                 back to the table. */}
-            {view === "board" && <input type="hidden" name="view" value="board" />}
+            <ViewField />
 
             <div className="flex flex-col gap-2 sm:flex-row">
               <Input
@@ -203,31 +159,7 @@ export default async function ProspectsPage({
               </Button>
             </div>
 
-            <div className="flex flex-wrap gap-2">
-              <Link
-                href={statusChipHref(undefined)}
-                className={cn(
-                  "rounded-full border border-border px-3 py-1.5 text-xs sm:py-1",
-                  !params.status ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                )}
-              >
-                All statuses
-              </Link>
-              {Constants.public.Enums.pipeline_status.map((status) => (
-                <Link
-                  key={status}
-                  href={statusChipHref(status)}
-                  className={cn(
-                    "rounded-full border border-border px-3 py-1.5 text-xs sm:py-1",
-                    params.status === status
-                      ? "bg-primary text-primary-foreground"
-                      : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                  )}
-                >
-                  {pipelineStatusLabel(status)}
-                </Link>
-              ))}
-            </div>
+            <StatusChips />
 
             <details className="group rounded-container border border-border p-4">
               <summary className="cursor-pointer text-sm font-medium text-muted-foreground group-open:text-foreground">
@@ -237,14 +169,7 @@ export default async function ProspectsPage({
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
                   <Input name="industry" placeholder="Industry" defaultValue={params.industry} />
                   <Input name="location" placeholder="Location" defaultValue={params.location} />
-                  <Select name="status" defaultValue={params.status ?? ""}>
-                    <option value="">Any status</option>
-                    {Constants.public.Enums.pipeline_status.map((status) => (
-                      <option key={status} value={status}>
-                        {pipelineStatusLabel(status)}
-                      </option>
-                    ))}
-                  </Select>
+                  <StatusField />
                   <Select name="classification" defaultValue={params.classification ?? ""}>
                     <option value="">Any priority</option>
                     {Constants.public.Enums.lead_classification.map((c) => (
@@ -365,11 +290,7 @@ export default async function ProspectsPage({
                   <Button type="submit" size="sm">
                     Apply filters
                   </Button>
-                  {hasAnyFilter && (
-                    <Button asChild size="sm" variant="ghost">
-                      <Link href={view === "board" ? "/prospects?view=board" : "/prospects"}>Clear all</Link>
-                    </Button>
-                  )}
+                  <ClearFilters />
                 </div>
               </div>
             </details>
@@ -377,28 +298,7 @@ export default async function ProspectsPage({
         </CardContent>
       </Card>
 
-      {businesses.length === 0 ? (
-        <EmptyState
-          icon={Building2}
-          title={hasAnyFilter ? "No prospects match these filters" : "No prospects yet"}
-          description={
-            hasAnyFilter
-              ? "Try clearing or broadening your filters."
-              : "Find leads to start building your prospect database."
-          }
-          action={
-            !hasAnyFilter ? (
-              <Button asChild size="sm">
-                <Link href="/leads">Find leads</Link>
-              </Button>
-            ) : undefined
-          }
-        />
-      ) : view === "board" ? (
-        <BoardView businesses={businesses} />
-      ) : (
-        <ProspectsTable businesses={businesses} />
-      )}
+      <ProspectResults businesses={businesses} />
     </div>
   )
 }

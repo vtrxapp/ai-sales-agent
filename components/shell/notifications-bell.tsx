@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react"
 import Link from "next/link"
-import { usePathname } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import { Activity, Bell, Loader2, MessageSquare } from "lucide-react"
 
 import { countUnseen, isUnseen, type NotificationItem } from "@/lib/notifications"
@@ -53,30 +53,48 @@ export function NotificationsBell() {
   const lastSeen = useSyncExternalStore(subscribeLastSeen, readLastSeen, () => null)
   const rootRef = useRef<HTMLDivElement>(null)
   const pathname = usePathname()
+  const router = useRouter()
+  const knownIds = useRef<Set<string> | null>(null)
 
   const load = useCallback(async () => {
     setLoading(true)
     try {
       const res = await fetch("/api/notifications", { cache: "no-store" })
+      // Signed out or access revoked: leave, instead of keeping loaded pages up.
+      if (res.status === 401) {
+        window.location.reload()
+        return
+      }
       if (!res.ok || !res.headers.get("content-type")?.includes("application/json")) throw new Error()
       const body = (await res.json()) as { items: NotificationItem[] }
       setItems(body.items)
+      // Something new happened (e.g. a reply came in): reload the pages kept
+      // in memory so they don't show yesterday's news.
+      const known = knownIds.current
+      if (known && body.items.some((item) => !known.has(item.id))) router.refresh()
+      knownIds.current = new Set(body.items.map((item) => item.id))
       setError(false)
     } catch {
       setError(true)
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [router])
 
   useEffect(() => {
     const first = setTimeout(load, 0)
     const timer = setInterval(() => {
       if (document.visibilityState === "visible") load()
     }, REFRESH_MS)
+    // Phones pause timers in the background, so check again on coming back.
+    const onVisible = () => {
+      if (document.visibilityState === "visible") load()
+    }
+    document.addEventListener("visibilitychange", onVisible)
     return () => {
       clearTimeout(first)
       clearInterval(timer)
+      document.removeEventListener("visibilitychange", onVisible)
     }
   }, [load])
 

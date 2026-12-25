@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server"
 
-import { getCurrentUser } from "@/lib/dal"
+import { requireApiUser } from "@/lib/dal"
 import { createClient } from "@/lib/supabase/server"
 import { getAIProvider, AINotConfiguredError } from "@/lib/ai"
 import {
@@ -16,8 +16,8 @@ import { LeadSearchError, runLeadSearchStep, toView } from "@/lib/services/lead-
 export const maxDuration = 60
 
 export async function POST(request: NextRequest, ctx: RouteContext<"/api/lead-searches/[id]/step">) {
-  const user = await getCurrentUser()
-  if (!user) return Response.json({ error: "You're signed out. Sign in again to continue this search." }, { status: 401 })
+  const { user, response } = await requireApiUser()
+  if (response) return response
 
   const { id } = await ctx.params
   const allowRetry = request.nextUrl.searchParams.get("retry") === "1"

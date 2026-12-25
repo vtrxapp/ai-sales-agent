@@ -387,5 +387,7 @@ export async function createManualBusinessAction(
     return { error: err instanceof Error ? err.message : "Failed to add business." }
   }
 
+  // Pages are reused for a few minutes; make every one show the new record.
+  revalidatePath("/", "layout")
   redirect(`/prospects/${businessId}`)
 }

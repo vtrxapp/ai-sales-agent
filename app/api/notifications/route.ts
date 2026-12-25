@@ -1,12 +1,12 @@
-import { getCurrentUser } from "@/lib/dal"
+import { requireApiUser } from "@/lib/dal"
 import { createClient } from "@/lib/supabase/server"
 import { listNotifications } from "@/lib/services/notification-service"
 
 // Read by the top-bar bell when it loads, when it's opened, and once a
 // minute, so new replies show up without reloading the page.
 export async function GET() {
-  const user = await getCurrentUser()
-  if (!user) return Response.json({ error: "Signed out" }, { status: 401 })
+  const { response } = await requireApiUser()
+  if (response) return response
 
   try {
     const supabase = await createClient()

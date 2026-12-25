@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>ZvikoLabz AI Sales</title>
+    <script>
+      // Same choice as the app's light/dark switch (lib/theme.ts).
+      var saved = null
+      try { saved = localStorage.getItem("theme") } catch (e) {}
+      var dark = saved === "dark" || (saved !== "light" && matchMedia("(prefers-color-scheme: dark)").matches)
+      document.documentElement.dataset.theme = dark ? "dark" : "light"
+    </script>
+    <style>
+      :root { --bg: #f6f8fb; --text: #0b1420; --soft: #566171; --brand: #0072b8; --on-brand: #fff; color-scheme: light; }
+      :root[data-theme="dark"] { --bg: #04121f; --text: #eaeff5; --soft: #93a1b3; --brand: #00a3ff; --on-brand: #061a2e; color-scheme: dark; }
+      * { box-sizing: border-box; margin: 0; }
+      body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 40px; padding: 24px; text-align: center; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, -apple-system, sans-serif; }
+      .logo { position: relative; width: 72px; height: 72px; }
+      .logo img { position: relative; width: 100%; height: 100%; animation: search 3s ease-in-out infinite; }
+      .logo::before, .logo::after { content: ""; position: absolute; inset: 0; border: 2px solid var(--brand); border-radius: 50%; opacity: 0; animation: ring 2.4s ease-out infinite; }
+      .logo::after { animation-delay: 1.2s; }
+      h1 { font-size: 22px; line-height: 1.3; letter-spacing: -0.01em; }
+      p { margin-top: 8px; max-width: 320px; color: var(--soft); font-size: 15px; }
+      button { min-height: 44px; padding: 0 24px; border: 0; border-radius: 12px; background: var(--brand); color: var(--on-brand); font: inherit; font-weight: 600; }
+      button:disabled { opacity: 0.6; }
+      @keyframes ring { from { transform: scale(1.2); opacity: 0.6; } to { transform: scale(2.6); opacity: 0; } }
+      @keyframes search { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
+      @media (prefers-reduced-motion: reduce) { .logo img, .logo::before, .logo::after { animation: none; } }
+    </style>
+  </head>
+  <body>
+    <div class="logo"><img alt="ZvikoLabz" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGMAAABjCAYAAACPO76VAAAEzElEQVR4nO2dT2gcVRjAf9+b2W62CJV6sB4EwWOO4kEEPYlXPTRi0sScVATBk8XTEk96EkHwmrYiZtOQtqG2XrReYj1ZLHpQqxdBhQRMyZ/NZmc+D7P/kpgYN23mY+f7BXJYXsI385v3vjdv33wDjuPsRqhqYEpSpvUJyoyQ8CiK5B1YIQj8DXzOmCwArZM+rWep8B7HAM0vtkIiwCozNJkUzulTHGeRTZSUxPvEEaKt3ycpscw7MYFRIhSliVDKObxiIYCSsEaKMBpQHm597H0iDwQhJSA8FBCSvONxANDgMyc7hLwDcLq4DEO4DEO4DEO4DEO4DEO4DEO4DEO4DEO4DEO4DEO4DEO4DEO4DEO4DEO4DEO4DEO4DEO4DEO4DEO4DEO4DDs0XEb+JMQoyu9x3pEUEkWBFEGJKBEBwkfeM44ORUmAJgHhOBEVYgJ/ssqbjEvNe8b9J0VJEWKGiIiAdTao8xVKjXWu8posoSou4/6QkkmIKBMoEVgnpcFNlDliLvOy3Om0rmmESOIy7hXtPABCiUCZQANo8j0Jl4B5zsitTvuqBoYRTpMikgC4jMOhKCkAMRFlIlJgi1+ps4BykZ9YZErSVnOhSgSk3c+6uIz/j7ZygCLEVIgQYIMl6lwHaiR8yYSsdf6iqjFtAVM09/rHLuPg/FsirrPBDSI+I3CdUfmr07qqMcMoI6RMyZ4CenEZ+7M7EW+Qssm3pMwhXGZCfum0rmkE0MoDBxLQi8vYyV6JOOE2CfMo84zvn4j7xWVk7E7ECbDFb2ywAMxyiW+YbZ/s/RNxvxRZxt6JeJMvCMz0m4j7JQb+IHsiuSiP429PxDGwRp06N4AZAtcOm4j7JSZwkYS3ECJSmgP7uGV2qfXeESub3KTBHIErjMnPnbaHTMT9kp368/o2Q7xP3Ap60IS0j2kTUG5D6454VL7rtNmeiHMZJbqFXM7ps5R5kQaPIAOmQ1Ei7hC4RsQiIz2znt48YIKqFmspvaqxxWPu9oCaRvwwYD1iJ+1ETD7D0H+x4+SrmJhT5TRm20BVWmOnDVSlM6MpEDGotK7EJlWNeYwHco2ogSKyAiSdyUVByIapmlbY4izCCAmnyHdymxD4kS0+YFLmiyRE+FDLnGSBB3mOVdpLZPlSItvRtcYbTMjHnNaouy40uAjndYwTfMIKDYTYSMmjhJiIhLukPM4rsox2htOBJQDPk5AiBCAgJn5imqSUOYHwJACzg7/7MaCUsbrNM6udWAYY+Hsgsp5guesLwXR89xSbPaKguAxDuAxDuAxDuAxDuAxDuAxDuAxDuAxDuAxDuAxDuAxDuAxD2NmEsDdRa7NETHUAF3CH0famOtsyBIhYaW04PrI9r0eOqiC2ZQTqQJN3uaCvo4jx714OjpJ9rZe9p+8qIlfAsgxBaAJDPG04yv5pX1bCq1zQGZpM2j5MAeokA9MjdtJ9T99LLHPLtgwAYXB3Fu56T5+TL9ve0+dYwd4zCkXGZRjCZRjCZRjCZRjCZRjCZRjCZRjCZRjCZRjCZRjCZVhBsrWpotWbskVWZCYlZak49aYskl3+KRWOUafWrTdV6ak35RwdEbBCjSHGu/WmpvUZhniBBqcGrt6UVQJ3Ub7mjHyadyiO4zgH4B++cafLN/5ytQAAAABJRU5ErkJggg==" /></div>
+    <main role="status">
+      <h1 id="title">No internet connection</h1>
+      <p id="text">Check your Wi-Fi or mobile data. The app will open by itself once you&rsquo;re back online.</p>
+    </main>
+    <button id="retry" type="button">Try again</button>
+    <script>
+      var button = document.getElementById("retry")
+      function reload() {
+        button.disabled = true
+        button.textContent = "Connecting\u2026"
+        location.reload()
+      }
+      button.onclick = reload
+      addEventListener("online", reload)
+      if (document.documentElement.dataset.slow) {
+        document.getElementById("title").textContent = "This is taking too long"
+        document.getElementById("text").textContent = "We couldn\u2019t reach ZvikoLabz. Your connection may be weak. Give it a moment, then try again."
+      } else {
+        // The phone doesn't always announce that it's back, so check quietly.
+        setInterval(function () {
+          if (document.hidden || button.disabled) return
+          fetch("/offline.html", { method: "HEAD", cache: "no-store" }).then(reload, function () {})
+        }, 4000)
+      }
+    </script>
+  </body>
+</html>

@@ -39,6 +39,8 @@ export function Sidebar() {
                     <li key={item.href}>
                       <Link
                         href={item.href}
+                        // Load live pages ahead of the click.
+                        prefetch={item.comingInPhase ? undefined : true}
                         aria-current={active ? "page" : undefined}
                         className={cn(
                           "flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm transition-colors",
