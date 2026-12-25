@@ -10,7 +10,7 @@ export default async function AccountPage() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-xl font-semibold">Account</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Account</h1>
         <p className="text-sm text-muted-foreground">Your name in the app and how it looks.</p>
       </div>
 

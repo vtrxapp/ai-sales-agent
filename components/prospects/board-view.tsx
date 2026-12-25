@@ -26,7 +26,7 @@ export function BoardView({ businesses }: { businesses: BusinessListItem[] }) {
           </div>
           <div className="flex flex-col gap-2">
             {column.businesses.length === 0 ? (
-              <p className="rounded-md border border-dashed border-border p-3 text-xs text-muted-foreground">
+              <p className="rounded-container border border-dashed border-border p-4 text-xs text-muted-foreground">
                 Nothing here
               </p>
             ) : (

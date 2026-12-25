@@ -69,7 +69,7 @@ export function MobileNav() {
                 {NAV_GROUPS.map((group) => (
                   <li key={group.label ?? "root"}>
                     {group.label && (
-                      <p className="px-2.5 pb-1 text-[11px] font-medium uppercase tracking-wide text-sidebar-muted">
+                      <p className="px-2.5 pb-1 text-[11px] font-medium text-sidebar-muted">
                         {group.label}
                       </p>
                     )}
@@ -82,18 +82,18 @@ export function MobileNav() {
                             <Link
                               href={item.href}
                               className={cn(
-                                "flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm transition-colors",
+                                "flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm transition-colors",
                                 active
                                   ? "bg-sidebar-accent text-sidebar-foreground"
                                   : "text-sidebar-muted hover:bg-sidebar-accent/60 hover:text-sidebar-foreground"
                               )}
                             >
-                              <Icon className="size-4 shrink-0" />
+                              <Icon className={cn("size-4 shrink-0", active && "text-primary")} />
                               <span className="flex-1 truncate">{item.label}</span>
                               <NavPending />
                               {item.comingInPhase && (
-                                <span className="rounded border border-sidebar-border px-1 py-0.5 text-[10px] leading-none text-sidebar-muted">
-                                  P{item.comingInPhase}
+                                <span className="rounded-full border border-sidebar-border px-1.5 py-0.5 text-[10px] leading-none text-sidebar-muted">
+                                  Soon
                                 </span>
                               )}
                             </Link>

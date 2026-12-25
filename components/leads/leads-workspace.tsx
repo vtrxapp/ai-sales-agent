@@ -244,7 +244,7 @@ export function LeadsWorkspace({ initialQuery, recent }: { initialQuery?: string
             <details
               key={JSON.stringify(lastInput ?? null)}
               open={hasAdvancedInput || undefined}
-              className="group rounded-md border border-border p-3"
+              className="group rounded-container border border-border p-4"
             >
               <summary className="cursor-pointer text-sm font-medium text-muted-foreground group-open:text-foreground">
                 More options
@@ -308,7 +308,7 @@ export function LeadsWorkspace({ initialQuery, recent }: { initialQuery?: string
             )}
 
             {showReusedNotice && (
-              <div className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-muted/50 p-3 text-sm">
+              <div className="flex flex-wrap items-center gap-2 rounded-container border border-border bg-muted/50 p-4 text-sm">
                 <span>You ran this exact search recently, so its results are shown below - no new AI credits were used.</span>
                 <Button
                   type="submit"
@@ -322,7 +322,7 @@ export function LeadsWorkspace({ initialQuery, recent }: { initialQuery?: string
               </div>
             )}
             {showActiveNotice && (
-              <p className="rounded-md border border-border bg-muted/50 p-3 text-sm">
+              <p className="rounded-container border border-border bg-muted/50 p-4 text-sm">
                 A search is already running, so a second one wasn&apos;t started. Its progress is shown below.
               </p>
             )}
@@ -354,7 +354,7 @@ export function LeadsWorkspace({ initialQuery, recent }: { initialQuery?: string
             {runnerError && search.id === tracked?.id && <p className="text-sm text-muted-foreground">{runnerError}</p>}
 
             {search.status === "failed" && (
-              <div className="flex flex-col gap-2 rounded-md border border-destructive/40 bg-destructive/5 p-3" role="alert">
+              <div className="flex flex-col gap-2 rounded-container border border-destructive/40 bg-destructive/5 p-4" role="alert">
                 <p className="text-sm text-destructive">{search.errorMessage}</p>
                 {search.failedStep === "extraction" && (
                   <p className="text-xs text-muted-foreground">

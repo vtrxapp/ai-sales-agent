@@ -9,7 +9,7 @@ import { NotificationsBell } from "@/components/shell/notifications-bell"
 
 export function Topbar({ name }: { name: string }) {
   return (
-    <header className="sticky top-0 z-40 flex h-14 items-center gap-2 border-b border-border bg-card px-3 sm:gap-3 sm:px-4 md:static">
+    <header className="sticky top-0 z-40 flex h-14 items-center gap-2 border-b border-border bg-card/90 px-3 backdrop-blur sm:gap-3 sm:px-4">
       <MobileNav />
       <div className="ml-auto flex min-w-0 items-center gap-2 sm:gap-3">
         <NotificationsBell />

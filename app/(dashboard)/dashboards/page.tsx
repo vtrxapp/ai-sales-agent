@@ -12,6 +12,8 @@ import {
   rankPipelineStatusCounts,
   parseDateRange,
 } from "@/lib/services/analytics-service"
+import { pipelineStatusLabel } from "@/lib/labels"
+import type { Enums } from "@/lib/types/database.types"
 import { StatCard } from "@/components/dashboard/stat-card"
 import { DateRangeFilter } from "@/components/dashboard/date-range-filter"
 import { LeadsOverTimeChart } from "@/components/dashboard/charts/leads-over-time-chart"
@@ -49,13 +51,16 @@ export default async function DashboardsPage({
     getLeadsByIndustryStats(supabase, range),
     getOutreachActivityStats(supabase, range),
   ])
-  const pipelineStatusRanked = rankPipelineStatusCounts(pipelineStats.statusCounts)
+  const pipelineStatusRanked = rankPipelineStatusCounts(pipelineStats.statusCounts).map((row) => ({
+    ...row,
+    label: pipelineStatusLabel(row.label as Enums<"pipeline_status">),
+  }))
 
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold">Dashboards</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">Dashboards</h1>
           <p className="text-sm text-muted-foreground">
             Charts and rates for leads, outreach and replies. Pick a date range to compare periods.
           </p>
@@ -64,8 +69,8 @@ export default async function DashboardsPage({
       </div>
 
       <div>
-        <h2 className="mb-3 text-sm font-semibold text-muted-foreground">ZvikoLabz pipeline</h2>
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+        <h2 className="mb-3 text-base font-semibold">ZvikoLabz pipeline</h2>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-6">
           <StatCard label="Total prospects" value={pipelineStats.totalProspects} />
           <StatCard label="New (this range)" value={leadsOverTime.reduce((sum, point) => sum + point.count, 0)} />
           <StatCard label="Good fit" value={pipelineStats.statusCounts.QUALIFIED} />
@@ -76,7 +81,7 @@ export default async function DashboardsPage({
       </div>
 
       <div className="flex flex-col gap-3">
-        <h2 className="text-sm font-semibold text-muted-foreground">Trends</h2>
+        <h2 className="text-base font-semibold">Trends</h2>
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <Card>
             <CardHeader>
@@ -109,7 +114,7 @@ export default async function DashboardsPage({
               <CardDescription>Sent vs. failed sends by week, for the selected range.</CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <StatCard label="Via WhatsApp" value={outreachStats.messagesSentByChannel.WHATSAPP} />
                 <StatCard label="Via email" value={outreachStats.messagesSentByChannel.EMAIL} />
                 <StatCard
@@ -144,7 +149,7 @@ export default async function DashboardsPage({
       </div>
 
       <div>
-        <h2 className="mb-3 text-sm font-semibold text-muted-foreground">Sales &amp; outreach intelligence</h2>
+        <h2 className="mb-3 text-base font-semibold">Sales &amp; outreach intelligence</h2>
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
           <StatCard label="With opportunities" value={outreachStats.prospectsWithOpportunities} />
           <StatCard label="Ready for outreach" value={outreachStats.prospectsReadyForOutreach} />
@@ -154,7 +159,7 @@ export default async function DashboardsPage({
       </div>
 
       <div>
-        <h2 className="mb-3 text-sm font-semibold text-muted-foreground">Responses</h2>
+        <h2 className="mb-3 text-base font-semibold">Responses</h2>
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
           <StatCard label="Response rate" value={responseStats.responseRate === null ? "-" : `${responseStats.responseRate}%`} />
           <StatCard label="WhatsApp response rate" value={responseStats.whatsappResponseRate === null ? "-" : `${responseStats.whatsappResponseRate}%`} />

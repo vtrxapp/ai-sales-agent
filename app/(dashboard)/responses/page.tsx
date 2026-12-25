@@ -97,7 +97,7 @@ export default async function ResponsesPage({ searchParams }: { searchParams: Pr
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-xl font-semibold">Responses</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Responses</h1>
         <p className="text-sm text-muted-foreground">
           Who has replied, what it means, and what to do next - nothing here is ever sent automatically.
         </p>
@@ -255,7 +255,7 @@ export default async function ResponsesPage({ searchParams }: { searchParams: Pr
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
             {unmatched.map((m) => (
-              <div key={m.id} className="flex flex-col gap-2 rounded-md border border-border p-3 text-sm">
+              <div key={m.id} className="flex flex-col gap-2 rounded-container border border-border p-4 text-sm">
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge variant="outline">{m.channel}</Badge>
                   <span className="text-muted-foreground">From: {m.sender_identifier}</span>

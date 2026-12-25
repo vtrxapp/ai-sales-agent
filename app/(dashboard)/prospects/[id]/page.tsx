@@ -203,7 +203,7 @@ export default async function ProspectDetailPage({
             </Link>
           </p>
           <div className="mt-1 flex flex-wrap items-center gap-3">
-            <h1 className="text-xl font-semibold">{business.name}</h1>
+            <h1 className="text-2xl font-semibold tracking-tight">{business.name}</h1>
             <Badge variant="outline">{pipelineStatusLabel(business.pipeline_status)}</Badge>
             {business.lead_score && (
               <Badge variant="secondary">
@@ -226,13 +226,13 @@ export default async function ProspectDetailPage({
         the Outreach tab, choose Write message, read and edit the draft, approve it, then send it.
       </StepHint>
 
-      <div className="flex flex-wrap gap-1 rounded-md border border-border p-0.5 sm:w-fit">
+      <div className="flex flex-wrap gap-1 rounded-xl border border-border p-0.5 sm:w-fit">
         {PROSPECT_TABS.map((t) => (
           <Link
             key={t.key}
             href={t.key === "overview" ? `/prospects/${id}` : `/prospects/${id}?tab=${t.key}`}
             className={cn(
-              "rounded px-3 py-1.5 text-sm",
+              "rounded-lg px-3 py-1.5 text-sm",
               tab === t.key ? "bg-muted font-medium" : "text-muted-foreground hover:text-foreground"
             )}
           >
@@ -453,7 +453,7 @@ export default async function ProspectDetailPage({
             <p className="text-sm text-muted-foreground">No responses yet.</p>
           ) : (
             conversations.map((c) => (
-              <div key={c.id} className="flex flex-col gap-2 rounded-md border border-border p-4">
+              <div key={c.id} className="flex flex-col gap-2 rounded-container border border-border p-4">
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge variant="outline">{c.channel}</Badge>
                   <Badge
@@ -632,7 +632,7 @@ export default async function ProspectDetailPage({
               </div>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 {AUDIT_CATEGORY_COMPONENTS.map((c) => (
-                  <div key={c.key} className="rounded-md border border-border p-2 text-center">
+                  <div key={c.key} className="rounded-container border border-border p-2 text-center">
                     <p className="text-xs uppercase tracking-wide text-muted-foreground">{c.label}</p>
                     <p className="text-lg font-medium">
                       {(latestAudit as unknown as Record<string, number | null>)[c.key] ?? "-"}
@@ -678,7 +678,7 @@ export default async function ProspectDetailPage({
           )}
 
           {earlierAudits.length > 0 && (
-            <details className="rounded-md border border-border p-3">
+            <details className="rounded-container border border-border p-4">
               <summary className="cursor-pointer text-sm font-medium">
                 Audit history ({earlierAudits.length} earlier audit{earlierAudits.length === 1 ? "" : "s"})
               </summary>

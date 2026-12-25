@@ -1,6 +1,6 @@
 import Form from "next/form"
 import Link from "next/link"
-import { ArrowRight, ChartPie, Search, Sparkles } from "lucide-react"
+import { ArrowRight, BadgeCheck, Building2, MessageCircle, Search, Send } from "lucide-react"
 
 import { createClient } from "@/lib/supabase/server"
 import { listProducts } from "@/lib/services/product-service"
@@ -16,7 +16,7 @@ import { LEAD_SEARCH_EXAMPLES } from "@/lib/lead-search-examples"
 import { StatCard } from "@/components/dashboard/stat-card"
 import { Suggestions, type Suggestion } from "@/components/dashboard/suggestions"
 import { ActivityFeed } from "@/components/dashboard/activity-feed"
-import { EmptyState } from "@/components/dashboard/empty-state"
+import { PipelineStages } from "@/components/dashboard/pipeline-stages"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
@@ -72,21 +72,25 @@ export default async function OverviewPage() {
     })
   }
 
+  const { totalProspects, statusCounts } = pipelineStats
+  const newLast30Days = leadsOverTime.reduce((sum, point) => sum + point.count, 0)
+
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-xl font-semibold">Growth overview</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Growth overview</h1>
         <p className="text-sm text-muted-foreground">
           What&apos;s happening across ZvikoLabz and the Dating App right now.
         </p>
       </div>
 
-      <Card>
+      <Suggestions items={suggestions} />
+
+      <Card className="bg-linear-to-br from-primary/15 via-card to-card">
         <CardHeader>
-          <CardTitle className="text-base">Find your next leads</CardTitle>
+          <CardTitle className="text-lg">Who do you want to sell to next?</CardTitle>
           <CardDescription>
-            Describe who you&apos;re looking for in plain language - ZvikoLabz AI Sales searches, researches, and
-            scores matching businesses for you to review.
+            Describe them in plain language. AI searches the web and gives you matching businesses to review.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -94,10 +98,10 @@ export default async function OverviewPage() {
             <Input
               name="q"
               aria-label="Describe the businesses you're looking for"
-              placeholder="e.g. Find gyms in Harare that don't have a website"
-              className="flex-1"
+              placeholder="e.g. Gyms in Harare without a website"
+              className="h-11 flex-1 bg-card"
             />
-            <Button type="submit" className="shrink-0 gap-1.5">
+            <Button type="submit" className="h-11 shrink-0 gap-1.5 px-5">
               <Search className="size-4" />
               Find leads
             </Button>
@@ -107,7 +111,7 @@ export default async function OverviewPage() {
               <Link
                 key={example}
                 href={`/leads?q=${encodeURIComponent(example)}`}
-                className="rounded-full border border-border px-3 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
+                className="rounded-full border border-border bg-card px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground"
               >
                 {example}
               </Link>
@@ -116,90 +120,88 @@ export default async function OverviewPage() {
         </CardContent>
       </Card>
 
-      <Suggestions items={suggestions} />
-
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <StatCard label="Products" value={stats.totalProducts} />
-        <StatCard label="Total campaigns" value={stats.totalCampaigns} />
-        <StatCard label="Active campaigns" value={stats.activeCampaigns} />
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        <StatCard
+          label="Prospects"
+          value={totalProspects}
+          hint={`${newLast30Days} new in 30 days`}
+          icon={Building2}
+          href="/prospects"
+        />
+        <StatCard
+          label="Good fit"
+          value={statusCounts.QUALIFIED}
+          hint="Ready to contact"
+          icon={BadgeCheck}
+          href="/prospects?status=QUALIFIED"
+        />
+        <StatCard
+          label="Contacted"
+          value={responseStats.uniqueContactedCount}
+          hint="Got a message"
+          icon={Send}
+          href="/outreach"
+        />
+        <StatCard
+          label="Replied"
+          value={responseStats.uniqueRespondedCount}
+          hint={responseStats.responseRate === null ? "No replies to measure yet" : `${responseStats.responseRate}% reply rate`}
+          icon={MessageCircle}
+          href="/responses"
+        />
       </div>
 
-      <div>
-        <h2 className="mb-3 text-sm font-semibold text-muted-foreground">ZvikoLabz pipeline</h2>
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-          <StatCard label="Total prospects" value={pipelineStats.totalProspects} />
-          <StatCard label="New (last 30 days)" value={leadsOverTime.reduce((sum, point) => sum + point.count, 0)} />
-          <StatCard label="Good fit" value={pipelineStats.statusCounts.QUALIFIED} />
-          <StatCard label="Contacted" value={responseStats.uniqueContactedCount} />
-          <StatCard label="Responded" value={responseStats.uniqueRespondedCount} />
-          <StatCard label="Drafts awaiting review" value={outreachStats.draftsAwaitingReview} />
-        </div>
-      </div>
-
-      <Card>
-        <CardContent className="flex flex-col items-start justify-between gap-3 pt-6 sm:flex-row sm:items-center">
-          <div className="flex items-start gap-3">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-              <ChartPie className="size-4" />
-            </span>
-            <div>
-              <p className="text-sm font-medium">Charts, trends and response rates</p>
-              <p className="text-sm text-muted-foreground">
-                Leads over time, pipeline by status, outreach activity and reply rates are on Dashboards.
-              </p>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
+        <Card className="lg:col-span-3">
+          <CardHeader>
+            <div className="flex items-center justify-between gap-3">
+              <CardTitle className="text-base">Your pipeline</CardTitle>
+              <Link href="/dashboards" className="flex items-center gap-1 text-sm font-medium text-primary hover:underline">
+                Dashboards
+                <ArrowRight className="size-4" />
+              </Link>
             </div>
-          </div>
-          <Button asChild variant="outline" size="sm" className="shrink-0 gap-1.5">
-            <Link href="/dashboards">
-              Open Dashboards
-              <ArrowRight className="size-4" />
-            </Link>
-          </Button>
-        </CardContent>
-      </Card>
+            <CardDescription>Where each prospect is now. Tap a stage to see who&apos;s in it.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <PipelineStages counts={statusCounts} />
+          </CardContent>
+        </Card>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        {products.map((product) => (
-          <Card key={product.id}>
-            <CardHeader>
-              <CardTitle className="text-base">{product.name}</CardTitle>
-              <CardDescription>{product.description}</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <p className="text-sm text-muted-foreground">
-                {stats.campaignsByProduct[product.id] ?? 0} campaign
-                {(stats.campaignsByProduct[product.id] ?? 0) === 1 ? "" : "s"} ·{" "}
-                <Link href={`/products/${product.slug}`} className="text-primary hover:underline">
-                  View product
-                </Link>
-              </p>
-            </CardContent>
-          </Card>
-        ))}
+        <Card id="activity" className="scroll-mt-20 lg:col-span-2">
+          <CardHeader>
+            <CardTitle className="text-base">Recent activity</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ActivityFeed activities={activities} />
+          </CardContent>
+        </Card>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">What should I do next?</CardTitle>
-          <CardDescription>Personalised AI suggestions are planned but not built yet.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <EmptyState
-            icon={Sparkles}
-            title="Not available yet"
-            description="For now, use the suggestions near the top of this page - they come from real counts of your leads, drafts and replies."
-          />
-        </CardContent>
-      </Card>
-
-      <Card id="activity" className="scroll-mt-6">
-        <CardHeader>
-          <CardTitle className="text-base">Recent activity</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <ActivityFeed activities={activities} />
-        </CardContent>
-      </Card>
+      <section className="flex flex-col gap-3">
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 className="text-base font-semibold">Products</h2>
+          <p className="text-sm text-muted-foreground">
+            {stats.activeCampaigns} of {stats.totalCampaigns} campaign{stats.totalCampaigns === 1 ? "" : "s"} active
+          </p>
+        </div>
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          {products.map((product) => (
+            <Link
+              key={product.id}
+              href={`/products/${product.slug}`}
+              className="flex flex-col gap-1.5 rounded-container border border-border bg-card p-(--card-pad) shadow-card transition-colors hover:border-primary/50"
+            >
+              <span className="font-semibold">{product.name}</span>
+              <span className="text-sm text-muted-foreground">{product.description}</span>
+              <span className="mt-2 text-sm text-muted-foreground">
+                {stats.campaignsByProduct[product.id] ?? 0} campaign
+                {(stats.campaignsByProduct[product.id] ?? 0) === 1 ? "" : "s"}
+              </span>
+            </Link>
+          ))}
+        </div>
+      </section>
     </div>
   )
 }

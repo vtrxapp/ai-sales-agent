@@ -43,7 +43,7 @@ export function Suggestions({ items }: { items: Suggestion[] }) {
           <li key={item.id}>
             <Link
               href={item.href}
-              className="group flex items-center justify-between gap-3 rounded-xl border border-warning/40 bg-card px-4 py-3 text-sm font-medium text-foreground transition-colors hover:border-warning hover:bg-warning/10"
+              className="group flex items-center justify-between gap-3 rounded-container border border-warning/40 bg-card px-4 py-3 text-sm font-medium text-foreground transition-colors hover:border-warning hover:bg-warning/10"
             >
               {item.text}
               <ChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />

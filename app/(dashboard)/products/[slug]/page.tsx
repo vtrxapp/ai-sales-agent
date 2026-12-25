@@ -27,7 +27,7 @@ export default async function ProductDetailPage({
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
-          <h1 className="text-xl font-semibold">{product.name}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">{product.name}</h1>
           <p className="max-w-2xl text-sm text-muted-foreground">{product.description}</p>
         </div>
         <Button asChild className="shrink-0 self-start">

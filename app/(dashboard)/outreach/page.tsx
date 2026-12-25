@@ -20,7 +20,7 @@ export default async function OutreachPage() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-xl font-semibold">Outreach</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Outreach</h1>
         <p className="text-sm text-muted-foreground">
           Whether email and WhatsApp sending are set up, and a record of every message sent. Messages are only ever
           sent when you click Send on a prospect&apos;s page.

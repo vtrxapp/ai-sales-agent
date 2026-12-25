@@ -72,7 +72,7 @@ export default async function ConversationDetailPage({
             </Link>
           </p>
           <div className="mt-1 flex flex-wrap items-center gap-3">
-            <h1 className="text-xl font-semibold">{business.name}</h1>
+            <h1 className="text-2xl font-semibold tracking-tight">{business.name}</h1>
             <Badge variant="outline">{conversation.channel}</Badge>
             <Badge variant="outline">{conversation.status.replace(/_/g, " ")}</Badge>
             <Link href={`/prospects/${business.id}`} className="text-sm text-primary hover:underline">
@@ -217,7 +217,7 @@ export default async function ConversationDetailPage({
               {timeline.map((entry, index) => (
                 <li
                   key={index}
-                  className={`flex flex-col gap-1 rounded-md border p-3 text-sm ${
+                  className={`flex flex-col gap-1 rounded-container border p-4 text-sm ${
                     entry.direction === "OUTBOUND" ? "ml-8 border-primary/30 bg-primary/5" : "mr-8 border-border"
                   }`}
                 >

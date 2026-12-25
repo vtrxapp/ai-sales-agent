@@ -1,6 +1,7 @@
 import { getCurrentProfile, requireUser } from "@/lib/dal"
 import { displayName } from "@/lib/profile"
 import { Sidebar } from "@/components/shell/sidebar"
+import { BottomNav } from "@/components/shell/bottom-nav"
 import { Topbar } from "@/components/shell/topbar"
 import { LeadSearchIndicator, LeadSearchProvider } from "@/components/leads/lead-search-runner"
 
@@ -25,10 +26,11 @@ export default async function DashboardLayout({
               wrap, and clipping sideways overflow keeps one wide item from
               making the whole page slide on a phone; tables and the board
               scroll inside their own boxes. */}
-          <main className="min-w-0 flex-1 overflow-x-clip bg-muted/20 p-4 wrap-anywhere sm:p-6 [&_table]:wrap-normal">
-            {children}
+          <main className="min-w-0 flex-1 overflow-x-clip p-4 pb-28 wrap-anywhere sm:p-6 sm:pb-28 md:pb-8 lg:p-8 [&_table]:wrap-normal">
+            <div className="mx-auto w-full max-w-7xl">{children}</div>
           </main>
         </div>
+        <BottomNav />
       </div>
     </LeadSearchProvider>
   )

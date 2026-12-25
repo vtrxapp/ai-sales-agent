@@ -47,7 +47,7 @@ export function ThemeToggle() {
   const choice = useSyncExternalStore(subscribe, readChoice, () => "system" as ThemeChoice)
 
   return (
-    <div role="radiogroup" aria-label="Colour theme" className="flex items-center rounded-md border border-border p-0.5">
+    <div role="radiogroup" aria-label="Colour theme" className="flex items-center rounded-xl border border-border p-0.5">
       {OPTIONS.map(({ value, label, Icon }) => (
         <button
           key={value}
@@ -58,7 +58,7 @@ export function ThemeToggle() {
           title={label}
           onClick={() => setChoice(value)}
           className={cn(
-            "rounded p-1.5 transition-colors",
+            "rounded-lg p-1.5 transition-colors",
             choice === value ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground"
           )}
         >

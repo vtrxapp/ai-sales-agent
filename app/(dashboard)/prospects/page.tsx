@@ -137,17 +137,17 @@ export default async function ProspectsPage({
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
-          <h1 className="text-xl font-semibold">Prospects</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">Prospects</h1>
           <p className="text-sm text-muted-foreground">
             Every business ZvikoLabz AI Sales has discovered, researched, or scored.
           </p>
         </div>
         <div className="flex shrink-0 items-center justify-between gap-2">
-          <div className="flex rounded-md border border-border p-0.5">
+          <div className="flex rounded-xl border border-border p-0.5">
             <Link
               href={viewHref("table")}
               className={cn(
-                "flex items-center gap-1.5 rounded px-2.5 py-1.5 text-sm",
+                "flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm",
                 view === "table" ? "bg-muted font-medium" : "text-muted-foreground hover:text-foreground"
               )}
             >
@@ -156,7 +156,7 @@ export default async function ProspectsPage({
             <Link
               href={viewHref("board")}
               className={cn(
-                "flex items-center gap-1.5 rounded px-2.5 py-1.5 text-sm",
+                "flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm",
                 view === "board" ? "bg-muted font-medium" : "text-muted-foreground hover:text-foreground"
               )}
             >
@@ -175,7 +175,7 @@ export default async function ProspectsPage({
       </StepHint>
 
       {params.saved && (
-        <p className="rounded-md border border-border bg-card p-3 text-sm">
+        <p className="rounded-container border border-border bg-card p-4 text-sm">
           Saved {params.saved} business{params.saved === "1" ? "" : "es"}
           {params.duplicates && Number(params.duplicates) > 0
             ? ` (${params.duplicates} matched an existing record and were updated instead of duplicated).`
@@ -229,7 +229,7 @@ export default async function ProspectsPage({
               ))}
             </div>
 
-            <details className="group rounded-md border border-border p-3">
+            <details className="group rounded-container border border-border p-4">
               <summary className="cursor-pointer text-sm font-medium text-muted-foreground group-open:text-foreground">
                 More filters
               </summary>

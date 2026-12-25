@@ -86,7 +86,7 @@ export function OutreachDraftCard({
   const canSend = draft.status === "READY_TO_SEND" && providerConfigured && !doNotContact && !!recipientAddress
 
   return (
-    <li className="flex flex-col gap-2 rounded-md border border-border p-4">
+    <li className="flex flex-col gap-2 rounded-container border border-border p-4">
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant="outline">{draft.channel}</Badge>
         <Badge variant="secondary">{draft.variant}</Badge>
@@ -149,7 +149,7 @@ export function OutreachDraftCard({
           </details>
 
           {draft.status === "SENT" && latestSendAttempt && (
-            <div className="rounded-md border border-success/40 bg-success/5 p-3 text-sm">
+            <div className="rounded-container border border-success/40 bg-success/5 p-4 text-sm">
               <p className="font-medium text-success">Sent</p>
               <p className="text-muted-foreground">
                 {new Date(latestSendAttempt.completed_at ?? latestSendAttempt.attempted_at).toLocaleString()} via{" "}
@@ -162,7 +162,7 @@ export function OutreachDraftCard({
           )}
 
           {draft.status === "FAILED" && latestSendAttempt && (
-            <div className="flex flex-col gap-2 rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm">
+            <div className="flex flex-col gap-2 rounded-container border border-destructive/40 bg-destructive/5 p-4 text-sm">
               <p className="font-medium text-destructive">Send failed</p>
               <p className="text-muted-foreground">{latestSendAttempt.error_message}</p>
               {latestSendAttempt.retryable === false ? (
@@ -182,7 +182,7 @@ export function OutreachDraftCard({
           )}
 
           {confirmingSend && (
-            <div className="flex flex-col gap-2 rounded-md border border-warning/50 bg-warning/5 p-3 text-sm">
+            <div className="flex flex-col gap-2 rounded-container border border-warning/50 bg-warning/5 p-4 text-sm">
               <p className="font-medium">Confirm send</p>
               <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
                 <dt className="text-muted-foreground">Business</dt>

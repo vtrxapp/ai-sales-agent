@@ -177,7 +177,7 @@ export function ProspectsTable({ businesses }: { businesses: BusinessListItem[] 
         </ul>
       </div>
 
-      <div className="hidden md:block">
+      <div className="hidden overflow-hidden rounded-container border border-border bg-card px-2 shadow-card md:block">
         <Table>
           <TableHeader>
             <TableRow>
