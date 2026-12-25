@@ -195,3 +195,8 @@ body {
     font-size: 16px;
   }
 }
+
+/* Keep the page still behind an open pop-up such as the phone menu. */
+html:has(dialog:modal) {
+  overflow: hidden;
+}
