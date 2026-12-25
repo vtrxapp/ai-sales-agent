@@ -26,7 +26,7 @@ export default async function DashboardLayout({
               wrap, and clipping sideways overflow keeps one wide item from
               making the whole page slide on a phone; tables and the board
               scroll inside their own boxes. */}
-          <main className="min-w-0 flex-1 overflow-x-clip p-4 pb-28 wrap-anywhere sm:p-6 sm:pb-28 md:pb-8 lg:p-8 [&_table]:wrap-normal">
+          <main className="min-w-0 flex-1 overflow-x-clip p-4 pb-[calc(7rem+env(safe-area-inset-bottom))] wrap-anywhere sm:p-6 sm:pb-[calc(7rem+env(safe-area-inset-bottom))] md:pb-8 lg:p-8 [&_table]:wrap-normal">
             <div className="mx-auto w-full max-w-7xl">{children}</div>
           </main>
         </div>

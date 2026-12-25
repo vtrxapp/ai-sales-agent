@@ -10,8 +10,9 @@ export async function proxy(request: NextRequest) {
   return updateSession(request)
 }
 
+// The manifest is skipped because phones fetch it without the sign-in cookie.
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest$|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 }
