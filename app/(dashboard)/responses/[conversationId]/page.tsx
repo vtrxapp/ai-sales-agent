@@ -140,7 +140,7 @@ export default async function ConversationDetailPage({
       {latestInbound?.direction === "INBOUND" && (
         <Card className="border-warning/50 bg-warning/5">
           <CardHeader>
-            <CardTitle className="text-base">Latest response - sales intelligence</CardTitle>
+            <CardTitle className="text-base">Latest reply insights</CardTitle>
             <CardDescription>What this means and what to consider doing next.</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-2 text-sm">
