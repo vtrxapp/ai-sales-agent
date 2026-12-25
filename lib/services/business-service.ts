@@ -284,12 +284,6 @@ async function fetchAllBusinessListRows(
   return rows
 }
 
-/** How many businesses there are in all, or null if that couldn't be read. */
-export async function countBusinesses(supabase: SupabaseClient<Database>): Promise<number | null> {
-  const { count, error } = await supabase.from("businesses").select("id", { count: "exact", head: true })
-  return error ? null : count
-}
-
 export async function listBusinesses(
   supabase: SupabaseClient<Database>,
   filters: BusinessListFilters = {},
