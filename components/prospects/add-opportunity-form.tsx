@@ -20,7 +20,7 @@ export function AddOpportunityForm({ businessId }: { businessId: string }) {
       <summary className="cursor-pointer text-sm font-medium">Add opportunity</summary>
       <form action={action} className="mt-3 flex flex-col gap-3">
         <input type="hidden" name="business_id" value={businessId} />
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="opp-type">Type</Label>
             <Select id="opp-type" name="opportunity_type" defaultValue="" required>

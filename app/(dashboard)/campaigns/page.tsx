@@ -14,14 +14,14 @@ export default async function CampaignsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-start justify-between">
-        <div>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0">
           <h1 className="text-xl font-semibold">Campaigns</h1>
           <p className="text-sm text-muted-foreground">
             All campaigns across ZvikoLabz and the Dating App.
           </p>
         </div>
-        <Button asChild>
+        <Button asChild className="self-start">
           <Link href="/campaigns/new">New campaign</Link>
         </Button>
       </div>

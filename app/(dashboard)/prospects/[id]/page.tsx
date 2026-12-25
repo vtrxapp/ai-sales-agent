@@ -215,7 +215,7 @@ export default async function ProspectDetailPage({
             )}
           </div>
         </div>
-        <div className="flex flex-col items-end gap-2">
+        <div className="flex flex-col items-start gap-2 sm:items-end">
           <ResearchScoreActions businessId={business.id} />
           <StatusControl businessId={business.id} currentStatus={business.pipeline_status} />
         </div>
@@ -504,7 +504,7 @@ export default async function ProspectDetailPage({
           <CardHeader>
             <CardTitle className="text-base">Business overview</CardTitle>
           </CardHeader>
-          <CardContent className="grid grid-cols-2 gap-3 text-sm">
+          <CardContent className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
             <Field label="Industry" value={business.industry} />
             <Field label="Location" value={business.location ?? [business.city, business.country].filter(Boolean).join(", ")} />
             <Field
@@ -532,7 +532,7 @@ export default async function ProspectDetailPage({
               }
             />
             {business.description && (
-              <div className="col-span-2">
+              <div className="sm:col-span-2">
                 <Field label="Description" value={business.description} />
               </div>
             )}

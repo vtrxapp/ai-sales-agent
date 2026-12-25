@@ -25,12 +25,12 @@ export default async function ProductDetailPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-start justify-between">
-        <div>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0">
           <h1 className="text-xl font-semibold">{product.name}</h1>
           <p className="max-w-2xl text-sm text-muted-foreground">{product.description}</p>
         </div>
-        <Button asChild>
+        <Button asChild className="shrink-0 self-start">
           <Link href={`/campaigns/new?product=${product.id}`}>New campaign</Link>
         </Button>
       </div>

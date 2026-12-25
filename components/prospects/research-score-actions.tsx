@@ -16,7 +16,7 @@ export function ResearchScoreActions({ businessId }: { businessId: string }) {
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <form action={researchAction}>
           <input type="hidden" name="business_id" value={businessId} />
           <Button type="submit" size="sm" variant="outline" disabled={researchPending}>

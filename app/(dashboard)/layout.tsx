@@ -21,7 +21,13 @@ export default async function DashboardLayout({
         <div className="flex min-w-0 flex-1 flex-col">
           <Topbar name={displayName(profile?.full_name, user.email)} />
           <LeadSearchIndicator />
-          <main className="flex-1 overflow-y-auto bg-muted/20 p-6">{children}</main>
+          {/* The page itself scrolls, never this area. Long links and emails
+              wrap, and clipping sideways overflow keeps one wide item from
+              making the whole page slide on a phone; tables and the board
+              scroll inside their own boxes. */}
+          <main className="min-w-0 flex-1 overflow-x-clip bg-muted/20 p-4 wrap-anywhere sm:p-6 [&_table]:wrap-normal">
+            {children}
+          </main>
         </div>
       </div>
     </LeadSearchProvider>

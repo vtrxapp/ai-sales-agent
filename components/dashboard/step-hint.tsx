@@ -13,7 +13,7 @@ const STEPS = [
 
 export function StepHint({ steps, children }: { steps: number[]; children: React.ReactNode }) {
   return (
-    <div className="flex flex-col gap-2 rounded-md border border-border bg-muted/40 p-3 text-sm">
+    <div className="flex flex-col gap-2 rounded-container border border-border bg-muted/40 p-4 text-sm">
       <ol className="flex flex-wrap gap-1.5 text-xs" aria-label="Steps">
         {STEPS.map((step) => {
           const current = steps.includes(step.n)

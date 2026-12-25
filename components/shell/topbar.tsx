@@ -9,15 +9,18 @@ import { NotificationsBell } from "@/components/shell/notifications-bell"
 
 export function Topbar({ name }: { name: string }) {
   return (
-    <header className="flex h-14 items-center gap-3 border-b border-border bg-card px-4">
+    <header className="sticky top-0 z-40 flex h-14 items-center gap-2 border-b border-border bg-card px-3 sm:gap-3 sm:px-4 md:static">
       <MobileNav />
-      <div className="ml-auto flex items-center gap-3">
+      <div className="ml-auto flex min-w-0 items-center gap-2 sm:gap-3">
         <NotificationsBell />
-        <ThemeToggle />
+        {/* On phones the theme switch is in the menu, so this bar fits. */}
+        <div className="hidden sm:block">
+          <ThemeToggle />
+        </div>
         <Link
           href="/account"
           title="Account settings"
-          className="flex max-w-40 items-center gap-1.5 rounded-md px-2 py-1 text-sm font-medium hover:bg-muted"
+          className="flex min-w-0 max-w-40 items-center gap-1.5 rounded-md px-2 py-1 text-sm font-medium hover:bg-muted"
         >
           <UserRound className="size-4 shrink-0 text-muted-foreground" />
           <span className="truncate">{name}</span>

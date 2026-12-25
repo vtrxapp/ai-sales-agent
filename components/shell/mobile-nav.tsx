@@ -7,6 +7,7 @@ import { Menu, X } from "lucide-react"
 
 import { NAV_GROUPS } from "@/lib/nav"
 import { Logo } from "@/components/brand/logo"
+import { ThemeToggle } from "@/components/shell/theme-toggle"
 import { NavPending } from "@/components/shell/nav-pending"
 import { cn } from "@/lib/utils"
 
@@ -103,6 +104,10 @@ export function MobileNav() {
                   </li>
                 ))}
               </ul>
+            </div>
+            <div className="flex items-center justify-between border-t border-sidebar-border px-4 py-3 text-sm sm:hidden">
+              Theme
+              <ThemeToggle />
             </div>
           </nav>
         </div>

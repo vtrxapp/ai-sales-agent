@@ -20,7 +20,7 @@ export function StatusControl({
   useActionFeedback(state)
 
   return (
-    <form action={action} className="flex items-center gap-2">
+    <form action={action} className="flex flex-wrap items-center gap-2">
       <input type="hidden" name="business_id" value={businessId} />
       <Select name="status" defaultValue={currentStatus} className="h-8 w-40 text-xs">
         {Constants.public.Enums.pipeline_status.map((status) => (

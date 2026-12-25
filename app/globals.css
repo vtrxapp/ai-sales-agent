@@ -162,3 +162,23 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .skeleton { animation: none; }
 }
+
+:root {
+  --card-pad: 1rem;
+}
+
+@media (min-width: 640px) {
+  :root {
+    --card-pad: 1.5rem;
+  }
+}
+
+/* iPhones zoom in when you tap a field with text under 16px, and stay zoomed,
+   leaving the page off-centre. Unlayered on purpose so it beats text-sm/xs. */
+@media (max-width: 767px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}

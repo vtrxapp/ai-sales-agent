@@ -135,14 +135,14 @@ export default async function ProspectsPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-start justify-between">
-        <div>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0">
           <h1 className="text-xl font-semibold">Prospects</h1>
           <p className="text-sm text-muted-foreground">
             Every business ZvikoLabz AI Sales has discovered, researched, or scored.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center justify-between gap-2">
           <div className="flex rounded-md border border-border p-0.5">
             <Link
               href={viewHref("table")}
@@ -151,7 +151,7 @@ export default async function ProspectsPage({
                 view === "table" ? "bg-muted font-medium" : "text-muted-foreground hover:text-foreground"
               )}
             >
-              <List className="size-4" /> Table
+              <List className="size-4" /> List
             </Link>
             <Link
               href={viewHref("board")}
@@ -198,7 +198,7 @@ export default async function ProspectsPage({
                 defaultValue={q}
                 className="flex-1"
               />
-              <Button type="submit" size="sm" className="shrink-0">
+              <Button type="submit" size="sm" className="h-9 shrink-0">
                 Search
               </Button>
             </div>
@@ -207,7 +207,7 @@ export default async function ProspectsPage({
               <Link
                 href={statusChipHref(undefined)}
                 className={cn(
-                  "rounded-full border border-border px-3 py-1 text-xs",
+                  "rounded-full border border-border px-3 py-1.5 text-xs sm:py-1",
                   !params.status ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"
                 )}
               >
@@ -218,7 +218,7 @@ export default async function ProspectsPage({
                   key={status}
                   href={statusChipHref(status)}
                   className={cn(
-                    "rounded-full border border-border px-3 py-1 text-xs",
+                    "rounded-full border border-border px-3 py-1.5 text-xs sm:py-1",
                     params.status === status
                       ? "bg-primary text-primary-foreground"
                       : "text-muted-foreground hover:bg-muted hover:text-foreground"
