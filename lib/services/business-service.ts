@@ -200,6 +200,8 @@ export type BusinessListItem = Tables<"businesses"> & {
   /** Has a checked first message that only needs someone to approve it. */
   awaiting_approval: boolean
   has_approved_draft: boolean
+  has_sent_message: boolean
+  has_failed_message: boolean
   top_personalization_score: number | null
 }
 
@@ -326,6 +328,8 @@ export async function listBusinesses(
       needs_review: drafts.some((d) => d.status === "NEEDS_REVIEW"),
       awaiting_approval: !business.do_not_contact && awaitsApproval(drafts),
       has_approved_draft: drafts.some((d) => d.status === "READY_TO_SEND"),
+      has_sent_message: drafts.some((d) => d.status === "SENT"),
+      has_failed_message: drafts.some((d) => d.status === "FAILED"),
       top_personalization_score: personalizationScores.length > 0 ? Math.max(...personalizationScores) : null,
     }
   })

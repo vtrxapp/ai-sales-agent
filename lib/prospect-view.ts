@@ -14,8 +14,15 @@ export function readProspectView(params: URLSearchParams) {
   }
 }
 
+/** The Prospects address with nothing chosen, keeping the layout and the order. */
+export function clearedHref(params: URLSearchParams) {
+  const next = new URLSearchParams([...params].filter(([key, value]) => value !== "" && (key === "view" || key === "sort")))
+  const query = next.toString()
+  return query ? `/prospects?${query}` : "/prospects"
+}
+
 /** The Prospects address with one setting changed (or removed, for null) and every other filter kept. */
-export function prospectHref(params: URLSearchParams, name: "status" | "view", value: string | null) {
+export function prospectHref(params: URLSearchParams, name: string, value: string | null) {
   const next = new URLSearchParams([...params].filter(([key, current]) => current !== "" && key !== name))
   // The "Saved 3 businesses" note belongs to the visit that saved them.
   next.delete("saved")
