@@ -287,6 +287,22 @@ body {
   --focus: #061a2e;
 }
 
+/* The ink bar at the bottom of a list with something chosen in it
+   (components/ui/ink-bar.tsx). On a phone it sits above the menu bar. */
+.ink-bar {
+  position: sticky;
+  z-index: 20;
+  bottom: calc(max(20px, env(safe-area-inset-bottom)) + 76px);
+}
+@media (min-width: 64rem) {
+  .ink-bar {
+    bottom: 16px;
+  }
+}
+html:has(.ink-bar) {
+  scroll-padding-bottom: 17rem;
+}
+
 /* Press feedback: buttons and button-like links sink slightly while
    pressed, so every tap visibly lands. */
 button,
