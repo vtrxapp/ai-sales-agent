@@ -1,6 +1,6 @@
 import { EntryScreen } from "@/components/auth/entry-screen"
 import { LoginForm } from "@/components/auth/login-form"
-import { ErrorText } from "@/components/ui/page"
+import { ErrorText } from "@/components/ui/error-text"
 
 export default async function LoginPage({
   searchParams,

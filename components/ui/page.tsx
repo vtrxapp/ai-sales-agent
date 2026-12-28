@@ -3,6 +3,8 @@ import { ChevronDown, ChevronLeft } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 
+export { ErrorText } from "@/components/ui/error-text"
+
 // The building blocks every page is made of.
 
 /** Page title, an optional line under it, and an optional way back. */
@@ -101,16 +103,6 @@ export function Notice({
     >
       {children}
     </div>
-  )
-}
-
-/** Error text beside the control it is about. */
-export function ErrorText({ id, className, children }: { id?: string; className?: string; children?: React.ReactNode }) {
-  if (!children) return null
-  return (
-    <p id={id} role="alert" className={cn("text-body font-medium text-danger", className)}>
-      {children}
-    </p>
   )
 }
 

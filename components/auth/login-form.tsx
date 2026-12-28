@@ -6,7 +6,7 @@ import { signInWithPassword, signInWithMagicLink } from "@/app/actions/auth"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { ErrorText } from "@/components/ui/page"
+import { ErrorText } from "@/components/ui/error-text"
 
 export function LoginForm({ next }: { next: string }) {
   const [mode, setMode] = useState<"password" | "magic-link">("password")
