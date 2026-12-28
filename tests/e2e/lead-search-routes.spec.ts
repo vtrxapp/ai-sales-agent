@@ -10,13 +10,15 @@ test.describe("lead search endpoints require authentication", () => {
     const response = await request.post("/api/lead-searches/00000000-0000-0000-0000-000000000000/step", {
       maxRedirects: 0,
     })
-    expect(response.status()).toBe(307)
-    expect(response.headers()["location"]).toContain("/login")
+    // The app's own requests get a plain refusal, not a redirect to a page.
+    expect(response.status()).toBe(401)
+    expect(await response.json()).toEqual({ error: expect.any(String) })
   })
 
   test("GET /api/lead-searches/current does not answer a signed-out caller", async ({ request }) => {
     const response = await request.get("/api/lead-searches/current", { maxRedirects: 0 })
-    expect(response.status()).toBe(307)
-    expect(response.headers()["location"]).toContain("/login")
+    // The app's own requests get a plain refusal, not a redirect to a page.
+    expect(response.status()).toBe(401)
+    expect(await response.json()).toEqual({ error: expect.any(String) })
   })
 })
