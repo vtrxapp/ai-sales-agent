@@ -10,6 +10,7 @@ import { describeCriteria, isActive, outcomeOf, type LeadSearchOutcome, type Lea
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { harareDateTime } from "@/lib/dates"
 
 const ALL = "all"
 
@@ -93,7 +94,7 @@ export function RecentSearches({
                 {r.status === "completed" && (
                   <span className="text-xs text-muted-foreground">{r.candidates?.length ?? 0} found</span>
                 )}
-                <span className="text-xs text-muted-foreground">{new Date(r.createdAt).toLocaleString()}</span>
+                <span className="text-xs text-muted-foreground">{harareDateTime(r.createdAt)}</span>
                 {confirming === r.id ? (
                   confirmButtons(r.id, "Delete")
                 ) : (

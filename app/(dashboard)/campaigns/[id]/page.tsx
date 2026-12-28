@@ -7,6 +7,7 @@ import { listRecentActivities } from "@/lib/services/activity-service"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { ActivityFeed } from "@/components/dashboard/activity-feed"
+import { harareDate } from "@/lib/dates"
 
 function Field({ label, value }: { label: string; value: React.ReactNode }) {
   return (
@@ -61,11 +62,11 @@ export default async function CampaignDetailPage({
           />
           <Field
             label="Start date"
-            value={campaign.start_date ? new Date(campaign.start_date).toLocaleDateString() : null}
+            value={campaign.start_date ? harareDate(campaign.start_date) : null}
           />
           <Field
             label="End date"
-            value={campaign.end_date ? new Date(campaign.end_date).toLocaleDateString() : null}
+            value={campaign.end_date ? harareDate(campaign.end_date) : null}
           />
           {campaign.description && (
             <div className="sm:col-span-2">

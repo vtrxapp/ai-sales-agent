@@ -13,6 +13,7 @@ import { Suggestions, type Suggestion } from "@/components/dashboard/suggestions
 import { AssignUnmatchedMessageForm } from "@/components/responses/assign-unmatched-message-form"
 import { pipelineStatusLabel } from "@/lib/labels"
 import { StepHint } from "@/components/dashboard/step-hint"
+import { harareDateTime } from "@/lib/dates"
 
 type SearchParams = {
   status?: string
@@ -207,7 +208,7 @@ export default async function ResponsesPage({ searchParams }: { searchParams: Pr
                       {c.leadScoreTotal !== null && <Badge variant="outline">{c.leadScoreTotal}/100</Badge>}
                     </div>
                     <span className="text-xs text-muted-foreground">
-                      {c.last_message_at ? new Date(c.last_message_at).toLocaleString() : ""}
+                      {c.last_message_at ? harareDateTime(c.last_message_at) : ""}
                     </span>
                   </div>
 
@@ -259,7 +260,7 @@ export default async function ResponsesPage({ searchParams }: { searchParams: Pr
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge variant="outline">{m.channel}</Badge>
                   <span className="text-muted-foreground">From: {m.sender_identifier}</span>
-                  <span className="text-xs text-muted-foreground">{new Date(m.received_at).toLocaleString()}</span>
+                  <span className="text-xs text-muted-foreground">{harareDateTime(m.received_at)}</span>
                 </div>
                 <p className="line-clamp-4 whitespace-pre-line italic text-muted-foreground">&ldquo;{readableMessageBody(m.message_body)}&rdquo;</p>
                 <AssignUnmatchedMessageForm messageId={m.id} businesses={businesses} />

@@ -23,6 +23,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
+import { harareDateTime } from "@/lib/dates"
 
 function useNow(active: boolean) {
   const [now, setNow] = useState(() => Date.now())
@@ -338,7 +339,7 @@ export function LeadsWorkspace({ initialQuery, recent }: { initialQuery?: string
               {outcome && <Badge variant={OUTCOME_BADGE[outcome].variant}>{OUTCOME_BADGE[outcome].label}</Badge>}
             </div>
             <CardDescription>
-              Started {new Date(search.createdAt).toLocaleString()} - up to {search.criteria.count} businesses
+              Started {harareDateTime(search.createdAt)} - up to {search.criteria.count} businesses
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">

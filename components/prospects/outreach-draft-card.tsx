@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { toWhatsAppTemplateText } from "@/lib/outreach/whatsapp-text"
+import { harareDateTime } from "@/lib/dates"
 
 type ValidationIssue = { code: string; message: string }
 type PersonalizationBreakdown = Record<string, number>
@@ -98,7 +99,7 @@ export function OutreachDraftCard({
           <Badge variant="outline">Personalization {draft.personalization_score}/100</Badge>
         )}
         {draft.is_user_edited && <Badge variant="outline">Edited</Badge>}
-        <span className="text-xs text-muted-foreground">{new Date(draft.generated_at).toLocaleString()}</span>
+        <span className="text-xs text-muted-foreground">{harareDateTime(draft.generated_at)}</span>
       </div>
 
       {issues.length > 0 && (
@@ -152,7 +153,7 @@ export function OutreachDraftCard({
             <div className="rounded-container border border-success/40 bg-success/5 p-4 text-sm">
               <p className="font-medium text-success">Sent</p>
               <p className="text-muted-foreground">
-                {new Date(latestSendAttempt.completed_at ?? latestSendAttempt.attempted_at).toLocaleString()} via{" "}
+                {harareDateTime(latestSendAttempt.completed_at ?? latestSendAttempt.attempted_at)} via{" "}
                 {latestSendAttempt.provider} to {latestSendAttempt.recipient_address}
               </p>
               {latestSendAttempt.provider_message_id && (

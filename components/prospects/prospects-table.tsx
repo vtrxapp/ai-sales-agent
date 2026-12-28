@@ -18,6 +18,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Select } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { pipelineStatusLabel, leadClassificationLabel } from "@/lib/labels"
+import { harareDate } from "@/lib/dates"
 
 const MAX_BULK_AI_OPS = 10
 
@@ -280,7 +281,7 @@ export function ProspectsTable({ businesses }: { businesses: BusinessListItem[] 
                 </TableCell>
                 <TableCell className="text-muted-foreground">
                   {business.last_researched_at
-                    ? new Date(business.last_researched_at).toLocaleDateString()
+                    ? harareDate(business.last_researched_at)
                     : "Never"}
                 </TableCell>
               </TableRow>

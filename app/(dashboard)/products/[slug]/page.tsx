@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { EmptyState } from "@/components/dashboard/empty-state"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { harareDate } from "@/lib/dates"
 
 export default async function ProductDetailPage({
   params,
@@ -69,7 +70,7 @@ export default async function ProductDetailPage({
                   <Badge variant="outline">{campaign.status}</Badge>
                 </TableCell>
                 <TableCell className="text-muted-foreground">
-                  {new Date(campaign.created_at).toLocaleDateString()}
+                  {harareDate(campaign.created_at)}
                 </TableCell>
               </TableRow>
             ))}

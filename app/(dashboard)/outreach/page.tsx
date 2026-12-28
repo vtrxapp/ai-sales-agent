@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table"
 import { StepHint } from "@/components/dashboard/step-hint"
+import { harareDateTime } from "@/lib/dates"
 
 export default async function OutreachPage() {
   const supabase = await createClient()
@@ -115,7 +116,7 @@ export default async function OutreachPage() {
                 {sendAttempts.map((attempt) => (
                   <TableRow key={attempt.id}>
                     <TableCell className="whitespace-nowrap text-muted-foreground">
-                      {new Date(attempt.attempted_at).toLocaleString()}
+                      {harareDateTime(attempt.attempted_at)}
                     </TableCell>
                     <TableCell>
                       <Link href={`/prospects/${attempt.business_id}`} className="text-primary hover:underline">

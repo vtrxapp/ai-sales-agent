@@ -14,6 +14,7 @@ import { ConversationActions } from "@/components/responses/conversation-actions
 import { ReclassifyButton } from "@/components/responses/reclassify-button"
 import { ResponseComposer } from "@/components/responses/response-composer"
 import { pipelineStatusLabel } from "@/lib/labels"
+import { harareDateTime } from "@/lib/dates"
 
 export default async function ConversationDetailPage({
   params,
@@ -223,7 +224,7 @@ export default async function ConversationDetailPage({
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-medium">{entry.direction === "OUTBOUND" ? "You" : business.name}</span>
-                    <span className="text-xs text-muted-foreground">{new Date(entry.at).toLocaleString()}</span>
+                    <span className="text-xs text-muted-foreground">{harareDateTime(entry.at)}</span>
                   </div>
                   {entry.direction === "OUTBOUND" && entry.subject && <p className="font-medium">{entry.subject}</p>}
                   <p className="whitespace-pre-wrap">{entry.direction === "OUTBOUND" ? entry.body : readableMessageBody(entry.message.message_body)}</p>

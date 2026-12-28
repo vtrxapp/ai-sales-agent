@@ -27,6 +27,7 @@ import { OutreachDraftCard } from "@/components/prospects/outreach-draft-card"
 import { DoNotContactControl } from "@/components/prospects/do-not-contact-control"
 import { pipelineStatusLabel, leadClassificationLabel } from "@/lib/labels"
 import { StepHint } from "@/components/dashboard/step-hint"
+import { harareDate, harareDateTime } from "@/lib/dates"
 
 // Website audits chain up to 3 sequential AI calls (research + audit
 // extraction + opportunity analysis), and Generate Outreach chains up to
@@ -293,7 +294,7 @@ export default async function ProspectDetailPage({
           <CardTitle className="text-base">Sales intelligence</CardTitle>
           <CardDescription>
             {activeStrategy
-              ? `Generated ${new Date(activeStrategy.generated_at).toLocaleString()} - confidence ${Math.round((activeStrategy.confidence ?? 0) * 100)}%${salesStrategies.length > 1 ? ` (${salesStrategies.length} strategies on file)` : ""}`
+              ? `Generated ${harareDateTime(activeStrategy.generated_at)} - confidence ${Math.round((activeStrategy.confidence ?? 0) * 100)}%${salesStrategies.length > 1 ? ` (${salesStrategies.length} strategies on file)` : ""}`
               : "Nothing here yet - on the Outreach tab, choose Write message and the AI will build this from the research and website check."}
           </CardDescription>
         </CardHeader>
@@ -414,7 +415,7 @@ export default async function ProspectDetailPage({
                 {sendAttempts.map((attempt) => (
                   <TableRow key={attempt.id}>
                     <TableCell className="whitespace-nowrap text-muted-foreground">
-                      {new Date(attempt.attempted_at).toLocaleString()}
+                      {harareDateTime(attempt.attempted_at)}
                     </TableCell>
                     <TableCell>
                       <Badge variant="outline">{attempt.channel}</Badge>
@@ -543,7 +544,7 @@ export default async function ProspectDetailPage({
           <CardHeader>
             <CardTitle className="text-base">Digital presence</CardTitle>
             <CardDescription>
-              {latestResearch ? `From research on ${new Date(latestResearch.researched_at).toLocaleDateString()}` : "No research recorded yet"}
+              {latestResearch ? `From research on ${harareDate(latestResearch.researched_at)}` : "No research recorded yet"}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -577,7 +578,7 @@ export default async function ProspectDetailPage({
           <CardTitle className="text-base">Lead score</CardTitle>
           <CardDescription>
             {business.lead_score
-              ? `Scored ${new Date(business.lead_score.scored_at).toLocaleDateString()} - confidence ${Math.round((business.lead_score.confidence ?? 0) * 100)}%`
+              ? `Scored ${harareDate(business.lead_score.scored_at)} - confidence ${Math.round((business.lead_score.confidence ?? 0) * 100)}%`
               : "Not scored yet."}
           </CardDescription>
         </CardHeader>
@@ -611,7 +612,7 @@ export default async function ProspectDetailPage({
           <CardTitle className="text-base">Website audit</CardTitle>
           <CardDescription>
             {latestAudit
-              ? `Last audited ${new Date(latestAudit.audited_at).toLocaleString()} - ${latestAudit.audit_status}${
+              ? `Last audited ${harareDateTime(latestAudit.audited_at)} - ${latestAudit.audit_status}${
                   business.audits.length > 1 ? ` (${business.audits.length} audits on file)` : ""
                 }`
               : "Not audited yet."}
@@ -685,7 +686,7 @@ export default async function ProspectDetailPage({
               <ul className="mt-3 flex flex-col divide-y divide-border text-sm">
                 {earlierAudits.map((a) => (
                   <li key={a.id} className="flex items-center justify-between py-2">
-                    <span className="text-muted-foreground">{new Date(a.audited_at).toLocaleString()}</span>
+                    <span className="text-muted-foreground">{harareDateTime(a.audited_at)}</span>
                     <span>{a.audit_status}</span>
                     <span>{a.overall_score !== null ? `${a.overall_score}/100` : "-"}</span>
                   </li>
