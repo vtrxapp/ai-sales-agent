@@ -2,51 +2,59 @@
 
 import { useActionState } from "react"
 
-import { closeConversationAction, reopenConversationAction, markRepliedOutsideAppAction } from "@/app/actions/responses"
-import type { Enums } from "@/lib/types/database.types"
-import { useActionFeedback } from "@/lib/hooks/use-action-feedback"
+import { closeConversationAction, markRepliedOutsideAppAction, reopenConversationAction } from "@/app/actions/responses"
 import { Button } from "@/components/ui/button"
+import { ErrorText } from "@/components/ui/page"
+import { useActionFeedback } from "@/lib/hooks/use-action-feedback"
+import type { Enums } from "@/lib/types/database.types"
 
-export function ConversationActions({ conversationId, status }: { conversationId: string; status: Enums<"conversation_status"> }) {
-  const [closeState, closeAction, closePending] = useActionState(closeConversationAction, null)
-  const [reopenState, reopenAction, reopenPending] = useActionState(reopenConversationAction, null)
-  const [repliedState, repliedAction, repliedPending] = useActionState(markRepliedOutsideAppAction, null)
+/** Keeping the conversation tidy. None of these sends anything. */
+export function ConversationActions({
+  conversationId,
+  status,
+}: {
+  conversationId: string
+  status: Enums<"conversation_status">
+}) {
+  const [closeState, closeAction, closing] = useActionState(closeConversationAction, null)
+  const [reopenState, reopenAction, reopening] = useActionState(reopenConversationAction, null)
+  const [repliedState, repliedAction, marking] = useActionState(markRepliedOutsideAppAction, null)
   useActionFeedback(closeState)
   useActionFeedback(reopenState)
   useActionFeedback(repliedState)
 
+  if (status === "DO_NOT_CONTACT") return null
+  const id = <input type="hidden" name="conversation_id" value={conversationId} />
+
+  if (status === "CLOSED") {
+    return (
+      <form action={reopenAction}>
+        {id}
+        <Button type="submit" variant="outline" loading={reopening}>
+          {reopening ? "Reopening" : "Reopen conversation"}
+        </Button>
+        <ErrorText className="mt-2">{reopenState?.error}</ErrorText>
+      </form>
+    )
+  }
   return (
-    <div className="flex flex-col items-end gap-2">
+    <div>
       <div className="flex flex-wrap gap-2">
-        {status !== "CLOSED" && status !== "DO_NOT_CONTACT" && (
-          <form action={repliedAction}>
-            <input type="hidden" name="conversation_id" value={conversationId} />
-            <Button type="submit" size="sm" variant="outline" disabled={repliedPending}>
-              {repliedPending ? "Marking..." : "Mark replied outside the app"}
-            </Button>
-          </form>
-        )}
-        {status === "CLOSED" ? (
-          <form action={reopenAction}>
-            <input type="hidden" name="conversation_id" value={conversationId} />
-            <Button type="submit" size="sm" variant="outline" disabled={reopenPending}>
-              {reopenPending ? "Reopening..." : "Reopen"}
-            </Button>
-          </form>
-        ) : (
-          status !== "DO_NOT_CONTACT" && (
-            <form action={closeAction}>
-              <input type="hidden" name="conversation_id" value={conversationId} />
-              <Button type="submit" size="sm" variant="destructive" disabled={closePending}>
-                {closePending ? "Closing..." : "Close conversation"}
-              </Button>
-            </form>
-          )
-        )}
+        <form action={repliedAction}>
+          {id}
+          <Button type="submit" variant="outline" size="sm" loading={marking}>
+            {marking ? "Saving" : "I replied outside the app"}
+          </Button>
+        </form>
+        <form action={closeAction}>
+          {id}
+          <Button type="submit" variant="ghost" size="sm" loading={closing}>
+            {closing ? "Closing" : "Close conversation"}
+          </Button>
+        </form>
       </div>
-      {closeState?.error && <p className="text-sm text-destructive">{closeState.error}</p>}
-      {reopenState?.error && <p className="text-sm text-destructive">{reopenState.error}</p>}
-      {repliedState?.error && <p className="text-sm text-destructive">{repliedState.error}</p>}
+      <p className="mt-2 text-note text-quiet">These only tidy your list. They don&apos;t send anything.</p>
+      <ErrorText className="mt-2">{repliedState?.error ?? closeState?.error}</ErrorText>
     </div>
   )
 }

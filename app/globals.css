@@ -32,6 +32,7 @@
   --night: #061a2e;
   --on-night: #f2f7fb;
   --on-night-quiet: rgb(255 255 255 / 0.75);
+  --on-night-danger: #ff9d94; /* an error on ink, in both themes */
   --focus: #061a2e;
 
   /* The five meanings a status can have (see lib/labels.ts). */
@@ -179,6 +180,7 @@
   --color-night: var(--night);
   --color-on-night: var(--on-night);
   --color-on-night-quiet: var(--on-night-quiet);
+  --color-on-night-danger: var(--on-night-danger);
   --color-progress: var(--progress-bg);
   --color-on-progress: var(--progress-text);
   --color-done: var(--done-bg);
@@ -585,3 +587,5 @@ summary {
 summary::-webkit-details-marker {
   display: none;
 }
+
+

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache"
 
 import { requireUser } from "@/lib/dal"
+import { plural } from "@/lib/labels"
 import { createClient } from "@/lib/supabase/server"
 import { getAIProvider, AIError } from "@/lib/ai"
 import { generateSalesStrategy } from "@/lib/services/sales-strategy-service"
@@ -52,7 +53,7 @@ async function runGenerateOutreach(
       revalidatePath(`/prospects/${businessId}`)
       return {
         success:
-          "Sales strategy generated. No usable contact channel is available (no WhatsApp or email on file), so no message drafts were generated.",
+          "The sales plan is ready. There's no WhatsApp number or email address on file, so no message was written.",
       }
     }
 
@@ -71,15 +72,13 @@ async function runGenerateOutreach(
 
     revalidatePath(`/prospects/${businessId}`)
     return {
-      success: `Sales strategy generated${strategyResult.wasSuperseded ? " (replacing a prior one)" : ""}. ${
-        draftsResult.reused
-          ? `Reused ${draftsResult.drafts.length} existing draft(s) - use Regenerate for fresh ones.`
-          : `${draftsResult.drafts.length} draft(s) generated for ${strategyResult.channelSelection.channel}.`
-      }`,
+      success: draftsResult.reused
+        ? "The sales plan is up to date. Your messages were kept as they were."
+        : `Written: ${plural(draftsResult.drafts.length, "version")} to choose from. Nothing has been sent.`,
     }
   } catch (err) {
     if (err instanceof AIError) return { error: err.message }
-    return { error: err instanceof Error ? err.message : "Failed to generate outreach." }
+    return { error: err instanceof Error ? err.message : "The message couldn't be written. Try again." }
   }
 }
 
@@ -118,7 +117,7 @@ export async function editOutreachDraftAction(
     typeof body !== "string" ||
     body.trim().length === 0
   ) {
-    return { error: "Invalid edit - the message body cannot be empty." }
+    return { error: "The message is empty. Write something first." }
   }
 
   try {
@@ -135,7 +134,7 @@ export async function editOutreachDraftAction(
     return { error: err instanceof Error ? err.message : "Failed to update draft." }
   }
 
-  return { success: "Draft updated and re-validated." }
+  return { success: "Saved and checked" }
 }
 
 export async function approveOutreachDraftAction(
@@ -156,7 +155,7 @@ export async function approveOutreachDraftAction(
     return { error: err instanceof Error ? err.message : "Failed to approve draft." }
   }
 
-  return { success: "Draft approved and marked ready to send. Nothing has been sent yet - review it and click Send when ready." }
+  return { success: "Approved. Nothing has been sent yet." }
 }
 
 export async function rejectOutreachDraftAction(
@@ -177,7 +176,7 @@ export async function rejectOutreachDraftAction(
     return { error: err instanceof Error ? err.message : "Failed to reject draft." }
   }
 
-  return { success: "Draft rejected." }
+  return { success: "Version rejected" }
 }
 
 // Never trusts the client for anything beyond "which draft" - the
@@ -189,10 +188,10 @@ function describeSendOutcome(
   switch (outcome.outcome) {
     case "SENT":
       return {
-        success: `Message sent via ${outcome.draft.channel}. Provider message ID: ${outcome.sendAttempt.provider_message_id ?? "unknown"}.`,
+        success: `Sent ${outcome.draft.channel === "WHATSAPP" ? "on WhatsApp" : "by email"}`,
       }
     case "ALREADY_SENT":
-      return { success: "This message was already sent - no duplicate was sent." }
+      return { success: "This was already sent, so it wasn't sent again." }
     case "FAILED":
       return { error: outcome.sendAttempt.error_message ?? "The message could not be sent." }
     case "BLOCKED":
@@ -263,7 +262,7 @@ export async function setDoNotContactAction(
   }
 
   revalidatePath(`/prospects/${businessId}`)
-  return { success: "Business marked Do Not Contact. All future sends to it will be blocked." }
+  return { success: "Do Not Contact is on" }
 }
 
 export async function clearDoNotContactAction(
@@ -282,5 +281,5 @@ export async function clearDoNotContactAction(
   }
 
   revalidatePath(`/prospects/${businessId}`)
-  return { success: "Do Not Contact removed for this business." }
+  return { success: "Do Not Contact is off" }
 }

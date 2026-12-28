@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 
 import { requireUser } from "@/lib/dal"
+import { plural, statusOf } from "@/lib/labels"
 import { createClient } from "@/lib/supabase/server"
 import { getAIProvider, AIError } from "@/lib/ai"
 import { researchBusiness } from "@/lib/services/lead-research-service"
@@ -51,7 +52,7 @@ export async function researchBusinessAction(
   }
 
   revalidatePath(`/prospects/${businessId}`)
-  return { success: "Research complete." }
+  return { success: "Research finished" }
 }
 
 export async function scoreBusinessAction(
@@ -72,7 +73,7 @@ export async function scoreBusinessAction(
   }
 
   revalidatePath(`/prospects/${businessId}`)
-  return { success: "Scoring complete." }
+  return { success: "Score ready" }
 }
 
 // Chains WebsiteAuditService -> OpportunityAnalysisService in one action so
@@ -94,11 +95,12 @@ export async function auditWebsiteAction(
     const analysis = await analyzeOpportunities(supabase, ai, businessId, audit, user.id)
 
     revalidatePath(`/prospects/${businessId}`)
-    const scoreNote = audit.overall_score !== null ? `, overall score ${audit.overall_score}/100` : ""
+    const checked =
+      audit.overall_score !== null
+        ? `Website checked: ${audit.overall_score} of 100`
+        : statusOf("websiteCheck", audit.audit_status).label
     return {
-      success: `Audit complete (${audit.audit_status}${scoreNote}). ${analysis.newCount} new opportunit${
-        analysis.newCount === 1 ? "y" : "ies"
-      }, ${analysis.reDetectedCount} re-detected.`,
+      success: `${checked}. ${plural(analysis.newCount, "new opportunity", "new opportunities")} found.`,
     }
   } catch (err) {
     if (err instanceof AIError) return { error: err.message }
@@ -127,7 +129,7 @@ export async function updateStatusAction(
   revalidatePath(`/prospects/${businessId}`)
   revalidatePath("/pipeline")
   revalidatePath("/prospects")
-  return { success: "Status updated." }
+  return { success: "Stage changed" }
 }
 
 export async function bulkResearchAction(
@@ -273,7 +275,7 @@ export async function createContactAction(
   }
 
   revalidatePath(`/prospects/${parsed.data.business_id}`)
-  return { success: "Contact added." }
+  return { success: "Contact added" }
 }
 
 export async function createOpportunityAction(
@@ -312,7 +314,7 @@ export async function createOpportunityAction(
   }
 
   revalidatePath(`/prospects/${parsed.data.business_id}`)
-  return { success: "Opportunity added." }
+  return { success: "Opportunity added" }
 }
 
 export async function updateOpportunityStatusAction(
@@ -340,7 +342,7 @@ export async function updateOpportunityStatusAction(
   }
 
   revalidatePath(`/prospects/${businessId}`)
-  return { success: "Opportunity status updated." }
+  return { success: "Opportunity updated" }
 }
 
 export async function createManualBusinessAction(
