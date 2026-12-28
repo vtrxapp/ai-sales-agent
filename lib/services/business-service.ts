@@ -6,6 +6,7 @@ import { findDuplicate, type DuplicateMatch } from "@/lib/services/deduplication
 import { logActivity } from "@/lib/services/activity-service"
 import { listAuditHistory } from "@/lib/services/website-audit-service"
 import { selectPrimaryOpportunity } from "@/lib/services/opportunity-selection"
+import { awaitsApproval, type ApprovalDraft } from "@/lib/outreach/versions"
 
 export type CreateBusinessInput = {
   name: string
@@ -170,6 +171,7 @@ export type BusinessListFilters = {
   hasSalesStrategy?: boolean
   hasOutreachDraft?: boolean
   needsReview?: boolean
+  awaitingApproval?: boolean
   hasApprovedDraft?: boolean
   primaryOpportunityPriority?: Enums<"opportunity_priority">
   minPersonalizationScore?: number
@@ -195,6 +197,8 @@ export type BusinessListItem = Tables<"businesses"> & {
   ready_for_outreach: boolean
   has_outreach_draft: boolean
   needs_review: boolean
+  /** Has a checked first message that only needs someone to approve it. */
+  awaiting_approval: boolean
   has_approved_draft: boolean
   top_personalization_score: number | null
 }
@@ -212,7 +216,7 @@ type RawBusinessListRow = Tables<"businesses"> & {
   opportunities: RawOpportunityProjection[] | null
   website_audits: Pick<Tables<"website_audits">, "overall_score" | "audit_status" | "audited_at">[] | null
   sales_strategies: Pick<Tables<"sales_strategies">, "status" | "recommended_channel">[] | null
-  outreach_drafts: Pick<Tables<"outreach_drafts">, "status" | "personalization_score">[] | null
+  outreach_drafts: (Pick<Tables<"outreach_drafts">, "personalization_score"> & ApprovalDraft)[] | null
 }
 
 // Pure predicate backing BusinessListFilters.search - unit-testable without a
@@ -269,7 +273,7 @@ async function fetchAllBusinessListRows(
     const { data, error } = await supabase
       .from("businesses")
       .select(
-        "*, lead_scores(total_score, classification, confidence), opportunities(score, opportunity_type, status, priority, business_impact_score, evidence_strength_score), website_audits(overall_score, audit_status, audited_at), sales_strategies(status, recommended_channel), outreach_drafts(status, personalization_score)"
+        "*, lead_scores(total_score, classification, confidence), opportunities(score, opportunity_type, status, priority, business_impact_score, evidence_strength_score), website_audits(overall_score, audit_status, audited_at), sales_strategies(status, recommended_channel), outreach_drafts(status, personalization_score, validation_status, message_type, generated_at, sales_strategy_id)"
       )
       .order("id", { ascending: true })
       .order("audited_at", { referencedTable: "website_audits", ascending: false })
@@ -320,6 +324,7 @@ export async function listBusinesses(
       ready_for_outreach: activeStrategy !== null && activeStrategy.recommended_channel !== "NONE",
       has_outreach_draft: drafts.length > 0,
       needs_review: drafts.some((d) => d.status === "NEEDS_REVIEW"),
+      awaiting_approval: !business.do_not_contact && awaitsApproval(drafts),
       has_approved_draft: drafts.some((d) => d.status === "READY_TO_SEND"),
       top_personalization_score: personalizationScores.length > 0 ? Math.max(...personalizationScores) : null,
     }
@@ -394,6 +399,9 @@ export async function listBusinesses(
   }
   if (filters.needsReview) {
     items = items.filter((b) => b.needs_review)
+  }
+  if (filters.awaitingApproval) {
+    items = items.filter((b) => b.awaiting_approval)
   }
   if (filters.hasApprovedDraft) {
     items = items.filter((b) => b.has_approved_draft)

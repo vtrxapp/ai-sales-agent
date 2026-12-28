@@ -43,6 +43,7 @@ type SearchParams = {
   has_sales_strategy?: string
   has_draft?: string
   needs_review?: string
+  awaiting_approval?: string
   has_approved_draft?: string
   primary_opportunity_priority?: string
   min_personalization_score?: string
@@ -101,6 +102,7 @@ export default async function ProspectsPage({
       hasSalesStrategy: params.has_sales_strategy === "on",
       hasOutreachDraft: params.has_draft === "on",
       needsReview: params.needs_review === "on",
+      awaitingApproval: params.awaiting_approval === "on",
       hasApprovedDraft: params.has_approved_draft === "on",
       primaryOpportunityPriority,
       minPersonalizationScore: params.min_personalization_score ? Number(params.min_personalization_score) : undefined,
@@ -279,7 +281,11 @@ export default async function ProspectsPage({
                   </label>
                   <label className="flex items-center gap-2">
                     <Checkbox name="needs_review" defaultChecked={params.needs_review === "on"} />
-                    Needs review
+                    Message needs fixing
+                  </label>
+                  <label className="flex items-center gap-2">
+                    <Checkbox name="awaiting_approval" defaultChecked={params.awaiting_approval === "on"} />
+                    Message waiting for approval
                   </label>
                   <label className="flex items-center gap-2">
                     <Checkbox name="has_approved_draft" defaultChecked={params.has_approved_draft === "on"} />

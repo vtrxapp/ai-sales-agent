@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 
 import type { Database, Enums } from "@/lib/types/database.types"
+import { awaitsApproval } from "@/lib/outreach/versions"
 
 export type OverviewStats = {
   totalProducts: number
@@ -229,6 +230,29 @@ export async function getOutreachStats(supabase: SupabaseClient<Database>): Prom
     highPriorityOpportunities,
     ...sendStats,
   }
+}
+
+/**
+ * Businesses with a checked first message that only needs approving. Counts
+ * the same businesses as the Prospects filter `awaiting_approval=on`.
+ */
+export async function countAwaitingApproval(supabase: SupabaseClient<Database>): Promise<number> {
+  const { data, error } = await supabase
+    .from("outreach_drafts")
+    .select(
+      "business_id, status, validation_status, message_type, generated_at, sales_strategy_id, businesses(do_not_contact)"
+    )
+    .eq("message_type", "INITIAL_OUTREACH")
+    // Newest first, so if there are ever more rows than one answer can hold it is the oldest that are left out.
+    .order("generated_at", { ascending: false })
+  if (error) throw new Error(`Failed to load messages waiting for approval: ${error.message}`)
+
+  const byBusiness = new Map<string, typeof data>()
+  for (const draft of data) {
+    if (draft.businesses?.do_not_contact) continue
+    byBusiness.set(draft.business_id, [...(byBusiness.get(draft.business_id) ?? []), draft])
+  }
+  return [...byBusiness.values()].filter(awaitsApproval).length
 }
 
 export async function getPipelineStats(supabase: SupabaseClient<Database>): Promise<PipelineStats> {
