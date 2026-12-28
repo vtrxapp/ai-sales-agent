@@ -22,6 +22,8 @@ const variant = (value: string) => (VARIANT_LABELS[value as Enums<"outreach_vari
 const upperFirst = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 const opportunity = (value: string) => statusOf("opportunity", value).label
 
+const SOURCES: Record<string, string> = { ai_web_search: " from a lead search", manual: " by hand" }
+
 const RULES: [RegExp, (...parts: string[]) => string][] = [
   [/^"(.+)" moved from ([A-Z_]+) to ([A-Z_]+)\.$/, (name, from, to) =>
     `${name} moved from ${pipelineStatusLabel(from)} to ${pipelineStatusLabel(to)}.`],
@@ -57,6 +59,9 @@ const RULES: [RegExp, (...parts: string[]) => string][] = [
     `Reply from ${name} analysed: ${statusOf("intent", intent).label.toLowerCase()}.`],
   [/^An (inbound|unmatched) ([A-Z]+) message (.*)$/, (_kind, via, rest) =>
     `A ${via === "EMAIL" ? "new email" : `new ${channel(via)} message`} ${rest}`],
+  [/^"(.+)" was added \(source: (.+)\)\.$/, (name, source) => `${name} was added${SOURCES[source] ?? ""}.`],
+  [/^(Response|Outreach) draft edited by hand \(.*validation ([A-Z]+)\)\.$/, (kind, checks) =>
+    `${kind === "Response" ? "Reply" : "Message"} changed by hand (${checks === "PASSED" ? "passed the checks" : "needs fixing"}).`],
   [/^"(.+)" marked Do Not Contact([\s\S]*)$/, (name, why) => `${name} marked as do not contact${why}`],
   [/^"(.+)" is no longer marked Do Not Contact\.$/, (name) => `${name} is no longer marked as do not contact.`],
 ]

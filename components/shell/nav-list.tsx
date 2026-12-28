@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation"
 import { ChevronDown } from "lucide-react"
 
 import { NavPending } from "@/components/shell/nav-pending"
-import { isCurrent, type NavGroup, type NavItem } from "@/lib/nav"
+import { isCurrent, NAV_GROUPS, type NavGroup, type NavItem } from "@/lib/nav"
 import { useRepliesCount } from "@/lib/replies-count"
 import { cn } from "@/lib/utils"
 
@@ -45,7 +45,7 @@ function NavRow({ item, ahead }: { item: NavItem; ahead: boolean }) {
 }
 
 /** The menu's groups, the same in the sidebar and under "More" on a phone. */
-export function NavList({ groups }: { groups: NavGroup[] }) {
+export function NavList({ groups = NAV_GROUPS }: { groups?: NavGroup[] }) {
   const pathname = usePathname()
   return (
     <ul className="flex flex-col gap-4">

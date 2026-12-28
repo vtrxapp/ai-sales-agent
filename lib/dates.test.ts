@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { harareDate, harareDateTime, harareDayName, harareTime } from "./dates"
+import { harareDate, harareDateTime, harareDayName, harareTime, harareWhen } from "./dates"
 
 describe("Harare dates", () => {
   it("shows Harare time, two hours ahead of UTC", () => {
@@ -28,5 +28,13 @@ describe("Harare dates", () => {
   it("is empty for a missing or broken date", () => {
     expect(harareDateTime(null)).toBe("")
     expect(harareDate("not a date")).toBe("")
+  })
+
+  it("says when in one phrase", () => {
+    const now = new Date("2026-12-28T10:00:00Z")
+    expect(harareWhen("2026-12-28T06:05:00Z", now)).toBe("Today, 8:05 AM")
+    expect(harareWhen("2026-12-27T06:00:00Z", now)).toBe("Yesterday, 8 AM")
+    expect(harareWhen("2026-12-16T06:05:00Z", now)).toBe("16 Dec 2026, 8:05 AM")
+    expect(harareWhen(null, now)).toBe("")
   })
 })

@@ -47,3 +47,8 @@ export function harareDayName(value: string | Date, now: Date = new Date()): str
   if (day === harareDate(new Date(now.getTime() - 24 * 60 * 60 * 1000))) return "Yesterday"
   return day
 }
+
+/** "Today, 8:05 AM", "Yesterday, 8 AM" or "16 Dec 2026, 8:05 AM". */
+export function harareWhen(value: string | Date | null | undefined, now: Date = new Date()): string {
+  return value && harareDate(value) ? `${harareDayName(value, now)}, ${harareTime(value)}` : ""
+}

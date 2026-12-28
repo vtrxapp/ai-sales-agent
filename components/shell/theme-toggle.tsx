@@ -48,7 +48,7 @@ export function ThemeToggle({ className }: { className?: string }) {
   const choice = useSyncExternalStore(subscribe, readChoice, () => "system" as ThemeChoice)
 
   return (
-    <div role="group" aria-label="Light or dark" className={cn("grid grid-cols-3 rounded-full bg-tint p-1", className)}>
+    <div role="group" aria-label="Light or dark" className={cn("grid grid-cols-3 rounded-full bg-ink/7 p-1", className)}>
       {OPTIONS.map(({ value, label, name }) => (
         <button
           key={value}

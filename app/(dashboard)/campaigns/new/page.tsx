@@ -16,7 +16,7 @@ export default async function NewCampaignPage({
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">New campaign</h1>
         <p className="text-sm text-muted-foreground">
-          Campaigns start as drafts. You can activate them once they&apos;re ready.
+          A new campaign is saved as a draft. Changing that isn&apos;t built yet.
         </p>
       </div>
       <CampaignForm products={products} defaultProductId={product} />

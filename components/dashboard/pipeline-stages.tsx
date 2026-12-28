@@ -14,16 +14,16 @@ export function PipelineStages({ counts }: { counts: Record<Enums<"pipeline_stat
         <li key={status}>
           <Link
             href={`/prospects?status=${status}`}
-            className="grid grid-cols-[6.5rem_1fr_2rem] items-center gap-3 rounded-lg px-2 py-2 text-sm transition-colors hover:bg-muted"
+            className="press grid min-h-11 grid-cols-[6.75rem_1fr_2.5rem] items-center gap-3 rounded-item px-2 text-body hover:bg-paper"
           >
-            <span className="text-muted-foreground">{pipelineStatusLabel(status)}</span>
-            <span aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-muted">
+            <span>{pipelineStatusLabel(status)}</span>
+            <span aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-tint">
               <span
-                className="block h-full rounded-full bg-chart-1"
+                className="block h-full rounded-full bg-solid"
                 style={{ width: `${(counts[status] / max) * 100}%` }}
               />
             </span>
-            <span className="text-right font-medium tabular-nums">{counts[status]}</span>
+            <span className="text-right font-semibold tabular-nums">{counts[status]}</span>
           </Link>
         </li>
       ))}

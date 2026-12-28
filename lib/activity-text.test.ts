@@ -24,6 +24,11 @@ describe("readableActivity", () => {
     ["Sample Bakery replied via WHATSAPP.", "Sample Bakery replied via WhatsApp."],
     ["Reply from Sample Bakery classified as REQUEST_FOR_PRICING (positive, high urgency).", "Reply from Sample Bakery analysed: asks for a price."],
     ['"Sample Bakery" marked Do Not Contact: asked us to stop', "Sample Bakery marked as do not contact: asked us to stop"],
+    ['"Sample Bakery" was added (source: ai_web_search).', "Sample Bakery was added from a lead search."],
+    ['"Sample Bakery" was added (source: manual).', "Sample Bakery was added by hand."],
+    ['"Sample Bakery" was added (source: import).', "Sample Bakery was added."],
+    ["Response draft edited by hand (validation PASSED).", "Reply changed by hand (passed the checks)."],
+    ["Outreach draft edited by hand (personalization 80/100, validation FAILED).", "Message changed by hand (needs fixing)."],
   ])("%s", (stored, shown) => {
     expect(readableActivity(stored)).toBe(shown)
   })
