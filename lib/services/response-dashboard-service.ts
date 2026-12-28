@@ -115,6 +115,13 @@ export async function listConversationsForBusiness(
   }))
 }
 
+/** Businesses waiting for a reply, counted once each, as on Overview and in the Replies filter. */
+export async function countBusinessesNeedingReply(supabase: SupabaseClient<Database>): Promise<number> {
+  const { data, error } = await supabase.from("conversations").select("business_id").eq("status", "WAITING_FOR_US")
+  if (error) throw new Error(`Failed to count businesses waiting for a reply: ${error.message}`)
+  return new Set(data.map((row) => row.business_id)).size
+}
+
 export async function countConversationsNeedingResponse(supabase: SupabaseClient<Database>): Promise<number> {
   const { count, error } = await supabase
     .from("conversations")

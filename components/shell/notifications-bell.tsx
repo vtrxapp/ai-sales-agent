@@ -3,10 +3,12 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
-import { Activity, Bell, Loader2, MessageSquare } from "lucide-react"
+import { Bell } from "lucide-react"
 
+import { Dots } from "@/components/ui/dots"
+import { harareDayName, harareTime } from "@/lib/dates"
 import { countUnseen, isUnseen, type NotificationItem } from "@/lib/notifications"
-import { timeAgo } from "@/lib/time-ago"
+import { setRepliesCount } from "@/lib/replies-count"
 import { cn } from "@/lib/utils"
 
 const LAST_SEEN_KEY = "notifications-last-seen"
@@ -52,6 +54,7 @@ export function NotificationsBell() {
   const [seenAtOpen, setSeenAtOpen] = useState<string | null>(null)
   const lastSeen = useSyncExternalStore(subscribeLastSeen, readLastSeen, () => null)
   const rootRef = useRef<HTMLDivElement>(null)
+  const buttonRef = useRef<HTMLButtonElement>(null)
   const pathname = usePathname()
   const router = useRouter()
   const knownIds = useRef<Set<string> | null>(null)
@@ -66,8 +69,9 @@ export function NotificationsBell() {
         return
       }
       if (!res.ok || !res.headers.get("content-type")?.includes("application/json")) throw new Error()
-      const body = (await res.json()) as { items: NotificationItem[] }
+      const body = (await res.json()) as { items: NotificationItem[]; needsReply?: number | null }
       setItems(body.items)
+      if (typeof body.needsReply === "number") setRepliesCount(body.needsReply)
       // Something new happened (e.g. a reply came in): reload the pages kept
       // in memory so they don't show yesterday's news.
       const known = knownIds.current
@@ -105,6 +109,12 @@ export function NotificationsBell() {
     setOpen(false)
   }
 
+  // Leaving a conversation: you may just have answered it, so count again.
+  useEffect(() => {
+    if (!pathname.startsWith("/responses/")) return
+    return () => void load()
+  }, [pathname, load])
+
   // Close on outside click or Escape.
   useEffect(() => {
     if (!open) return
@@ -112,7 +122,9 @@ export function NotificationsBell() {
       if (!rootRef.current?.contains(event.target as Node)) setOpen(false)
     }
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false)
+      if (event.key !== "Escape") return
+      setOpen(false)
+      buttonRef.current?.focus()
     }
     document.addEventListener("pointerdown", onPointer)
     document.addEventListener("keydown", onKey)
@@ -136,20 +148,27 @@ export function NotificationsBell() {
   }
 
   const visible = (items ?? []).filter((item) => filter === "all" || item.kind === filter)
+  const days: { name: string; items: NotificationItem[] }[] = []
+  for (const item of visible) {
+    const name = harareDayName(item.at)
+    if (days.at(-1)?.name === name) days.at(-1)?.items.push(item)
+    else days.push({ name, items: [item] })
+  }
 
   return (
     <div ref={rootRef} className="relative">
       <button
+        ref={buttonRef}
         type="button"
         onClick={toggle}
         aria-expanded={open}
         aria-haspopup="dialog"
         aria-label={unseen > 0 ? `Notifications, ${unseen} new` : "Notifications"}
-        className="relative flex size-9 items-center justify-center rounded-md text-muted-foreground transition-[color,background-color,transform] hover:bg-muted hover:text-foreground active:scale-[0.94] motion-reduce:active:scale-100"
+        className="icon-button relative flex size-11 items-center justify-center rounded-full bg-white/10 text-on-night hover:bg-white/15 lg:bg-card lg:text-ink lg:hover:bg-tint"
       >
-        <Bell className="size-5" />
+        <Bell aria-hidden className="size-5" />
         {unseen > 0 && (
-          <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-semibold leading-none text-destructive-foreground ring-2 ring-card">
+          <span className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1 text-xs font-semibold text-on-accent tabular-nums">
             {unseen > 9 ? "9+" : unseen}
           </span>
         )}
@@ -159,88 +178,94 @@ export function NotificationsBell() {
         <div
           role="dialog"
           aria-label="Notifications"
-          className="fixed inset-x-4 top-[calc(4rem+env(safe-area-inset-top))] z-50 flex max-h-[min(32rem,calc(100dvh-5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom)))] flex-col sm:absolute sm:inset-x-auto sm:right-0 sm:top-11 sm:w-96 overflow-hidden rounded-container border border-border bg-popover text-popover-foreground shadow-xl"
+          className="on-light fixed inset-x-4 top-[calc(4.5rem+env(safe-area-inset-top))] z-50 flex max-h-[min(34rem,calc(100dvh-6rem-env(safe-area-inset-top)-env(safe-area-inset-bottom)))] animate-rise flex-col overflow-hidden rounded-card bg-card text-ink shadow-float sm:absolute sm:inset-x-auto sm:top-13 sm:right-0 sm:w-96"
         >
-          <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
-            <h2 className="text-sm font-semibold">Notifications</h2>
-            <div className="flex items-center gap-1" role="tablist" aria-label="Show">
+          <div className="flex items-center justify-between gap-2 px-5 pt-4 pb-2">
+            <h2 className="text-heading font-semibold">Notifications</h2>
+            <div className="flex items-center gap-1" role="group" aria-label="Show">
+              {loading && (
+                <span role="status" className="text-quiet">
+                  <Dots />
+                  <span className="sr-only">Checking for new ones</span>
+                </span>
+              )}
               {(["all", "reply"] as const).map((value) => (
                 <button
                   key={value}
                   type="button"
-                  role="tab"
-                  aria-selected={filter === value}
+                  aria-pressed={filter === value}
                   onClick={() => setFilter(value)}
                   className={cn(
-                    "rounded-full px-2.5 py-1 text-xs font-medium transition-colors",
-                    filter === value ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"
+                    "min-h-11 rounded-full px-3.5 text-note font-semibold",
+                    filter === value ? "bg-solid text-on-solid" : "text-ink hover:bg-ink/7"
                   )}
                 >
                   {value === "all" ? "All" : "Replies"}
                 </button>
               ))}
-              {loading && <Loader2 aria-label="Refreshing" className="ml-1 size-3.5 animate-spin text-muted-foreground" />}
             </div>
           </div>
 
-          <div className="flex-1 overflow-y-auto">
+          <div className="flex-1 overflow-y-auto overscroll-contain px-2 pb-2">
             {items === null && !error ? (
-              <div className="flex flex-col gap-3 p-4" aria-hidden>
+              <div className="flex flex-col gap-3 p-3" aria-hidden>
                 {[0, 1, 2].map((i) => (
-                  <div key={i} className="skeleton h-10 w-full" />
+                  <div key={i} className="skeleton h-12 w-full" />
                 ))}
               </div>
             ) : error && items === null ? (
-              <p className="p-4 text-sm text-muted-foreground">Couldn&apos;t load notifications. They&apos;ll retry in a minute.</p>
+              <p className="p-3 text-body text-quiet">
+                Couldn&apos;t load your notifications. They&apos;ll try again in a minute.
+              </p>
             ) : visible.length === 0 ? (
-              <p className="p-4 text-sm text-muted-foreground">
-                {filter === "reply" ? "No replies yet." : "Nothing yet. New replies and activity will show here."}
+              <p className="p-3 text-body text-quiet">
+                {filter === "reply" ? "No replies yet." : "Nothing yet. New replies and activity show here."}
               </p>
             ) : (
-              <ul className="divide-y divide-border">
-                {visible.map((item) => {
-                  const Icon = item.kind === "reply" ? MessageSquare : Activity
-                  const fresh = isUnseen(item, seenAtOpen)
-                  const body = (
-                    <>
-                      <span
-                        className={cn(
-                          "mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full",
-                          item.kind === "reply" ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"
-                        )}
-                      >
-                        <Icon className="size-3.5" />
-                      </span>
-                      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                        <span className={cn("text-sm", fresh ? "font-semibold" : "font-medium")}>{item.title}</span>
-                        {item.detail && <span className="line-clamp-2 text-xs text-muted-foreground">{item.detail}</span>}
-                        <span className="text-[11px] text-muted-foreground">{timeAgo(item.at)}</span>
-                      </span>
-                      {fresh && <span aria-label="New" className="mt-2 size-2 shrink-0 rounded-full bg-primary" />}
-                    </>
-                  )
-                  return (
-                    <li key={item.id}>
-                      {item.href ? (
-                        <Link href={item.href} className="flex items-start gap-3 px-4 py-3 transition-colors hover:bg-muted">
-                          {body}
-                        </Link>
-                      ) : (
-                        <div className="flex items-start gap-3 px-4 py-3">{body}</div>
-                      )}
-                    </li>
-                  )
-                })}
-              </ul>
+              days.map((day) => (
+                <section key={day.name} aria-label={day.name}>
+                  <h3 className="px-3 pt-3 pb-1 text-note font-medium text-quiet">{day.name}</h3>
+                  <ul>
+                    {day.items.map((item) => {
+                      const fresh = isUnseen(item, seenAtOpen)
+                      const body = (
+                        <>
+                          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                            <span className={cn("text-body wrap-anywhere", fresh && "font-semibold")}>{item.title}</span>
+                            {item.detail && <span className="line-clamp-2 text-note text-quiet">{item.detail}</span>}
+                            <span className="text-note text-quiet">{harareTime(item.at)}</span>
+                          </span>
+                          {fresh && (
+                            <span className="mt-1.5 size-2.5 shrink-0 rounded-full bg-link">
+                              <span className="sr-only">New</span>
+                            </span>
+                          )}
+                        </>
+                      )
+                      return (
+                        <li key={item.id}>
+                          {item.href ? (
+                            <Link href={item.href} className="flex items-start gap-3 rounded-item px-3 py-2.5 hover:bg-paper">
+                              {body}
+                            </Link>
+                          ) : (
+                            <div className="flex items-start gap-3 px-3 py-2.5">{body}</div>
+                          )}
+                        </li>
+                      )
+                    })}
+                  </ul>
+                </section>
+              ))
             )}
           </div>
 
-          <div className="flex items-center justify-between border-t border-border px-4 py-2.5 text-xs">
-            <Link href="/responses" className="font-medium text-primary hover:underline">
+          <div className="flex items-center justify-between gap-3 border-t border-hairline px-5 py-1 text-note font-semibold text-link">
+            <Link href="/responses" className="inline-flex min-h-11 items-center hover:text-link-hover">
               All replies
             </Link>
-            <Link href="/overview#activity" className="text-muted-foreground hover:text-foreground hover:underline">
-              Full activity on Overview
+            <Link href="/overview#activity" className="inline-flex min-h-11 items-center hover:text-link-hover">
+              All activity
             </Link>
           </div>
         </div>

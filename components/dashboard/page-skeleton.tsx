@@ -5,7 +5,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 // its data, so a click never looks like it did nothing.
 export function PageSkeleton() {
   return (
-    <div role="status" aria-live="polite" className="flex flex-col gap-6">
+    <div role="status" aria-live="polite" className="loading-outline flex flex-col gap-6">
       <span className="sr-only">Loading…</span>
       <div className="flex flex-col gap-2">
         <Skeleton className="h-7 w-56" />

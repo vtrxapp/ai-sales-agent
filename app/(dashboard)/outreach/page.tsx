@@ -6,7 +6,7 @@ import { listAllSendAttempts } from "@/lib/services/outreach-send-service"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table"
-import { StepHint } from "@/components/dashboard/step-hint"
+import { LoopLine } from "@/components/shell/loop-line"
 import { harareDateTime } from "@/lib/dates"
 
 export default async function OutreachPage() {
@@ -28,10 +28,10 @@ export default async function OutreachPage() {
         </p>
       </div>
 
-      <StepHint steps={[6]}>
+      <LoopLine at={["send"]}>
         To send a message, open a prospect, go to its Outreach tab, approve a draft and click Send. Check here
         afterwards to confirm it went out.
-      </StepHint>
+      </LoopLine>
 
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
         <Card>

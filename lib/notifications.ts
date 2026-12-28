@@ -1,3 +1,5 @@
+import { readableActivity } from "@/lib/activity-text"
+
 // Pure logic behind the top-bar notifications bell: merge recent replies and
 // activity into one newest-first list, and count what's new since last look.
 
@@ -75,7 +77,7 @@ export function buildNotifications(
     .map((row) => ({
       id: `activity:${row.id}`,
       kind: "activity",
-      title: row.description,
+      title: readableActivity(row.description),
       detail: null,
       href: activityHref(row),
       at: row.created_at,

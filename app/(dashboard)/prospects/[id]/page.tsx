@@ -26,7 +26,7 @@ import { GenerateOutreachAction } from "@/components/prospects/generate-outreach
 import { OutreachDraftCard } from "@/components/prospects/outreach-draft-card"
 import { DoNotContactControl } from "@/components/prospects/do-not-contact-control"
 import { pipelineStatusLabel, leadClassificationLabel } from "@/lib/labels"
-import { StepHint } from "@/components/dashboard/step-hint"
+import { LoopLine } from "@/components/shell/loop-line"
 import { harareDate, harareDateTime } from "@/lib/dates"
 
 // Website audits chain up to 3 sequential AI calls (research + audit
@@ -222,10 +222,10 @@ export default async function ProspectDetailPage({
         </div>
       </div>
 
-      <StepHint steps={[4, 5, 6]}>
+      <LoopLine at={["study", "write", "approve", "send"]}>
         Use the numbered buttons above to learn about this business. When you&apos;re happy it&apos;s a good fit, open
         the Outreach tab, choose Write message, read and edit the draft, approve it, then send it.
-      </StepHint>
+      </LoopLine>
 
       <div className="flex flex-wrap gap-1 rounded-xl border border-border p-0.5 sm:w-fit">
         {PROSPECT_TABS.map((t) => (

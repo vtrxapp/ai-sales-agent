@@ -12,7 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Suggestions, type Suggestion } from "@/components/dashboard/suggestions"
 import { AssignUnmatchedMessageForm } from "@/components/responses/assign-unmatched-message-form"
 import { pipelineStatusLabel } from "@/lib/labels"
-import { StepHint } from "@/components/dashboard/step-hint"
+import { LoopLine } from "@/components/shell/loop-line"
 import { harareDateTime } from "@/lib/dates"
 
 type SearchParams = {
@@ -104,10 +104,10 @@ export default async function ResponsesPage({ searchParams }: { searchParams: Pr
         </p>
       </div>
 
-      <StepHint steps={[6]}>
+      <LoopLine at={["reply"]}>
         Email replies to your outreach appear here within a minute or two, with an AI summary of what the person
         wants. Open a conversation to write a reply - you approve it before it&apos;s sent.
-      </StepHint>
+      </LoopLine>
 
       <Suggestions items={suggestions} />
 

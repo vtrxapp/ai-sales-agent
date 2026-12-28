@@ -1,8 +1,8 @@
 "use client"
 
-import { useEffect, useSyncExternalStore } from "react"
+import { useEffect, useSyncExternalStore, useTransition } from "react"
 
-import { PulsingLogo } from "@/components/shell/launch-screen"
+import { LogoMark } from "@/components/brand/logo"
 import { Button } from "@/components/ui/button"
 
 function subscribe(callback: () => void) {
@@ -21,6 +21,7 @@ export function useIsOffline() {
 /** Shown when a page couldn't load: says why, and retries by itself once back online. */
 export function ErrorScreen({ error, retry }: { error: Error; retry: () => void }) {
   const offline = useIsOffline()
+  const [pending, startTransition] = useTransition()
 
   useEffect(() => {
     console.error(error)
@@ -33,18 +34,20 @@ export function ErrorScreen({ error, retry }: { error: Error; retry: () => void 
 
   return (
     <div role="alert" className="flex min-h-[70dvh] flex-1 flex-col items-center justify-center gap-8 p-6 text-center">
-      <PulsingLogo className={offline ? "grayscale" : undefined} />
+      <LogoMark className="h-12" />
       <div className="flex max-w-sm flex-col gap-2">
-        <h1 className="text-xl font-semibold tracking-tight">
+        <h1 className="text-panel font-semibold">
           {offline ? "No internet connection" : "This page didn\u2019t load"}
         </h1>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-body text-quiet">
           {offline
             ? "Check your Wi-Fi or mobile data. This page will come back by itself once you\u2019re online."
             : "The connection may have been slow or something went wrong on our side. Your saved work is safe."}
         </p>
       </div>
-      <Button onClick={() => retry()}>Try again</Button>
+      <Button loading={pending} onClick={() => startTransition(() => retry())}>
+        Try again
+      </Button>
     </div>
   )
 }

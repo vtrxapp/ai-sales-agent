@@ -20,7 +20,7 @@ import {
   ViewLink,
 } from "@/components/prospects/prospect-filters"
 import { leadClassificationLabel } from "@/lib/labels"
-import { StepHint } from "@/components/dashboard/step-hint"
+import { LoopLine } from "@/components/shell/loop-line"
 
 type SearchParams = {
   q?: string
@@ -132,10 +132,10 @@ export default async function ProspectsPage({
         </div>
       </div>
 
-      <StepHint steps={[3, 4]}>
+      <LoopLine at={["study"]}>
         Everyone you&apos;ve saved. Open a business to research it, check its website and score it, then set its stage
         (for example &quot;Good fit&quot;) so you know who to contact first.
-      </StepHint>
+      </LoopLine>
 
       <SavedNote />
 

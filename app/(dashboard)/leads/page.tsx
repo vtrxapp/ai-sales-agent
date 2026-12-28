@@ -4,7 +4,7 @@ import { listRecentLeadSearches, toView } from "@/lib/services/lead-search-servi
 import { LeadsWorkspace } from "@/components/leads/leads-workspace"
 import { QuickAddForm } from "@/components/leads/quick-add-form"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { StepHint } from "@/components/dashboard/step-hint"
+import { LoopLine } from "@/components/shell/loop-line"
 
 export default async function LeadsPage({
   searchParams,
@@ -26,10 +26,10 @@ export default async function LeadsPage({
         </p>
       </div>
 
-      <StepHint steps={[1, 2]}>
+      <LoopLine at={["find", "review"]}>
         Describe the businesses you want, then check the list the AI finds. Tick the good ones and save them -
         nothing is contacted at this stage.
-      </StepHint>
+      </LoopLine>
 
       <LeadsWorkspace initialQuery={q} recent={recent} />
 
