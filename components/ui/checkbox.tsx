@@ -15,7 +15,7 @@ function Checkbox({
       data-slot="checkbox"
       className={cn(
         // The square is 22px; the invisible edge around it makes it 44px to tap.
-        "peer relative size-[22px] shrink-0 rounded-[7px] border-2 border-ink/45 bg-card after:absolute after:-inset-3 disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:border-solid data-[state=checked]:bg-solid data-[state=checked]:text-on-solid data-[state=indeterminate]:border-solid data-[state=indeterminate]:bg-solid data-[state=indeterminate]:text-on-solid",
+        "peer relative size-[22px] shrink-0 rounded-[7px] border-2 border-ink/45 bg-card after:absolute after:-inset-[13px] disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:border-solid data-[state=checked]:bg-solid data-[state=checked]:text-on-solid data-[state=indeterminate]:border-solid data-[state=indeterminate]:bg-solid data-[state=indeterminate]:text-on-solid",
         className
       )}
       {...props}

@@ -1,14 +1,15 @@
-import { FileSignature } from "lucide-react"
-
-import { PhaseStub } from "@/components/dashboard/phase-stub"
+import { NotBuilt } from "@/components/dashboard/not-built"
 
 export default function SignaturesPage() {
   return (
-    <PhaseStub
+    <NotBuilt
       title="Signatures"
-      icon={FileSignature}
-      phase={6}
-      description="This section will track sign-ups and supporters, with their consent. It isn't built yet."
+      will="This will keep track of sign-ups and supporters, with their consent."
+      meanwhile={{
+        text: "For now, a campaign can say that collecting signatures is what it is for.",
+        href: "/campaigns",
+        label: "Open Campaigns",
+      }}
     />
   )
 }
