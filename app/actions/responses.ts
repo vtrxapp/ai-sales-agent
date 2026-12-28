@@ -263,7 +263,7 @@ export async function assignUnmatchedMessageAction(
   const messageId = formData.get("message_id")
   const businessId = formData.get("business_id")
   if (typeof messageId !== "string" || typeof businessId !== "string" || businessId.trim().length === 0) {
-    return { error: "Choose a business to assign this message to." }
+    return { error: "Choose a business first." }
   }
 
   try {
@@ -295,7 +295,7 @@ export async function assignUnmatchedMessageAction(
       .select("*")
     if (updateError) throw new Error(updateError.message)
     const assigned = assignedRows?.[0]
-    if (!assigned) return { error: "This message has already been assigned to a business." }
+    if (!assigned) return { error: "This message was already added to a business." }
 
     // Auto-matched messages are analysed by the webhook; a manually
     // assigned one previously never was, so it sat at "PENDING" forever.
@@ -335,5 +335,5 @@ export async function assignUnmatchedMessageAction(
   }
 
   revalidatePath("/responses")
-  return { success: "Message assigned. Its AI analysis will appear in a few seconds - refresh to see it." }
+  return { success: "Added to the business. Reload in a few seconds to see what they want." }
 }
