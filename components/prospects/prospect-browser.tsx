@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation"
 import { X } from "lucide-react"
 
 import { BoardView } from "@/components/prospects/board-view"
+import { useBulkJob } from "@/components/prospects/bulk-bar"
 import { ProspectList } from "@/components/prospects/prospect-list"
 import { Button } from "@/components/ui/button"
 import { Empty, Notice } from "@/components/ui/page"
@@ -23,6 +24,7 @@ const STAGES = Constants.public.Enums.pipeline_status
 // from that list. Nothing is loaded again.
 export function ProspectBrowser({ businesses }: { businesses: ProspectRow[] }) {
   const params = useSearchParams()
+  const bulk = useBulkJob()
   const { status, view, hasAnyFilter } = readProspectView(params)
   const board = view === "board"
   const shown = useMemo(
@@ -55,7 +57,7 @@ export function ProspectBrowser({ businesses }: { businesses: ProspectRow[] }) {
         board ? (
           <BoardView businesses={shown} only={status} phoneStage={phoneStage} />
         ) : (
-          <ProspectList businesses={shown} />
+          <ProspectList businesses={shown} bulk={bulk} />
         )
       ) : (
         <div className="rounded-card bg-card p-5 sm:p-6">
@@ -100,11 +102,13 @@ function SavedNote() {
 function InstantLink({
   href,
   active,
+  onShow,
   className,
   children,
 }: {
   href: string
   active: boolean
+  onShow?: boolean
   className: string
   children: ReactNode
 }) {
@@ -115,7 +119,7 @@ function InstantLink({
     if (!active) window.history.pushState(null, "", href)
   }
   return (
-    <a href={href} onClick={onClick} aria-current={active ? "true" : undefined} className={className}>
+    <a href={href} onClick={onClick} aria-current={active ? "true" : undefined} data-on-show={onShow || undefined} className={className}>
       {children}
     </a>
   )
@@ -136,9 +140,12 @@ function StageChips({
   // On a phone the chips are one row that slides; keep the chosen one in it.
   useEffect(() => {
     const list = strip.current
-    const chosen = list?.querySelector<HTMLElement>('[aria-current="true"]')
+    // "All" is hidden on a phone's board, where the stage on show stands in for it.
+    const chosen = [...(list?.querySelectorAll<HTMLElement>("[data-on-show], [aria-current]") ?? [])].find(
+      (chip) => chip.offsetWidth > 0
+    )
     if (list && chosen) list.scrollLeft = chosen.offsetLeft - (list.clientWidth - chosen.offsetWidth) / 2
-  }, [current])
+  }, [current, phoneBoardStage])
 
   const counts = useMemo(() => {
     const result: Partial<Record<Enums<"pipeline_status">, number>> = {}
@@ -159,6 +166,7 @@ function StageChips({
             // A phone's board always shows one stage, so "All" has no place there.
             <li key={stage ?? "all"} className={cn("shrink-0", phoneBoardStage && !stage && "max-md:hidden")}>
               <InstantLink
+                onShow={phoneOnly}
                 href={prospectHref(params, "status", stage)}
                 active={active}
                 className={cn(

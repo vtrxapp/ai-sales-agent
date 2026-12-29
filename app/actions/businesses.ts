@@ -235,7 +235,7 @@ export async function bulkUpdateStatusAction(
   const stage = pipelineStatusLabel(status)
   if (succeeded < ids.length) {
     return {
-      error: `Moved ${succeeded} of ${plural(ids.length, "business", "businesses")} to ${stage}. The rest are where they were. Try again for those.`,
+      error: `Moved ${succeeded} of ${plural(ids.length, "business", "businesses")} to ${stage}. Check the stage of the others, then try again if you need to.`,
     }
   }
   return { summary: `Moved ${plural(succeeded, "business", "businesses")} to ${stage}` }

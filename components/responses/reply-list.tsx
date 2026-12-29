@@ -141,6 +141,8 @@ function Row({ row }: { row: ReplyRow }) {
           <span className="mt-2.5 flex flex-wrap items-center gap-2">
             <StatusChip status={statusOf("conversation", row.status)} />
             {meaning && <StatusChip status={meaning} />}
+            {/* Analysing it again failed: the meaning above is from the time before. */}
+            {row.intent && row.analysis === "FAILED" && <StatusChip status={statusOf("analysis", "FAILED")} />}
           </span>
           <span className="mt-2 block text-note text-quiet">
             {replyFacts(row)}.{row.next && row.status !== "DO_NOT_CONTACT" && ` Suggested: ${row.next.replace(/\.$/, "")}.`}

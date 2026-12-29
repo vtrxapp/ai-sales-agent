@@ -1,6 +1,6 @@
 "use client"
 
-import { startTransition, useActionState, useId, useState } from "react"
+import { useId, useRef, useState, useTransition } from "react"
 import { X } from "lucide-react"
 import { toast } from "sonner"
 
@@ -8,7 +8,6 @@ import {
   bulkResearchAction,
   bulkScoreAction,
   bulkUpdateStatusAction,
-  type BulkActionState,
 } from "@/app/actions/businesses"
 import { Button } from "@/components/ui/button"
 import { ConfirmDialog } from "@/components/ui/dialog"
@@ -24,19 +23,43 @@ const MAX_AI = 10
 const JOBS = { research: bulkResearchAction, score: bulkScoreAction, stage: bulkUpdateStatusAction }
 type Job = keyof typeof JOBS
 
+/**
+ * One job at a time. This belongs to the page, not the bar or the list: both
+ * go away when the last tick is removed or the board is opened, and a job that
+ * was forgotten then could be started, and paid for, a second time.
+ */
+export function useBulkJob() {
+  const [running, setRunning] = useState<{ job: Job; count: number } | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [, startTransition] = useTransition()
+  const busy = useRef(false)
+
+  const start = (job: Job, data: FormData) => {
+    if (busy.current) return
+    busy.current = true
+    setError(null)
+    setRunning({ job, count: data.getAll("business_ids").length })
+    startTransition(async () => {
+      try {
+        const result = await JOBS[job](null, data)
+        if (result?.summary) toast.success(result.summary)
+        setError(result?.error ?? null)
+      } finally {
+        busy.current = false
+        setRunning(null)
+      }
+    })
+  }
+
+  return { running, error, start, clearError: () => setError(null) }
+}
+export type BulkJob = ReturnType<typeof useBulkJob>
+
 /** What can be done with the businesses that are ticked, and what it costs, before the tap. */
-export function BulkBar({ ids, onClear }: { ids: string[]; onClear: () => void }) {
-  const [state, run, pending] = useActionState(
-    async (_: BulkActionState, { job, data }: { job: Job; data: FormData }) => {
-      const result = await JOBS[job](null, data)
-      // Said here, not in an effect: when a stage is on show, the businesses
-      // just moved out of it leave the list, and this bar goes with them.
-      if (result?.summary) toast.success(result.summary)
-      return result
-    },
-    null
-  )
-  const [job, setJob] = useState<Job | null>(null)
+export function BulkBar({ ids, bulk, onClear }: { ids: string[]; bulk: BulkJob; onClear: () => void }) {
+  const { running, error } = bulk
+  const job = running?.job
+  const pending = running !== null
   const [choosing, setChoosing] = useState(false)
   const [stage, setStage] = useState("")
   const stageId = useId()
@@ -45,21 +68,22 @@ export function BulkBar({ ids, onClear }: { ids: string[]; onClear: () => void }
     const data = new FormData()
     for (const id of ids) data.append("business_ids", id)
     if (next === "stage") data.set("status", stage)
-    setJob(next)
-    startTransition(() => run({ job: next, data }))
+    bulk.start(next, data)
   }
 
   const tooMany = ids.length > MAX_AI
+  const none = ids.length === 0
   const businesses = plural(ids.length, "business", "businesses")
+  const chosen = none ? "None selected" : `${ids.length} selected`
 
   return (
     <>
-    <InkBar label={`${ids.length} selected`}>
+    <InkBar label={chosen}>
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
         <div className="min-w-0 flex-1 basis-64">
           <div className="flex items-center justify-between gap-3 sm:justify-start">
             <p role="status" className="text-row font-semibold tabular-nums">
-              {ids.length} selected
+              {chosen}
             </p>
             <button
               type="button"
@@ -72,11 +96,13 @@ export function BulkBar({ ids, onClear }: { ids: string[]; onClear: () => void }
             </button>
           </div>
           <p className="text-note text-on-night-quiet">
-            {pending && job !== "stage"
-              ? `${job === "research" ? "Researching" : "Scoring"} ${businesses}, one after another. Keep this page open.`
-              : tooMany
-                ? `Research and Score take up to ${MAX_AI} at a time. Untick ${ids.length - MAX_AI} to use them.`
-                : `Research and Score use paid AI for ${ids.length === 1 ? "this business" : `each of the ${ids.length}`}. Up to ${MAX_AI} at a time.`}
+            {running
+              ? `${running.job === "research" ? "Researching" : running.job === "score" ? "Scoring" : "Moving"} ${plural(running.count, "business", "businesses")}, one after another. Keep this page open.`
+              : none
+                ? "Select businesses to try again."
+                : tooMany
+                  ? `Research and Score take up to ${MAX_AI} at a time. Untick ${ids.length - MAX_AI} to use them.`
+                  : `Research and Score use paid AI for ${ids.length === 1 ? "this business" : `each of the ${ids.length}`}. Up to ${MAX_AI} at a time.`}
           </p>
         </div>
         <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
@@ -84,7 +110,7 @@ export function BulkBar({ ids, onClear }: { ids: string[]; onClear: () => void }
             type="button"
             variant="onInk"
             loading={pending && job === "research"}
-            disabled={pending || tooMany}
+            disabled={pending || none || tooMany}
             onClick={() => start("research")}
           >
             {pending && job === "research" ? "Researching" : "Research"}
@@ -93,7 +119,7 @@ export function BulkBar({ ids, onClear }: { ids: string[]; onClear: () => void }
             type="button"
             variant="onInk"
             loading={pending && job === "score"}
-            disabled={pending || tooMany}
+            disabled={pending || none || tooMany}
             onClick={() => start("score")}
           >
             {pending && job === "score" ? "Scoring" : "Score"}
@@ -103,7 +129,7 @@ export function BulkBar({ ids, onClear }: { ids: string[]; onClear: () => void }
             variant="onInk"
             className="max-sm:col-span-2"
             loading={pending && job === "stage"}
-            disabled={pending}
+            disabled={pending || none}
             onClick={() => {
               setStage("")
               setChoosing(true)
@@ -113,9 +139,9 @@ export function BulkBar({ ids, onClear }: { ids: string[]; onClear: () => void }
           </Button>
         </div>
       </div>
-      {state?.error && !pending && (
+      {error && (
         <p role="alert" className="mt-2 text-body font-medium text-on-night-danger">
-          {state.error}
+          {error}
         </p>
       )}
     </InkBar>

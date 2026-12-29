@@ -4,7 +4,7 @@ import { useState } from "react"
 import Link from "next/link"
 import { Globe, Mail, MessageCircle, Phone, type LucideIcon } from "lucide-react"
 
-import { BulkBar } from "@/components/prospects/bulk-bar"
+import { BulkBar, type BulkJob } from "@/components/prospects/bulk-bar"
 import { StatusChip } from "@/components/ui/badge"
 import { Checkbox } from "@/components/ui/checkbox"
 import { harareDate } from "@/lib/dates"
@@ -18,7 +18,7 @@ import { cn } from "@/lib/utils"
 const COLUMNS =
   "@[60rem]:grid-cols-[1.75rem_minmax(0,1fr)_6.75rem_7.75rem_8rem_10rem_5.75rem] @[60rem]:gap-x-3"
 
-export function ProspectList({ businesses }: { businesses: ProspectRow[] }) {
+export function ProspectList({ businesses, bulk }: { businesses: ProspectRow[]; bulk: BulkJob }) {
   const [selected, setSelected] = useState<Set<string>>(new Set())
 
   // The businesses change with every filter and stage, without this list
@@ -77,7 +77,16 @@ export function ProspectList({ businesses }: { businesses: ProspectRow[] }) {
           ))}
         </ul>
       </div>
-      {selected.size > 0 && <BulkBar ids={[...selected]} onClear={() => setSelected(new Set())} />}
+      {(selected.size > 0 || bulk.running || bulk.error) && (
+        <BulkBar
+          ids={[...selected]}
+          bulk={bulk}
+          onClear={() => {
+            setSelected(new Set())
+            bulk.clearError()
+          }}
+        />
+      )}
     </div>
   )
 }
