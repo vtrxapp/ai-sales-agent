@@ -58,6 +58,7 @@ export function NotificationsBell() {
   const pathname = usePathname()
   const router = useRouter()
   const knownIds = useRef<Set<string> | null>(null)
+  const mounted = useRef(false)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -71,7 +72,7 @@ export function NotificationsBell() {
       if (!res.ok || !res.headers.get("content-type")?.includes("application/json")) throw new Error()
       const body = (await res.json()) as { items: NotificationItem[]; needsReply?: number | null }
       setItems(body.items)
-      if (typeof body.needsReply === "number") setRepliesCount(body.needsReply)
+      if (typeof body.needsReply === "number" && mounted.current) setRepliesCount(body.needsReply)
       // Something new happened (e.g. a reply came in): reload the pages kept
       // in memory so they don't show yesterday's news.
       const known = knownIds.current
@@ -86,6 +87,7 @@ export function NotificationsBell() {
   }, [router])
 
   useEffect(() => {
+    mounted.current = true
     const first = setTimeout(load, 0)
     const timer = setInterval(() => {
       if (document.visibilityState === "visible") load()
@@ -96,6 +98,9 @@ export function NotificationsBell() {
     }
     document.addEventListener("visibilitychange", onVisible)
     return () => {
+      // Signed out: the next person must not see this one's number.
+      mounted.current = false
+      setRepliesCount(0)
       clearTimeout(first)
       clearInterval(timer)
       document.removeEventListener("visibilitychange", onVisible)

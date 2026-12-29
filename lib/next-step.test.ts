@@ -98,3 +98,22 @@ describe("prospectLoopStep", () => {
     expect(prospectLoopStep("NO_ACTION", "WON", "sent")).toBe("win")
   })
 })
+
+describe("a message on its way", () => {
+  const draft = (status: "SENDING" | "SENT") => ({
+    id: status,
+    variant: "RECOMMENDED" as const,
+    generated_at: "2026-01-01T00:00:00Z",
+    sales_strategy_id: "s1",
+    status,
+    validation_status: "PASSED" as const,
+  })
+  it("isn't called sent, or offered the next stage, until it has gone", () => {
+    expect(messageProgress([draft("SENDING")])).toBe("sending")
+    expect(messageProgress([draft("SENT")])).toBe("sent")
+    const step = nextStep({ ...base, action: "PREPARE_OUTREACH", progress: "sending" })
+    expect(step.title).toBe("The message is being sent")
+    expect(step.stage).toBeUndefined()
+    expect(prospectLoopStep("PREPARE_OUTREACH", "QUALIFIED", "sending")).toBe("send")
+  })
+})

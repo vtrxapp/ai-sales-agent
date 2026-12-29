@@ -167,11 +167,13 @@ export default async function ProspectDetailPage({ params }: { params: Promise<{
         study={{
           research: { when: research ? harareDate(research.researched_at) : null },
           website: {
-            when: audit ? harareDate(audit.audited_at) : null,
+            when: audit?.audit_status === "COMPLETED" ? harareDate(audit.audited_at) : null,
             result: audit
-              ? audit.overall_score !== null
-                ? `${audit.overall_score} of 100`
-                : statusOf("websiteCheck", audit.audit_status).label
+              ? audit.audit_status !== "COMPLETED"
+                ? `Last tried ${harareDate(audit.audited_at)}: ${statusOf("websiteCheck", audit.audit_status).label.toLowerCase()}`
+                : audit.overall_score !== null
+                  ? `${audit.overall_score} of 100`
+                  : undefined
               : business.website
                 ? undefined
                 : "No website on file",

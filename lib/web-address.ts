@@ -16,5 +16,5 @@ export function webHost(url: string | null | undefined): string | null {
 export function seenWhere(sourceUrl: string | null | undefined, website: string | null | undefined) {
   const host = webHost(sourceUrl)
   if (!host) return null
-  return { href: sourceUrl as string, place: host === webHost(website) ? "their website" : host }
+  return { href: new URL(sourceUrl!).href, place: host === webHost(website) ? "their website" : host }
 }

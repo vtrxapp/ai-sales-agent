@@ -11,6 +11,8 @@ describe("web addresses", () => {
     expect(seenWhere("https://www.example.com/contact", "http://example.com")?.place).toBe("their website")
     expect(seenWhere("https://social.example.org/page", "https://example.com")?.place).toBe("social.example.org")
     expect(seenWhere("https://example.com", null)?.place).toBe("example.com")
+    // Without its slashes a browser would open this inside the app.
+    expect(seenWhere("https:example.org", null)?.href).toBe("https://example.org/")
     expect(seenWhere("not a link", "https://example.com")).toBeNull()
   })
 })
