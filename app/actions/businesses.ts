@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 
 import { requireUser } from "@/lib/dal"
-import { plural, statusOf } from "@/lib/labels"
+import { pipelineStatusLabel, plural, statusOf } from "@/lib/labels"
 import { createClient } from "@/lib/supabase/server"
 import { getAIProvider, AIError } from "@/lib/ai"
 import { researchBusiness } from "@/lib/services/lead-research-service"
@@ -132,15 +132,24 @@ export async function updateStatusAction(
   return { success: "Stage changed" }
 }
 
+function bulkResult(done: "Researched" | "Scored", succeeded: number, failures: string[]): BulkActionState {
+  if (failures.length === 0) return { summary: `${done} ${plural(succeeded, "business", "businesses")}` }
+  return {
+    error: `${done} ${succeeded} of ${plural(succeeded + failures.length, "business", "businesses")}. What was finished is saved. ${
+      failures.length === 1 ? "One didn't work" : `${failures.length} didn't work. The first`
+    }: ${failures[0]}`,
+  }
+}
+
 export async function bulkResearchAction(
   _prevState: BulkActionState,
   formData: FormData
 ): Promise<BulkActionState> {
   const user = await requireUser()
   const ids = formData.getAll("business_ids").map(String)
-  if (ids.length === 0) return { error: "No businesses selected." }
+  if (ids.length === 0) return { error: "Select at least one business first." }
   if (ids.length > MAX_BULK_AI_OPS) {
-    return { error: `Select ${MAX_BULK_AI_OPS} or fewer businesses at a time for bulk research.` }
+    return { error: `Select ${MAX_BULK_AI_OPS} or fewer businesses at a time to research.` }
   }
 
   let ai
@@ -163,11 +172,7 @@ export async function bulkResearchAction(
   }
 
   revalidatePath("/prospects")
-  return {
-    summary: `Researched ${succeeded}/${ids.length} businesses.${
-      failures.length > 0 ? ` ${failures.length} failed: ${failures[0]}` : ""
-    }`,
-  }
+  return bulkResult("Researched", succeeded, failures)
 }
 
 export async function bulkScoreAction(
@@ -176,9 +181,9 @@ export async function bulkScoreAction(
 ): Promise<BulkActionState> {
   const user = await requireUser()
   const ids = formData.getAll("business_ids").map(String)
-  if (ids.length === 0) return { error: "No businesses selected." }
+  if (ids.length === 0) return { error: "Select at least one business first." }
   if (ids.length > MAX_BULK_AI_OPS) {
-    return { error: `Select ${MAX_BULK_AI_OPS} or fewer businesses at a time for bulk scoring.` }
+    return { error: `Select ${MAX_BULK_AI_OPS} or fewer businesses at a time to score.` }
   }
 
   let ai
@@ -201,11 +206,7 @@ export async function bulkScoreAction(
   }
 
   revalidatePath("/prospects")
-  return {
-    summary: `Scored ${succeeded}/${ids.length} businesses.${
-      failures.length > 0 ? ` ${failures.length} failed: ${failures[0]}` : ""
-    }`,
-  }
+  return bulkResult("Scored", succeeded, failures)
 }
 
 export async function bulkUpdateStatusAction(
@@ -215,8 +216,8 @@ export async function bulkUpdateStatusAction(
   const user = await requireUser()
   const ids = formData.getAll("business_ids").map(String)
   const status = formData.get("status")
-  if (ids.length === 0) return { error: "No businesses selected." }
-  if (typeof status !== "string" || !isPipelineStatus(status)) return { error: "Invalid status." }
+  if (ids.length === 0) return { error: "Select at least one business first." }
+  if (typeof status !== "string" || !isPipelineStatus(status)) return { error: "Choose a stage first." }
 
   const supabase = await createClient()
   let succeeded = 0
@@ -231,7 +232,13 @@ export async function bulkUpdateStatusAction(
 
   revalidatePath("/prospects")
   revalidatePath("/pipeline")
-  return { summary: `Updated ${succeeded}/${ids.length} businesses to ${status}.` }
+  const stage = pipelineStatusLabel(status)
+  if (succeeded < ids.length) {
+    return {
+      error: `Moved ${succeeded} of ${plural(ids.length, "business", "businesses")} to ${stage}. Check the stage of the others, then try again if you need to.`,
+    }
+  }
+  return { summary: `Moved ${plural(succeeded, "business", "businesses")} to ${stage}` }
 }
 
 export async function createContactAction(

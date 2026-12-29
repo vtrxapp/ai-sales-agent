@@ -183,6 +183,16 @@ export const OPPORTUNITY_TYPE_LABELS: Record<Enums<"opportunity_type">, string> 
   OTHER: "Other",
 }
 
+export const CAMPAIGN_TYPE_LABELS: Record<Enums<"campaign_type">, string> = {
+  CLIENT_ACQUISITION: "Win clients",
+  USER_ACQUISITION: "Win users",
+  SIGNATURE_COLLECTION: "Collect signatures",
+  BRAND_AWARENESS: "Get known",
+  CONTENT: "Content",
+  PARTNERSHIP: "Partnership",
+  REFERRAL: "Referral",
+}
+
 export const PRIORITY_LABELS: Record<Enums<"opportunity_priority">, string> = {
   CRITICAL: "Very high priority",
   HIGH: "High priority",

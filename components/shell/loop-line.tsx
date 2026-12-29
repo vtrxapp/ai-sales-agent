@@ -16,8 +16,10 @@ export function LoopLine({ at, children }: { at: LoopStep[]; children: React.Rea
   return (
     <div className="flex items-center justify-between gap-3">
       <p className="text-note text-quiet lg:hidden">
-        <span className="font-semibold text-ink">{here.map((step) => step.label).join(" and ")}</span>, step{" "}
-        {here.length > 1 ? `${first + 1} to ${first + here.length}` : first + 1} of {LOOP.length}
+        <span className="font-semibold text-ink">{here.map((step) => step.label).join(" and ")}</span>,{" "}
+        <span className="whitespace-nowrap">
+          {here.length > 1 ? `steps ${first + 1}-${first + here.length}` : `step ${first + 1}`} of {LOOP.length}
+        </span>
       </p>
       <ol aria-label="Where you are" className="hidden flex-wrap items-center gap-x-4 text-note lg:flex">
         {LOOP.map((step) => {

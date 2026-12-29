@@ -6,122 +6,144 @@ import { toast } from "sonner"
 
 import { deleteLeadSearchesAction } from "@/app/actions/leads"
 import { useLeadSearch } from "@/components/leads/lead-search-runner"
-import { describeCriteria, isActive, outcomeOf, type LeadSearchOutcome, type LeadSearchView } from "@/lib/lead-search/status"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { harareDateTime } from "@/lib/dates"
+import { ConfirmDialog } from "@/components/ui/dialog"
+import { ErrorText, Section } from "@/components/ui/page"
+import { harareWhen } from "@/lib/dates"
+import { plural, statusOf } from "@/lib/labels"
+import { describeCriteria, isActive, outcomeOf, type LeadSearchView } from "@/lib/lead-search/status"
+import { cn } from "@/lib/utils"
 
-const ALL = "all"
+function resultWords(search: LeadSearchView): string {
+  if (search.status !== "completed") return statusOf("leadSearch", outcomeOf(search)).label
+  const found = `${search.candidates?.length ?? 0} found`
+  return search.savedCount ? `${found}, ${search.savedCount} saved` : found
+}
 
+/** Earlier searches. Opening one shows what it found; nothing is searched or paid for again. */
 export function RecentSearches({
   recent,
-  badges,
+  current,
   onOpen,
   onDeleted,
 }: {
   recent: LeadSearchView[]
-  badges: Record<LeadSearchOutcome, { label: string; variant: React.ComponentProps<typeof Badge>["variant"] }>
+  /** The search on show. */
+  current?: string
   onOpen: (search: LeadSearchView) => void
   /** Told which search went, or null when all of them did. */
   onDeleted: (id: string | null) => void
 }) {
   const { forget } = useLeadSearch()
-  // The search id (or ALL) waiting for a second, confirming click.
-  const [confirming, setConfirming] = useState<string | null>(null)
+  // What the question is about. Kept while the box closes, so its words don't change.
+  const [asking, setAsking] = useState<LeadSearchView | "all" | null>(null)
+  const [open, setOpen] = useState(false)
+  const [error, setError] = useState<string>()
   const [pending, startTransition] = useTransition()
-
-  const remove = (target: string) =>
-    startTransition(async () => {
-      const id = target === ALL ? null : target
-      try {
-        const result = await deleteLeadSearchesAction(id)
-        if (result.error) {
-          toast.error(result.error)
-          return
-        }
-        forget(id)
-        onDeleted(id)
-        toast.success(id ? "Search deleted." : "Recent searches deleted.")
-      } catch {
-        toast.error("Couldn't delete that. Check your connection and try again.")
-      } finally {
-        setConfirming(null)
-      }
-    })
-
-  const confirmButtons = (target: string, label: string) => (
-    <span className="flex items-center gap-1">
-      <Button type="button" size="sm" variant="destructive" loading={pending} onClick={() => remove(target)}>
-        {label}
-      </Button>
-      <Button type="button" size="sm" variant="ghost" disabled={pending} onClick={() => setConfirming(null)}>
-        Cancel
-      </Button>
-    </span>
-  )
 
   if (recent.length === 0) return null
 
+  const ask = (target: LeadSearchView | "all") => {
+    setAsking(target)
+    setError(undefined)
+    setOpen(true)
+  }
+
+  const remove = () =>
+    startTransition(async () => {
+      if (!asking) return
+      const id = asking === "all" ? null : asking.id
+      try {
+        const result = await deleteLeadSearchesAction(id)
+        if (result.error) return setError(result.error)
+        forget(id)
+        onDeleted(id)
+        setOpen(false)
+        toast.success(id ? "Search deleted" : "Recent searches deleted")
+      } catch {
+        setError("Couldn't delete that. Nothing was changed. Check your connection and try again.")
+      }
+    })
+
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <CardTitle className="text-base">Recent searches</CardTitle>
-          {recent.some((r) => !isActive(r.status)) &&
-            (confirming === ALL ? (
-              confirmButtons(ALL, "Delete all searches")
-            ) : (
-              <Button type="button" size="sm" variant="ghost" disabled={pending} onClick={() => setConfirming(ALL)}>
-                Delete all
-              </Button>
-            ))}
-        </div>
-        <CardDescription>
-          Open one to review or save its businesses. Deleting a search doesn&apos;t remove businesses you already saved to
-          Prospects.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <ul className="flex flex-col divide-y divide-border">
-          {recent.map((r) => {
-            const badge = badges[outcomeOf(r)]
-            const name = describeCriteria(r.criteria)
+    <>
+      <Section
+        id="recent-searches"
+        title="Recent searches"
+        note="Open one to see its results again. Nothing is spent."
+        action={
+          recent.some((search) => !isActive(search.status)) && (
+            <Button type="button" size="sm" variant="ghost" className="-mr-3" onClick={() => ask("all")}>
+              Delete all
+            </Button>
+          )
+        }
+      >
+        <ul className="-mx-3 -mb-2 flex flex-col">
+          {recent.map((search) => {
+            const name = describeCriteria(search.criteria)
             return (
-              <li key={r.id} className="flex flex-wrap items-center gap-2 py-2 text-sm">
-                <span className="min-w-0 flex-1 basis-40 truncate">{name}</span>
-                <Badge variant={badge.variant}>{badge.label}</Badge>
-                {r.status === "completed" && (
-                  <span className="text-xs text-muted-foreground">{r.candidates?.length ?? 0} found</span>
-                )}
-                <span className="text-xs text-muted-foreground">{harareDateTime(r.createdAt)}</span>
-                {confirming === r.id ? (
-                  confirmButtons(r.id, "Delete")
-                ) : (
-                  <span className="flex items-center gap-1">
-                    <Button type="button" size="sm" variant="ghost" onClick={() => onOpen(r)}>
-                      Open
-                    </Button>
-                    {!isActive(r.status) && (
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        disabled={pending}
-                        aria-label={`Delete search: ${name}`}
-                        title="Delete"
-                        onClick={() => setConfirming(r.id)}
-                      >
-                        <Trash2 aria-hidden="true" />
-                      </Button>
-                    )}
+              <li key={search.id} className="flex items-start gap-1">
+                <button
+                  type="button"
+                  onClick={() => onOpen(search)}
+                  aria-current={search.id === current ? "true" : undefined}
+                  className={cn(
+                    "min-h-11 min-w-0 flex-1 rounded-item px-3 py-2.5 text-left hover:bg-paper",
+                    search.id === current && "bg-tint"
+                  )}
+                >
+                  <span className="line-clamp-3 text-body font-semibold break-words">{name}</span>
+                  <span className="mt-0.5 block text-note text-quiet">
+                    {resultWords(search)}. {harareWhen(search.createdAt)}
                   </span>
+                </button>
+                {!isActive(search.status) && (
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="ghost"
+                    aria-label={`Delete search: ${name}`}
+                    onClick={() => ask(search)}
+                  >
+                    <Trash2 aria-hidden />
+                  </Button>
                 )}
               </li>
             )
           })}
         </ul>
-      </CardContent>
-    </Card>
+      </Section>
+
+      <ConfirmDialog
+        open={open}
+        onClose={() => setOpen(false)}
+        busy={pending}
+        title={asking === "all" ? "Delete all finished searches?" : "Delete this search?"}
+        actions={
+          <>
+            <Button type="button" variant="outline" disabled={pending} onClick={() => setOpen(false)}>
+              Keep {asking === "all" ? "them" : "it"}
+            </Button>
+            <Button type="button" variant="destructive" loading={pending} onClick={remove}>
+              {pending ? "Deleting" : asking === "all" ? "Delete all" : "Delete search"}
+            </Button>
+          </>
+        }
+      >
+        {asking && asking !== "all" && (
+          <p className="font-semibold break-words text-ink">{describeCriteria(asking.criteria)}</p>
+        )}
+        <p className="mt-1">
+          {asking === "all"
+            ? "This includes older ones that aren't shown here. "
+            : asking?.status === "completed"
+              ? `Its list of ${plural(asking.candidates?.length ?? 0, "business", "businesses")} goes too. `
+              : ""}
+          Businesses you already saved stay in Prospects. This can&apos;t be undone.
+        </p>
+        <ErrorText className="mt-3">{error}</ErrorText>
+      </ConfirmDialog>
+    </>
   )
 }

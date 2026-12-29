@@ -1,26 +1,18 @@
 "use client"
 
-import { useActionState } from "react"
+import { startTransition, useActionState, useState } from "react"
 
 import { createCampaignAction } from "@/app/actions/campaigns"
+import { useUnsavedChanges } from "@/lib/hooks/use-unsaved-changes"
+import { CAMPAIGN_TYPE_LABELS } from "@/lib/labels"
 import { Constants } from "@/lib/types/database.types"
 import type { Tables } from "@/lib/types/database.types"
-import { useActionFeedback } from "@/lib/hooks/use-action-feedback"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
+import { ErrorText } from "@/components/ui/page"
 import { Select } from "@/components/ui/select"
-
-const CAMPAIGN_TYPE_LABELS: Record<string, string> = {
-  CLIENT_ACQUISITION: "Client acquisition",
-  USER_ACQUISITION: "User acquisition",
-  SIGNATURE_COLLECTION: "Signature collection",
-  BRAND_AWARENESS: "Brand awareness",
-  CONTENT: "Content",
-  PARTNERSHIP: "Partnership",
-  REFERRAL: "Referral",
-}
+import { Textarea } from "@/components/ui/textarea"
 
 export function CampaignForm({
   products,
@@ -30,106 +22,123 @@ export function CampaignForm({
   defaultProductId?: string
 }) {
   const [state, action, pending] = useActionState(createCampaignAction, null)
-  useActionFeedback(state)
+  const [typed, setTyped] = useState(false)
+  useUnsavedChanges(typed && !pending)
+  const errors = state?.fieldErrors
+
+  // Ties a field to its label and, when there is one, to what is wrong with it.
+  const field = (name: string) => ({
+    id: name,
+    name,
+    "aria-invalid": errors?.[name] ? true : undefined,
+    "aria-describedby": errors?.[name] ? `${name}-error` : undefined,
+  })
 
   return (
-    <form action={action} className="flex max-w-2xl flex-col gap-5">
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="product_id">Product</Label>
-        <Select id="product_id" name="product_id" defaultValue={defaultProductId} required>
-          <option value="" disabled>
-            Choose a product
-          </option>
-          {products.map((product) => (
-            <option key={product.id} value={product.id}>
-              {product.name}
+    <form
+      action={action}
+      onChange={() => setTyped(true)}
+      onSubmit={(event) => {
+        // `action` alone empties the form even when saving failed. It is only
+        // there for a tap that lands before the page has finished loading.
+        event.preventDefault()
+        const data = new FormData(event.currentTarget)
+        startTransition(() => action(data))
+      }}
+      className="flex max-w-2xl flex-col gap-3"
+    >
+      <Group title="What it is">
+        <Row name="product_id" label="Product (required)" error={errors?.product_id}>
+          <Select {...field("product_id")} defaultValue={defaultProductId ?? ""} required>
+            <option value="" disabled>
+              Choose a product
             </option>
-          ))}
-        </Select>
-        {state?.fieldErrors?.product_id && (
-          <p className="text-sm text-destructive">{state.fieldErrors.product_id}</p>
-        )}
-      </div>
-
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="name">Campaign name</Label>
-        <Input id="name" name="name" placeholder="e.g. Harare Gyms Q1 Outreach" required />
-        {state?.fieldErrors?.name && (
-          <p className="text-sm text-destructive">{state.fieldErrors.name}</p>
-        )}
-      </div>
-
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="campaign_type">Campaign type</Label>
-        <Select id="campaign_type" name="campaign_type" defaultValue="" required>
-          <option value="" disabled>
-            Choose a type
-          </option>
-          {Constants.public.Enums.campaign_type.map((type) => (
-            <option key={type} value={type}>
-              {CAMPAIGN_TYPE_LABELS[type] ?? type}
+            {products.map((product) => (
+              <option key={product.id} value={product.id}>
+                {product.name}
+              </option>
+            ))}
+          </Select>
+        </Row>
+        <Row name="name" label="Campaign name (required)" error={errors?.name}>
+          <Input {...field("name")} placeholder="Harare gyms, first quarter" required />
+        </Row>
+        <Row name="campaign_type" label="Kind of campaign (required)" error={errors?.campaign_type}>
+          <Select {...field("campaign_type")} defaultValue="" required>
+            <option value="" disabled>
+              Choose a kind
             </option>
-          ))}
-        </Select>
-        {state?.fieldErrors?.campaign_type && (
-          <p className="text-sm text-destructive">{state.fieldErrors.campaign_type}</p>
-        )}
-      </div>
+            {Constants.public.Enums.campaign_type.map((type) => (
+              <option key={type} value={type}>
+                {CAMPAIGN_TYPE_LABELS[type]}
+              </option>
+            ))}
+          </Select>
+        </Row>
+        <Row name="objective" label="Goal" error={errors?.objective}>
+          <Textarea {...field("objective")} placeholder="Get 1,000 confirmed sign-ups" />
+        </Row>
+        <Row name="description" label="Description" error={errors?.description}>
+          <Textarea {...field("description")} />
+        </Row>
+      </Group>
 
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="objective">Objective</Label>
-        <Textarea
-          id="objective"
-          name="objective"
-          placeholder="e.g. Generate 1,000 verified registrations"
-        />
-      </div>
+      <Group title="Who it's for">
+        <Row name="target_audience" label="Audience" error={errors?.target_audience}>
+          <Textarea {...field("target_audience")} placeholder="Adults 18 and over in Harare" />
+        </Row>
+        <Row name="target_location" label="Place" error={errors?.target_location}>
+          <Input {...field("target_location")} placeholder="Harare, Zimbabwe" />
+        </Row>
+      </Group>
 
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="description">Description</Label>
-        <Textarea id="description" name="description" />
-      </div>
+      <Group title="Money and dates">
+        <Row name="budget" label="Budget in US dollars" error={errors?.budget}>
+          <Input {...field("budget")} type="number" inputMode="decimal" min="0" step="0.01" />
+        </Row>
+        <Row name="start_date" label="Starts" error={errors?.start_date}>
+          <Input {...field("start_date")} type="date" />
+        </Row>
+        <Row name="end_date" label="Ends" error={errors?.end_date}>
+          <Input {...field("end_date")} type="date" />
+        </Row>
+      </Group>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="target_location">Target location</Label>
-          <Input id="target_location" name="target_location" placeholder="e.g. Harare, Zimbabwe" />
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="budget">Budget (USD)</Label>
-          <Input id="budget" name="budget" type="number" min="0" step="0.01" />
-          {state?.fieldErrors?.budget && (
-            <p className="text-sm text-destructive">{state.fieldErrors.budget}</p>
-          )}
-        </div>
-      </div>
-
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="target_audience">Target audience</Label>
-        <Textarea id="target_audience" name="target_audience" placeholder="e.g. Zimbabwean adults 18+ in Harare" />
-      </div>
-
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="start_date">Start date</Label>
-          <Input id="start_date" name="start_date" type="date" />
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="end_date">End date</Label>
-          <Input id="end_date" name="end_date" type="date" />
-          {state?.fieldErrors?.end_date && (
-            <p className="text-sm text-destructive">{state.fieldErrors.end_date}</p>
-          )}
-        </div>
-      </div>
-
-      {state?.error && <p className="text-sm text-destructive">{state.error}</p>}
-
-      <div>
-        <Button type="submit" disabled={pending}>
-          {pending ? "Creating..." : "Create campaign"}
+      <div className="mt-2 flex flex-col items-start gap-3">
+        <ErrorText>{state?.error}</ErrorText>
+        <Button type="submit" size="lg" loading={pending} className="max-sm:w-full">
+          {pending ? "Saving" : "Save as a draft"}
         </Button>
       </div>
     </form>
+  )
+}
+
+function Group({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <fieldset className="min-w-0 rounded-card bg-card p-5 sm:p-6">
+      <legend className="float-left w-full text-heading font-semibold">{title}</legend>
+      <div className="clear-both flex flex-col gap-5 pt-5">{children}</div>
+    </fieldset>
+  )
+}
+
+function Row({
+  name,
+  label,
+  error,
+  children,
+}: {
+  name: string
+  label: string
+  error?: string
+  children: React.ReactNode
+}) {
+  return (
+    <div className="flex flex-col gap-2">
+      <Label htmlFor={name}>{label}</Label>
+      {children}
+      <ErrorText id={`${name}-error`}>{error}</ErrorText>
+    </div>
   )
 }

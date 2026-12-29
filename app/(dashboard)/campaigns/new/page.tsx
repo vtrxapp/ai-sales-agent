@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server"
 import { listProducts } from "@/lib/services/product-service"
 import { CampaignForm } from "@/components/campaigns/campaign-form"
+import { PageHeader } from "@/components/ui/page"
 
 export default async function NewCampaignPage({
   searchParams,
@@ -12,13 +13,12 @@ export default async function NewCampaignPage({
   const products = await listProducts(supabase)
 
   return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">New campaign</h1>
-        <p className="text-sm text-muted-foreground">
-          A new campaign is saved as a draft. Changing that isn&apos;t built yet.
-        </p>
-      </div>
+    <div className="flex flex-col gap-4">
+      <PageHeader
+        title="New campaign"
+        description="It's saved as a draft. Nothing is sent. Changing a campaign afterwards isn't built yet."
+        back={{ href: "/campaigns", label: "Campaigns" }}
+      />
       <CampaignForm products={products} defaultProductId={product} />
     </div>
   )

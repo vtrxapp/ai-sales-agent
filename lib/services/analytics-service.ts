@@ -289,6 +289,18 @@ export type ResponseStats = {
   pricingRequestRate: number | null
   objectionRate: number | null
   optOutRate: number | null
+  /** What each rate above is made of, so a rate can say what it is out of. */
+  basis: {
+    contacted: Record<Enums<"outreach_channel">, number>
+    responded: Record<Enums<"outreach_channel">, number>
+    /** Replies the AI has read. */
+    classified: number
+    positive: number
+    meeting: number
+    pricing: number
+    objection: number
+    optOut: number
+  }
 }
 
 export type SendForResponseRate = { business_id: string; channel: Enums<"outreach_channel"> }
@@ -330,6 +342,16 @@ export function summarizeResponseRates(
     pricingRequestRate: ratePercent(countByIntent("REQUEST_FOR_PRICING"), classified.length),
     objectionRate: ratePercent(countByIntent("OBJECTION"), classified.length),
     optOutRate: ratePercent(countByIntent("OPT_OUT"), classified.length),
+    basis: {
+      contacted: { WHATSAPP: contactedByChannel("WHATSAPP"), EMAIL: contactedByChannel("EMAIL") },
+      responded: { WHATSAPP: respondedByChannel("WHATSAPP"), EMAIL: respondedByChannel("EMAIL") },
+      classified: classified.length,
+      positive: countByIntent("INTERESTED") + countByIntent("POSITIVE_GENERAL"),
+      meeting: countByIntent("REQUEST_FOR_MEETING"),
+      pricing: countByIntent("REQUEST_FOR_PRICING"),
+      objection: countByIntent("OBJECTION"),
+      optOut: countByIntent("OPT_OUT"),
+    },
   }
 }
 

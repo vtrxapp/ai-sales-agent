@@ -208,7 +208,7 @@ function WritingNotice({ business, plan }: { business: BusinessDetail; plan: Wri
         <p>
           Without one, only a sales plan can be written.{" "}
           <Link href={`/prospects/${business.id}#contacts`} className={inline}>
-            Add a contact first
+            Add a contact with an email address first
           </Link>
           .
         </p>

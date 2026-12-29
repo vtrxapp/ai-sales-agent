@@ -52,15 +52,6 @@
 
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 
-  /* Charts on Dashboards. */
-  --chart-1: #257de0;
-  --chart-2: #f47230;
-  --chart-3: #00b894;
-  --chart-4: #f2a600;
-  --chart-5: #ee7fac;
-  --chart-6: #008a17;
-  --chart-7: #6a4ce2;
-  --chart-8: #ec4647;
 }
 
 /* Dark theme. The theme script in app/layout.tsx sets data-theme from the
@@ -94,14 +85,6 @@
   --neutral-bg: #1b3650;
   --neutral-text: #d3dee8;
 
-  --chart-1: #338ced;
-  --chart-2: #e76624;
-  --chart-3: #00a888;
-  --chart-4: #d28e05;
-  --chart-5: #e24d8b;
-  --chart-6: #0aac23;
-  --chart-7: #9887ef;
-  --chart-8: #eb6263;
 
   --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f2f7fb' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 }
@@ -192,39 +175,6 @@
   --color-neutral: var(--neutral-bg);
   --color-on-neutral: var(--neutral-text);
 
-  /* Older names, still used by screens that haven't been redesigned yet.
-     Each one points at a colour above. */
-  --color-background: var(--paper);
-  --color-foreground: var(--ink);
-  --color-card-foreground: var(--ink);
-  --color-popover: var(--card);
-  --color-popover-foreground: var(--ink);
-  --color-primary: var(--link);
-  --color-primary-foreground: var(--card);
-  --color-secondary: var(--tint);
-  --color-secondary-foreground: var(--ink);
-  --color-muted: var(--tint);
-  --color-muted-foreground: var(--quiet);
-  --color-destructive: var(--danger);
-  --color-destructive-text: var(--danger);
-  --color-success: var(--positive);
-  --color-warning: var(--attention-text);
-  --color-border: var(--hairline);
-  --color-input: var(--hairline);
-  --color-ring: var(--focus);
-  --radius-container: 18px;
-  --shadow-card: none;
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
-  --color-chart-6: var(--chart-6);
-  --color-chart-7: var(--chart-7);
-  --color-chart-8: var(--chart-8);
-  --color-chart-grid: var(--hairline);
-  --color-chart-axis: var(--hairline);
-
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
@@ -285,6 +235,22 @@ body {
 }
 .on-light {
   --focus: #061a2e;
+}
+
+/* The ink bar at the bottom of a list with something chosen in it
+   (components/ui/ink-bar.tsx). On a phone it sits above the menu bar. */
+.ink-bar {
+  position: sticky;
+  z-index: 20;
+  bottom: calc(max(20px, env(safe-area-inset-bottom)) + 76px);
+}
+@media (min-width: 64rem) {
+  .ink-bar {
+    bottom: 16px;
+  }
+}
+html:has(.ink-bar) {
+  scroll-padding-bottom: 17rem;
 }
 
 /* Press feedback: buttons and button-like links sink slightly while
@@ -571,15 +537,6 @@ html:has(dialog:modal) {
   transition-duration: 280ms;
 }
 
-:root {
-  --card-pad: 1.25rem;
-}
-@media (min-width: 640px) {
-  :root {
-    --card-pad: 1.5rem;
-  }
-}
-
 /* The marker on "show more" lines is drawn by the component instead. */
 summary {
   cursor: pointer;
@@ -587,5 +544,3 @@ summary {
 summary::-webkit-details-marker {
   display: none;
 }
-
-

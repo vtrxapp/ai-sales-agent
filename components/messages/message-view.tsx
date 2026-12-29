@@ -249,7 +249,9 @@ export function MessageView({
     },
     no_address: {
       title: whatsapp ? "There's no WhatsApp number to send this to" : "There's no email address to send this to",
-      line: "Add one under Contacts first.",
+      line: whatsapp
+        ? "The app has no place to add a WhatsApp number yet. You can copy the text and send it from WhatsApp yourself."
+        : "Add a contact with an email address first.",
     },
     blocked: {
       title: "Do Not Contact is on",

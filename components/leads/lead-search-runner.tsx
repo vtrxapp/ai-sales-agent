@@ -22,6 +22,9 @@ type LeadSearchContextValue = {
   error: string | null
   /** A request for this search is in flight from this tab. */
   working: boolean
+  /** When this tab asked for the step now running. The server only reports a
+   *  step's start once it is over, or after a reload. */
+  stepSince: string | null
   /** Show (and continue, if unfinished) a search the server just returned. */
   track: (search: LeadSearchView) => void
   /** Retry the step that failed. Costs a new AI call - only on request. */
@@ -59,6 +62,7 @@ export function LeadSearchProvider({ children }: { children: React.ReactNode }) 
   const [search, setSearch] = useState<LeadSearchView | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [working, setWorking] = useState(false)
+  const [stepSince, setStepSince] = useState<string | null>(null)
   const [finishedWhileAway, setFinishedWhileAway] = useState(false)
   const pathname = usePathname()
   const router = useRouter()
@@ -101,12 +105,14 @@ export function LeadSearchProvider({ children }: { children: React.ReactNode }) 
           if (!needsStep) break
 
           let response: Response
+          setStepSince(new Date().toISOString())
           try {
             response = await fetch(`/api/lead-searches/${current.id}/step${allowRetry ? "?retry=1" : ""}`, {
               method: "POST",
               cache: "no-store",
             })
           } catch {
+            setStepSince(null)
             setError("Lost connection while the search was running. Checking where it got to...")
             await sleep(POLL_MS)
             const latest = await fetchCurrent()
@@ -118,6 +124,7 @@ export function LeadSearchProvider({ children }: { children: React.ReactNode }) 
           }
           allowRetry = false
           const body = await readJson(response)
+          setStepSince(null)
           if (body.search) {
             current = body.search
             setSearch(body.search)
@@ -193,7 +200,7 @@ export function LeadSearchProvider({ children }: { children: React.ReactNode }) 
   }, [])
 
   return (
-    <LeadSearchContext.Provider value={{ search, error, working, track, retry, acknowledge, forget, finishedWhileAway }}>
+    <LeadSearchContext.Provider value={{ search, error, working, stepSince, track, retry, acknowledge, forget, finishedWhileAway }}>
       {children}
     </LeadSearchContext.Provider>
   )
