@@ -158,9 +158,10 @@ function ReplyFilterPanel({ rows, filters, count }: { rows: ReplyRow[]; filters:
   const [open, setOpen] = useState(false)
   // A new form every time it opens, so it always shows what is switched on now.
   const [visit, setVisit] = useState(0)
+  // The one switched on stays in the list, even if no reply has it any more.
   const industries = useMemo(
-    () => [...new Set(rows.map((row) => row.industry).filter((value) => value !== null))].sort(),
-    [rows]
+    () => [...new Set([filters.industry, ...rows.map((row) => row.industry)].filter((value) => !!value))].sort() as string[],
+    [rows, filters.industry]
   )
 
   const { conversation_status, outreach_channel, response_intent, pipeline_status } = Constants.public.Enums
