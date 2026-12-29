@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import type { Database, Enums, Tables } from "@/lib/types/database.types"
 import { normalizeBusinessName, normalizePhone, normalizeWebsite } from "@/lib/services/normalize"
 import { findDuplicate, type DuplicateMatch } from "@/lib/services/deduplication-service"
-import { logActivity } from "@/lib/services/activity-service"
+import { logActivity, logCompletedActivity } from "@/lib/services/activity-service"
 import { listAuditHistory } from "@/lib/services/website-audit-service"
 import { selectPrimaryOpportunity } from "@/lib/services/opportunity-selection"
 
@@ -509,7 +509,10 @@ export async function updateBusinessStatus(
     .single()
   if (error) throw new Error(`Failed to update status: ${error.message}`)
 
-  await logActivity(supabase, {
+  // The stage is saved by now, so a failed history line must not make this
+  // look like a failure. Undoing the stage instead would lose it for replies
+  // that come in, which nobody tries again.
+  await logCompletedActivity(supabase, {
     entityType: "business",
     entityId: businessId,
     activityType: "STATUS_CHANGED",
