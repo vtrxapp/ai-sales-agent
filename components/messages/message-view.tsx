@@ -94,11 +94,18 @@ export function MessageView({
 
   // Close the editor or the send box once the server has answered. Anything
   // that went wrong is then said beside the message, where it stays.
-  const [seen, setSeen] = useState({ editState, sendState, retryState })
-  if (seen.editState !== editState || seen.sendState !== sendState || seen.retryState !== retryState) {
-    setSeen({ editState, sendState, retryState })
-    if (seen.editState !== editState && editState?.success) setEditingState(false)
-    if (seen.sendState !== sendState || seen.retryState !== retryState) setConfirming(false)
+  const states = { editState, approveState, rejectState, sendState, retryState }
+  const [seen, setSeen] = useState(states)
+  const [lastError, setLastError] = useState<string>()
+  const finished = (Object.keys(states) as (keyof typeof states)[]).filter((key) => seen[key] !== states[key])
+  if (finished.length > 0) {
+    setSeen(states)
+    if (finished.includes("editState") && editState?.success) setEditingState(false)
+    if (finished.includes("sendState") || finished.includes("retryState")) setConfirming(false)
+    // Only what was done last counts: an edit, or a try that worked, clears
+    // it. A failed save is said in the editor instead.
+    const last = finished[finished.length - 1]
+    if (last !== "editState" || editState?.success) setLastError(last === "editState" ? undefined : states[last]?.error)
   }
   useEffect(() => {
     if (editState?.success) onEditing?.(false)
@@ -130,11 +137,9 @@ export function MessageView({
   })
   const who = send.name?.split(" ")[0] ?? businessName
   const how = whatsapp ? "on WhatsApp" : "by email"
-  // An error about an older state isn't shown once the message has moved on.
-  const error =
-    approveState?.error ??
-    rejectState?.error ??
-    (draft.status === "FAILED" ? undefined : (sendState?.error ?? retryState?.error))
+  // The bar already says why the last try failed; don't say it twice.
+  const said = draft.status === "FAILED" && !!attempt?.error_message && !!lastError?.includes(attempt.error_message)
+  const error = said ? undefined : lastError
 
   const ids = (
     <>

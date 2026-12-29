@@ -54,7 +54,8 @@ export function ConversationActions({
         </form>
       </div>
       <p className="mt-2 text-note text-quiet">These only tidy your list. They don&apos;t send anything.</p>
-      <ErrorText className="mt-2">{repliedState?.error ?? closeState?.error}</ErrorText>
+      <ErrorText className="mt-2">{repliedState?.error}</ErrorText>
+      <ErrorText className="mt-2">{closeState?.error}</ErrorText>
     </div>
   )
 }

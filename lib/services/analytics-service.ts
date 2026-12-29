@@ -1,3 +1,4 @@
+import { fetchAllRows } from "@/lib/services/fetch-all"
 import type { SupabaseClient } from "@supabase/supabase-js"
 
 import type { Database, Enums } from "@/lib/types/database.types"
@@ -237,18 +238,20 @@ export async function getOutreachStats(supabase: SupabaseClient<Database>): Prom
  * the same businesses as the Prospects filter `awaiting_approval=on`.
  */
 export async function countAwaitingApproval(supabase: SupabaseClient<Database>): Promise<number> {
-  const { data, error } = await supabase
-    .from("outreach_drafts")
-    .select(
-      "business_id, status, validation_status, message_type, generated_at, sales_strategy_id, businesses(do_not_contact)"
-    )
-    .eq("message_type", "INITIAL_OUTREACH")
-    // Newest first, so if there are ever more rows than one answer can hold it is the oldest that are left out.
-    .order("generated_at", { ascending: false })
-  if (error) throw new Error(`Failed to load messages waiting for approval: ${error.message}`)
+  const drafts = await fetchAllRows("messages waiting for approval", (from, to) =>
+    supabase
+      .from("outreach_drafts")
+      .select(
+        "business_id, status, validation_status, message_type, generated_at, sales_strategy_id, businesses(do_not_contact)",
+        { count: "exact" }
+      )
+      .eq("message_type", "INITIAL_OUTREACH")
+      .order("id", { ascending: true })
+      .range(from, to)
+  )
 
-  const byBusiness = new Map<string, typeof data>()
-  for (const draft of data) {
+  const byBusiness = new Map<string, typeof drafts>()
+  for (const draft of drafts) {
     if (draft.businesses?.do_not_contact) continue
     byBusiness.set(draft.business_id, [...(byBusiness.get(draft.business_id) ?? []), draft])
   }

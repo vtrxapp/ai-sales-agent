@@ -49,8 +49,9 @@ export default async function ConversationDetailPage({ params }: { params: Promi
   const current = drafts.filter(answers).map(toMessage)
   const older = drafts.filter((draft) => !answers(draft)).map(toMessage)
 
-  const optedOut =
-    business.do_not_contact || conversation.status === "DO_NOT_CONTACT" || message?.intent === "OPT_OUT"
+  // These stay on the conversation when Do Not Contact is turned off for the business.
+  const closedForGood = conversation.status === "DO_NOT_CONTACT" || message?.intent === "OPT_OUT"
+  const optedOut = business.do_not_contact || closedForGood
   const analysed = message?.classification_status === "CLASSIFIED"
   const who = contact?.name ?? business.name
   const channel = CHANNEL_LABELS[conversation.channel]
@@ -118,14 +119,16 @@ export default async function ConversationDetailPage({ params }: { params: Promi
             <Notice tone="problem" live={false} className="p-5 sm:p-6">
               <p className="text-row font-semibold">They asked not to be contacted</p>
               <p className="mt-1">
-                Nothing can be written or sent to {business.name}. If that has changed, turn Do Not Contact off on{" "}
+                {business.do_not_contact
+                  ? `Nothing can be written or sent to ${business.name}. If that has changed, turn Do Not Contact off on `
+                  : "Nothing can be written or sent from this conversation. Do Not Contact is off, so you can still write to them from "}
                 <Link
                   href={`/prospects/${business.id}?tab=outreach#do-not-contact`}
                   className="font-semibold underline underline-offset-2"
                 >
                   their page
                 </Link>
-                .
+                .{business.do_not_contact && closedForGood && " This conversation stays closed, so write to them from there."}
               </p>
             </Notice>
           ) : (

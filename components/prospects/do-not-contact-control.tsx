@@ -32,7 +32,8 @@ export function DoNotContactControl({
   const [seen, setSeen] = useState({ setState, clearState })
   if (seen.setState !== setState || seen.clearState !== clearState) {
     setSeen({ setState, clearState })
-    if (setState?.success || clearState?.success) setAsking(false)
+    // Only the one that just finished: the other may still hold an older success.
+    if ((seen.setState !== setState ? setState : clearState)?.success) setAsking(false)
   }
 
   const busy = setting || clearing

@@ -36,7 +36,7 @@ export function MessageDesk({
   doNotContact: boolean
 }) {
   const [picked, setPicked] = useState<string | null>(null)
-  const [editing, setEditing] = useState(false)
+  const [editingId, setEditingId] = useState<string | null>(null)
   const byId = new Map([...messages, ...older].map((message) => [message.draft.id, message]))
   const { current, earlier: replaced } = splitVersions(messages.map((message) => message.draft))
   const earlier = [...replaced, ...older.map((message) => message.draft)]
@@ -45,6 +45,8 @@ export function MessageDesk({
   const chosen = CHOSEN.map((status) => current.find((draft) => draft.status === status)).find(Boolean)
   const shown = current.find((draft) => draft.id === picked) ?? chosen ?? current[0]
   if (!shown && earlier.length === 0) return null
+  // By version, so a newly written one that takes its place starts closed.
+  const editing = !!shown && shown.id === editingId
 
   const sentVersion = current.find((draft) => draft.status === "SENT" && draft.id !== shown?.id)
   const view = (draft: Tables<"outreach_drafts">, main: boolean) => {
@@ -61,7 +63,7 @@ export function MessageDesk({
         note={
           main && sentVersion ? `You already sent the ${VARIANT_LABELS[sentVersion.variant]} version.` : undefined
         }
-        onEditing={main ? setEditing : undefined}
+        onEditing={main ? (on) => setEditingId(on ? draft.id : null) : undefined}
       />
     )
   }

@@ -5,7 +5,7 @@ import type { NextAction } from "@/lib/services/next-action-service"
 import type { Enums, Tables } from "@/lib/types/database.types"
 
 /** How far the newest first message to a business has got. */
-export type Progress = "none" | "fix" | "approve" | "send" | "failed" | "sent"
+export type Progress = "none" | "fix" | "approve" | "send" | "failed" | "sending" | "sent"
 
 export function messageProgress(
   drafts: Pick<
@@ -17,7 +17,8 @@ export function messageProgress(
   const has = (...statuses: Enums<"outreach_draft_status">[]) => current.some((draft) => statuses.includes(draft.status))
   if (has("READY_TO_SEND", "APPROVED")) return "send"
   if (has("FAILED")) return "failed"
-  if (has("SENT", "SENDING")) return "sent"
+  if (has("SENDING")) return "sending"
+  if (has("SENT")) return "sent"
   const open = current.filter((draft) => draft.status !== "CANCELLED")
   if (open.length === 0) return "none"
   // The first one is the version people land on, so the card talks about that one.
@@ -120,6 +121,8 @@ export function nextStep({
           return { title: "Send the message", reason: "It's approved. You'll see it once more before it goes.", go: go("Open message") }
         case "failed":
           return { title: "The message wasn't sent", reason: "See what went wrong and what you can do.", go: go("Open message") }
+        case "sending":
+          return { title: "The message is being sent", reason: "Look again in a moment to see how it went.", go: go("Open message") }
         case "sent":
           return {
             title: "Message sent",
@@ -172,7 +175,7 @@ export function prospectLoopStep(action: NextAction, stage: Enums<"pipeline_stat
   if (action === "RESPOND_TO_PROSPECT") return "reply"
   if (stage === "MEETING" || stage === "PROPOSAL" || stage === "WON" || stage === "LOST") return "win"
   if (stage === "CONTACTED" || stage === "REPLIED") return "reply"
-  if (progress === "send" || progress === "failed" || progress === "sent") return "send"
+  if (progress === "send" || progress === "failed" || progress === "sending" || progress === "sent") return "send"
   if (progress === "approve" || progress === "fix") return "approve"
   return action === "PREPARE_OUTREACH" || action === "ADD_CONTACT" ? "write" : "study"
 }

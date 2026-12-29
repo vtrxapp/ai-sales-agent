@@ -58,7 +58,10 @@ export function PanelForm({
             startTransition(() => run(data))
           }}
         >
-          {children}
+          {/* Saving clears the form, so nothing more can be typed into it meanwhile. */}
+          <fieldset disabled={pending} className="contents">
+            {children}
+          </fieldset>
           <ErrorText>{state?.error}</ErrorText>
           <Button type="submit" size="lg" loading={pending}>
             {pending ? "Saving" : submit}
