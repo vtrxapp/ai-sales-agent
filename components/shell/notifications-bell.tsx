@@ -59,9 +59,14 @@ export function NotificationsBell() {
   const router = useRouter()
   const knownIds = useRef<Set<string> | null>(null)
   const mounted = useRef(false)
+  // Checks can overlap. An answer that was asked for before the one on show is
+  // old news, whichever arrives last.
+  const asked = useRef(0)
+  const shown = useRef(0)
 
   const load = useCallback(async () => {
     setLoading(true)
+    const turn = ++asked.current
     try {
       const res = await fetch("/api/notifications", { cache: "no-store" })
       // Signed out or access revoked: leave, instead of keeping loaded pages up.
@@ -71,6 +76,8 @@ export function NotificationsBell() {
       }
       if (!res.ok || !res.headers.get("content-type")?.includes("application/json")) throw new Error()
       const body = (await res.json()) as { items: NotificationItem[]; needsReply?: number | null }
+      if (turn < shown.current) return
+      shown.current = turn
       setItems(body.items)
       if (typeof body.needsReply === "number" && mounted.current) setRepliesCount(body.needsReply)
       // Something new happened (e.g. a reply came in): reload the pages kept
@@ -80,7 +87,7 @@ export function NotificationsBell() {
       knownIds.current = new Set(body.items.map((item) => item.id))
       setError(false)
     } catch {
-      setError(true)
+      if (turn > shown.current) setError(true)
     } finally {
       setLoading(false)
     }
