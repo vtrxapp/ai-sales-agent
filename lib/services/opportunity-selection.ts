@@ -56,7 +56,7 @@ const SENTINEL_NO_MATCHING_SERVICE = "NO_MATCHING_SERVICE"
 
 // Pure. The "existing product/service structure" (spec section 29) in
 // this app is opportunity_type - the enum already used throughout Phases
-// 2-3 as Zviko Labs' extensible service catalog - plus the opportunity's
+// 2-3 as ZvikoLabz' extensible service catalog - plus the opportunity's
 // own recommended_service text where Phase 3 already grounded it in
 // evidence. Never invents a new service name; returns the literal
 // sentinel only when neither is usable.

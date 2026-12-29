@@ -3,9 +3,10 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import type { Database, Enums, Tables } from "@/lib/types/database.types"
 import { normalizeBusinessName, normalizePhone, normalizeWebsite } from "@/lib/services/normalize"
 import { findDuplicate, type DuplicateMatch } from "@/lib/services/deduplication-service"
-import { logActivity } from "@/lib/services/activity-service"
+import { logActivity, logCompletedActivity } from "@/lib/services/activity-service"
 import { listAuditHistory } from "@/lib/services/website-audit-service"
 import { selectPrimaryOpportunity } from "@/lib/services/opportunity-selection"
+import { awaitsApproval, type ApprovalDraft } from "@/lib/outreach/versions"
 
 export type CreateBusinessInput = {
   name: string
@@ -48,6 +49,16 @@ function fillMissing<T extends Record<string, unknown>>(
   return patch
 }
 
+// By the time this runs the business is already saved, so a missing history
+// entry must not make the save look like it failed.
+async function logSavedBusiness(...args: Parameters<typeof logActivity>): Promise<void> {
+  try {
+    await logActivity(...args)
+  } catch (err) {
+    console.error("createBusiness: the business was saved but its activity entry wasn't", err)
+  }
+}
+
 // Creates a business, or - if a likely duplicate already exists - fills in
 // any fields the existing record is missing and logs the dedup event
 // instead of creating a second row. Never merges on name similarity alone.
@@ -87,7 +98,7 @@ export async function createBusiness(
       business = data
     }
 
-    await logActivity(supabase, {
+    await logSavedBusiness(supabase, {
       entityType: "business",
       entityId: business.id,
       activityType: "DUPLICATE_DETECTED",
@@ -126,7 +137,7 @@ export async function createBusiness(
 
   if (error) throw new Error(`Failed to create business: ${error.message}`)
 
-  await logActivity(supabase, {
+  await logSavedBusiness(supabase, {
     entityType: "business",
     entityId: business.id,
     activityType: "BUSINESS_DISCOVERED",
@@ -160,6 +171,7 @@ export type BusinessListFilters = {
   hasSalesStrategy?: boolean
   hasOutreachDraft?: boolean
   needsReview?: boolean
+  awaitingApproval?: boolean
   hasApprovedDraft?: boolean
   primaryOpportunityPriority?: Enums<"opportunity_priority">
   minPersonalizationScore?: number
@@ -185,7 +197,11 @@ export type BusinessListItem = Tables<"businesses"> & {
   ready_for_outreach: boolean
   has_outreach_draft: boolean
   needs_review: boolean
+  /** Has a checked first message that only needs someone to approve it. */
+  awaiting_approval: boolean
   has_approved_draft: boolean
+  has_sent_message: boolean
+  has_failed_message: boolean
   top_personalization_score: number | null
 }
 
@@ -202,7 +218,7 @@ type RawBusinessListRow = Tables<"businesses"> & {
   opportunities: RawOpportunityProjection[] | null
   website_audits: Pick<Tables<"website_audits">, "overall_score" | "audit_status" | "audited_at">[] | null
   sales_strategies: Pick<Tables<"sales_strategies">, "status" | "recommended_channel">[] | null
-  outreach_drafts: Pick<Tables<"outreach_drafts">, "status" | "personalization_score">[] | null
+  outreach_drafts: (Pick<Tables<"outreach_drafts">, "personalization_score"> & ApprovalDraft)[] | null
 }
 
 // Pure predicate backing BusinessListFilters.search - unit-testable without a
@@ -259,7 +275,7 @@ async function fetchAllBusinessListRows(
     const { data, error } = await supabase
       .from("businesses")
       .select(
-        "*, lead_scores(total_score, classification, confidence), opportunities(score, opportunity_type, status, priority, business_impact_score, evidence_strength_score), website_audits(overall_score, audit_status, audited_at), sales_strategies(status, recommended_channel), outreach_drafts(status, personalization_score)"
+        "*, lead_scores(total_score, classification, confidence), opportunities(score, opportunity_type, status, priority, business_impact_score, evidence_strength_score), website_audits(overall_score, audit_status, audited_at), sales_strategies(status, recommended_channel), outreach_drafts(status, personalization_score, validation_status, message_type, generated_at, sales_strategy_id)"
       )
       .order("id", { ascending: true })
       .order("audited_at", { referencedTable: "website_audits", ascending: false })
@@ -310,7 +326,10 @@ export async function listBusinesses(
       ready_for_outreach: activeStrategy !== null && activeStrategy.recommended_channel !== "NONE",
       has_outreach_draft: drafts.length > 0,
       needs_review: drafts.some((d) => d.status === "NEEDS_REVIEW"),
+      awaiting_approval: !business.do_not_contact && awaitsApproval(drafts),
       has_approved_draft: drafts.some((d) => d.status === "READY_TO_SEND"),
+      has_sent_message: drafts.some((d) => d.status === "SENT"),
+      has_failed_message: drafts.some((d) => d.status === "FAILED"),
       top_personalization_score: personalizationScores.length > 0 ? Math.max(...personalizationScores) : null,
     }
   })
@@ -384,6 +403,9 @@ export async function listBusinesses(
   }
   if (filters.needsReview) {
     items = items.filter((b) => b.needs_review)
+  }
+  if (filters.awaitingApproval) {
+    items = items.filter((b) => b.awaiting_approval)
   }
   if (filters.hasApprovedDraft) {
     items = items.filter((b) => b.has_approved_draft)
@@ -499,7 +521,10 @@ export async function updateBusinessStatus(
     .single()
   if (error) throw new Error(`Failed to update status: ${error.message}`)
 
-  await logActivity(supabase, {
+  // The stage is saved by now, so a failed history line must not make this
+  // look like a failure. Undoing the stage instead would lose it for replies
+  // that come in, which nobody tries again.
+  await logCompletedActivity(supabase, {
     entityType: "business",
     entityId: businessId,
     activityType: "STATUS_CHANGED",

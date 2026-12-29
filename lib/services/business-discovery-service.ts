@@ -8,8 +8,13 @@ export async function discoverBusinesses(
   provider: LeadDiscoveryProvider,
   criteria: DiscoveryCriteria
 ): Promise<DiscoveredBusinessCandidate[]> {
-  const candidates = await provider.discover(criteria)
+  return applyDiscoveryFilters(await provider.discover(criteria), criteria)
+}
 
+export function applyDiscoveryFilters(
+  candidates: DiscoveredBusinessCandidate[],
+  criteria: DiscoveryCriteria
+): DiscoveredBusinessCandidate[] {
   return candidates.filter((candidate) => {
     if (criteria.websiteRequired && !candidate.website) return false
     if (criteria.contactRequired && !candidate.phone && !candidate.email) return false

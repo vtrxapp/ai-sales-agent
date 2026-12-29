@@ -113,6 +113,30 @@ describe("EmailInboundProvider.extractInboundMessages", () => {
     expect(result[0].messageBody).toBe("Yes please")
   })
 
+  it("never stores CSS from an HTML-only email's <style> block as the message text", async () => {
+    receivingGetMock.mockResolvedValue({
+      data: {
+        from: "noreply@provider.example",
+        to: ["hello@zvikolabs.com"],
+        subject: "Notice",
+        text: "",
+        html: "<html><head><style>html { width: 100%; } .x { color: red; }</style></head><body><p>Hello,</p><p>Your DNS&nbsp;needs attention.</p></body></html>",
+        headers: null,
+        message_id: "<y>",
+        created_at: "2026-01-01T00:00:00Z",
+      },
+      error: null,
+    })
+    const payload = JSON.stringify({
+      type: "email.received",
+      created_at: "2026-01-01T00:00:00Z",
+      data: { email_id: "email_789", from: "noreply@provider.example", to: ["hello@zvikolabs.com"], subject: "Notice" },
+    })
+
+    const result = await provider().extractInboundMessages(payload)
+    expect(result[0].messageBody).toBe("Hello,\n\nYour DNS needs attention.")
+  })
+
   it("returns no messages for an event type other than email.received, never calling the Receiving API", async () => {
     const result = await provider().extractInboundMessages(JSON.stringify({ type: "email.sent", data: {} }))
     expect(result).toEqual([])

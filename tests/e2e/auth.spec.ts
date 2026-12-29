@@ -27,7 +27,7 @@ test.describe("unauthenticated access", () => {
 test.describe("login page", () => {
   test("shows the sign-in form by default", async ({ page }) => {
     await page.goto("/login")
-    await expect(page.getByText("Zviko Growth Engine")).toBeVisible()
+    await expect(page.getByText("ZvikoLabz AI Sales")).toBeVisible()
     await expect(page.getByLabel("Email")).toBeVisible()
     await expect(page.getByLabel("Password")).toBeVisible()
     await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible()

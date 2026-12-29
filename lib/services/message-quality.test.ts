@@ -15,7 +15,7 @@ function context(overrides: Partial<MessageQualityContext> = {}): MessageQuality
     city: "Harare",
     country: "Zimbabwe",
     subject: null,
-    body: "Hi Jane, I came across ABC Gym while researching gyms in Harare. I noticed there's no online booking form on the site - customers must call to book a class. We build an online booking system at Zviko Labs and thought this could make registering for classes easier. Would you be open to hearing the idea?",
+    body: "Hi Jane, I came across ABC Gym while researching gyms in Harare. I noticed there's no online booking form on the site - customers must call to book a class. We build an online booking system at ZvikoLabz and thought this could make registering for classes easier. Would you be open to hearing the idea?",
     ...overrides,
   }
 }

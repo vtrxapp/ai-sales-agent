@@ -1,73 +1,70 @@
 import type { LucideIcon } from "lucide-react"
 import {
-  LayoutDashboard,
-  Boxes,
-  Megaphone,
-  UserSearch,
-  Building2,
-  Users,
-  Radio,
-  FileSignature,
   BarChart3,
-  Send,
-  MessageCircle,
+  Boxes,
+  Building2,
+  ChartPie,
+  FileSignature,
   FileText,
-  Sparkles,
+  LayoutDashboard,
+  Megaphone,
+  MessageCircle,
+  MessagesSquare,
+  Radio,
+  Send,
+  UserSearch,
+  Users,
 } from "lucide-react"
 
 export type NavItem = {
   label: string
   href: string
   icon: LucideIcon
-  /** Phase this section becomes functional in, per PROJECT_AUDIT.md. Omitted once live. */
-  comingInPhase?: number
 }
 
 export type NavGroup = {
-  /** Omitted for the first, ungrouped item (Overview) - rendered with no heading. */
+  /** Omitted for the first, ungrouped item (Overview). */
   label?: string
   items: NavItem[]
+  /** Pages that only say what they will do. Closed by default in the menu. */
+  notBuilt?: boolean
 }
 
-// Grouped by job, not by build order - Pipeline isn't listed separately
-// since it's now the "Board" view inside Prospects (see
-// components/prospects/board-view.tsx), not a separate destination.
+// Grouped by job. Pipeline isn't listed: it is the Board view in Prospects.
 export const NAV_GROUPS: NavGroup[] = [
+  { items: [{ label: "Overview", href: "/overview", icon: LayoutDashboard }] },
   {
-    items: [{ label: "Overview", href: "/overview", icon: LayoutDashboard }],
-  },
-  {
-    label: "Leads & prospects",
+    label: "Sales",
     items: [
       { label: "Find leads", href: "/leads", icon: UserSearch },
       { label: "Prospects", href: "/prospects", icon: Building2 },
-    ],
-  },
-  {
-    label: "Outreach",
-    items: [
+      { label: "Replies", href: "/responses", icon: MessageCircle },
       { label: "Outreach", href: "/outreach", icon: Send },
-      { label: "Responses", href: "/responses", icon: MessageCircle },
     ],
   },
   {
-    label: "Dating App growth",
+    label: "Growth",
     items: [
-      { label: "Products", href: "/products", icon: Boxes },
       { label: "Campaigns", href: "/campaigns", icon: Megaphone },
-      { label: "Audiences", href: "/audiences", icon: Users, comingInPhase: 5 },
-      { label: "Marketing", href: "/marketing", icon: Radio, comingInPhase: 7 },
+      { label: "Products", href: "/products", icon: Boxes },
     ],
   },
+  { label: "Results", items: [{ label: "Dashboards", href: "/dashboards", icon: ChartPie }] },
   {
-    label: "Coming soon",
+    label: "Not built yet",
+    notBuilt: true,
     items: [
-      { label: "Signatures", href: "/signatures", icon: FileSignature, comingInPhase: 6 },
-      { label: "Analytics", href: "/analytics", icon: BarChart3, comingInPhase: 7 },
-      { label: "Proposals", href: "/proposals", icon: FileText, comingInPhase: 4 },
-      { label: "AI Assistant", href: "/assistant", icon: Sparkles, comingInPhase: 8 },
+      { label: "Proposals", href: "/proposals", icon: FileText },
+      { label: "Audiences", href: "/audiences", icon: Users },
+      { label: "Marketing", href: "/marketing", icon: Radio },
+      { label: "Signatures", href: "/signatures", icon: FileSignature },
+      { label: "Analytics", href: "/analytics", icon: BarChart3 },
+      { label: "AI Assistant", href: "/assistant", icon: MessagesSquare },
     ],
   },
 ]
 
-export const NAV_ITEMS: NavItem[] = NAV_GROUPS.flatMap((group) => group.items)
+/** Is this menu item the page being shown, or the one it belongs to? */
+export function isCurrent(pathname: string, href: string): boolean {
+  return pathname === href || pathname.startsWith(`${href}/`)
+}

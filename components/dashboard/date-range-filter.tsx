@@ -1,5 +1,6 @@
 import Link from "next/link"
 
+import { FilterPending } from "@/components/shell/nav-pending"
 import type { DateRangeOption } from "@/lib/services/analytics-service"
 import { cn } from "@/lib/utils"
 
@@ -10,22 +11,25 @@ const RANGE_OPTIONS: { value: DateRangeOption; label: string }[] = [
   { value: "all", label: "All time" },
 ]
 
-export function DateRangeFilter({ value }: { value: DateRangeOption }) {
+export function DateRangeFilter({ value, basePath }: { value: DateRangeOption; basePath: string }) {
   return (
-    <div className="flex items-center gap-1 rounded-md border border-border p-1" role="group" aria-label="Date range">
+    <div className="flex w-fit max-w-full rounded-full bg-card p-1" role="group" aria-label="Date range">
       {RANGE_OPTIONS.map((option) => (
         <Link
           key={option.value}
-          href={option.value === "30d" ? "/overview" : `/overview?range=${option.value}`}
+          href={option.value === "30d" ? basePath : `${basePath}?range=${option.value}`}
+          prefetch
+          scroll={false}
           className={cn(
-            "rounded px-2.5 py-1 text-xs font-medium transition-colors",
+            "relative flex min-h-11 items-center rounded-full px-2.5 text-note font-semibold whitespace-nowrap min-[375px]:px-3.5 sm:px-4 sm:text-body",
             option.value === value
-              ? "bg-primary text-primary-foreground"
-              : "text-muted-foreground hover:bg-muted hover:text-foreground"
+              ? "bg-solid text-on-solid"
+              : "text-ink hover:bg-ink/7"
           )}
           aria-current={option.value === value ? "true" : undefined}
         >
           {option.label}
+          <FilterPending />
         </Link>
       ))}
     </div>

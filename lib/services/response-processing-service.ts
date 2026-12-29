@@ -145,6 +145,11 @@ export async function syncCrmOnResponse(
   business: Tables<"businesses">
 ): Promise<void> {
   if (business.pipeline_status !== "CONTACTED") return
+  // Re-check the live status: the snapshot may predate a slow AI call,
+  // during which someone could have moved the business on manually - a
+  // late reply must never pull it back to REPLIED.
+  const { data: current } = await supabase.from("businesses").select("pipeline_status").eq("id", business.id).single()
+  if (current?.pipeline_status !== "CONTACTED") return
   await updateBusinessStatus(supabase, business.id, "REPLIED", null)
 }
 

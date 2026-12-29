@@ -1,14 +1,15 @@
-import { FileText } from "lucide-react"
-
-import { PhaseStub } from "@/components/dashboard/phase-stub"
+import { NotBuilt } from "@/components/dashboard/not-built"
 
 export default function ProposalsPage() {
   return (
-    <PhaseStub
+    <NotBuilt
       title="Proposals"
-      icon={FileText}
-      phase={4}
-      description="Draft, sent, accepted, and rejected proposals arrive with Sales Intelligence (Phase 4), generated from a business's problem, opportunity, and recommended solution."
+      will="This will help you write and follow proposals for businesses that are interested."
+      meanwhile={{
+        text: "For now, write it yourself and set the business to Proposal sent, so you can find it again.",
+        href: "/prospects?status=MEETING",
+        label: "See who is at Meeting",
+      }}
     />
   )
 }

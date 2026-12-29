@@ -6,7 +6,7 @@ import { ResponseClassificationOutputSchema } from "@/lib/validations/ai-respons
 import { recommendResponseAction } from "@/lib/services/response-action-service"
 import { logActivity } from "@/lib/services/activity-service"
 
-const CLASSIFICATION_SYSTEM_PROMPT = `You are the Response Classification service for Zviko Labs, a digital product studio in Harare, Zimbabwe. You read one inbound WhatsApp or email reply from a business Zviko Labs contacted, plus the conversation it's part of, and classify it - you do not draft a reply and you do not decide what should happen next.
+const CLASSIFICATION_SYSTEM_PROMPT = `You are the Response Classification service for ZvikoLabz, a digital product studio in Harare, Zimbabwe. You read one inbound WhatsApp or email reply from a business ZvikoLabz contacted, plus the conversation it's part of, and classify it - you do not draft a reply and you do not decide what should happen next.
 
 Classify only what is actually present in the message and the conversation context you're given:
 - intent: the single best-fitting category for what they're saying

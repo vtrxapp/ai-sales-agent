@@ -1,14 +1,15 @@
-import { Sparkles } from "lucide-react"
-
-import { PhaseStub } from "@/components/dashboard/phase-stub"
+import { NotBuilt } from "@/components/dashboard/not-built"
 
 export default function AssistantPage() {
   return (
-    <PhaseStub
+    <NotBuilt
       title="AI Assistant"
-      icon={Sparkles}
-      phase={8}
-      description="A conversational interface grounded in real database data arrives with the AI Growth Advisor (Phase 8), once there is enough lead, campaign, and conversion data for it to reason about."
+      will="This will answer questions about your leads and results in plain English."
+      meanwhile={{
+        text: "For now, Overview shows what needs you, and Dashboards shows how it is going.",
+        href: "/overview",
+        label: "Open Overview",
+      }}
     />
   )
 }

@@ -1,4 +1,4 @@
-# PROJECT_AUDIT.md — Zviko Growth Engine
+# PROJECT_AUDIT.md — ZvikoLabz AI Sales
 
 **Phase:** 0 — Repository & System Audit (finalized)
 **Date:** 2026-09-05
@@ -135,11 +135,11 @@ I'd suggest holding the actual Vercel project creation until after Phase 1 produ
 
 Unchanged from the initial audit — your §38 phase order, as-is:
 
-Phase 1 Foundation → Phase 2 Zviko Labs Lead Engine → Phase 3 Website Audit & Opportunity Engine → Phase 4 Sales Intelligence → Phase 5 Dating App Growth → Phase 6 Signature & Signup Tracking → Phase 7 Marketing Intelligence → Phase 8 AI Growth Advisor → Phase 9 Automation → Phase 10 Production Hardening.
+Phase 1 Foundation → Phase 2 ZvikoLabz Lead Engine → Phase 3 Website Audit & Opportunity Engine → Phase 4 Sales Intelligence → Phase 5 Dating App Growth → Phase 6 Signature & Signup Tracking → Phase 7 Marketing Intelligence → Phase 8 AI Growth Advisor → Phase 9 Automation → Phase 10 Production Hardening.
 
 Each phase: implement → test → verify DB/UI/API/security/edge cases → update docs → report (files changed, DB changes, tests run/passed/failed, how to test, what remains, recommendation) → **stop for approval**.
 
-Phase 1 specifically will need, once you answer §11: repo scaffold (Next.js/TS/Tailwind/shadcn), Supabase project wired (new project, or shared-schema — per your choice), migrations for `products`, `campaigns`, `activities`, `profiles`/auth, RLS policies, app shell + nav, dashboard shell with honest empty states, activity logging, `.env.example`, README. Seed exactly two real `products` rows: Zviko Labs, Dating App.
+Phase 1 specifically will need, once you answer §11: repo scaffold (Next.js/TS/Tailwind/shadcn), Supabase project wired (new project, or shared-schema — per your choice), migrations for `products`, `campaigns`, `activities`, `profiles`/auth, RLS policies, app shell + nav, dashboard shell with honest empty states, activity logging, `.env.example`, README. Seed exactly two real `products` rows: ZvikoLabz, Dating App.
 
 ## 14. Files That Will Need Modification
 

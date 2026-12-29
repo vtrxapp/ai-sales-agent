@@ -290,6 +290,20 @@ describe("generateSalesStrategy", () => {
     expect(secondRow?.status).toBe("ACTIVE")
   })
 
+  it("writes nothing and makes no AI call for a business marked Do Not Contact", async () => {
+    const { client, store } = fakeSupabase({
+      businesses: [business({ do_not_contact: true })],
+      opportunities: [opportunity()],
+      contacts: [contact()],
+    })
+    const ai = fakeAI(strategyOutput)
+    const structured = vi.spyOn(ai, "generateStructuredOutput")
+
+    await expect(generateSalesStrategy(client, ai, "biz-1", "user-1")).rejects.toThrow(/do not contact/i)
+    expect(structured).not.toHaveBeenCalled()
+    expect(store.sales_strategies).toHaveLength(0)
+  })
+
   it("propagates an AI error rather than saving a malformed strategy", async () => {
     const { client, store } = fakeSupabase({
       businesses: [business()],

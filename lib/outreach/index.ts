@@ -36,7 +36,7 @@ export function getWhatsAppConfigStatus(): WhatsAppConfigStatus {
 }
 
 export type EmailConfigStatus =
-  | { configured: true; fromEmail: string; fromName: string | null }
+  | { configured: true; fromEmail: string; fromName: string | null; replyTo: string | null }
   | { configured: false; missingEnvVars: string[] }
 
 export function getEmailConfigStatus(): EmailConfigStatus {
@@ -50,6 +50,7 @@ export function getEmailConfigStatus(): EmailConfigStatus {
     configured: true,
     fromEmail: process.env.RESEND_FROM_EMAIL as string,
     fromName: process.env.RESEND_FROM_NAME || null,
+    replyTo: process.env.RESEND_REPLY_TO_EMAIL || null,
   }
 }
 
@@ -78,6 +79,7 @@ export function getEmailProvider(): OutreachProvider {
     apiKey: process.env.RESEND_API_KEY as string,
     fromEmail: status.fromEmail,
     fromName: status.fromName ?? undefined,
+    replyTo: status.replyTo ?? undefined,
   })
 }
 

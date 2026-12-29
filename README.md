@@ -1,9 +1,9 @@
-# Zviko Growth Engine
+# ZvikoLabz AI Sales
 
 An internal, private growth/sales/marketing/CRM platform for two business
 objectives:
 
-- **Zviko Labs** — a digital product studio, finding and converting
+- **ZvikoLabz** — a digital product studio, finding and converting
   organizations that need websites, apps, and custom software.
 - **Dating App** — a Zimbabwe-focused dating app, growing registrations,
   profiles, and referrals among adults 18+.
@@ -40,7 +40,7 @@ scope.
   external UI library dependency — see "Why no shadcn CLI" below).
 - **Database/Auth**: Supabase (Postgres + Row Level Security + Supabase Auth).
 - **Hosting**: Vercel.
-- **AI**: Anthropic (Claude) behind a small provider-agnostic interface
+- **AI**: Google Gemini or Anthropic (Claude) behind a small provider-agnostic interface
   (`lib/ai/`) — structured output via `messages.parse()` for research/
   scoring, and Claude's hosted web search/fetch tools for lead discovery.
   See "AI setup" below.
@@ -82,7 +82,7 @@ components/
                        draft generation + reuses OutreachDraftCard for
                        edit/approve/send)
 lib/
-  ai/                  AIProvider interface + Anthropic adapter (lib/ai/index.ts
+  ai/                  AIProvider interface + Gemini/Anthropic adapters (lib/ai/index.ts
                        is the factory - throws a typed error if unconfigured)
   outreach/            OutreachProvider interface + the concrete
                        WhatsAppCloudApiProvider (Meta Cloud API) and
@@ -140,9 +140,23 @@ supabase/migrations/   SQL migrations, applied in order
 
 ## AI setup
 
-Lead discovery, research, and scoring need `ANTHROPIC_API_KEY` (get one at
-[console.anthropic.com](https://console.anthropic.com/) → API Keys). Add it
-to `.env.local` and to your Vercel project's environment variables.
+Lead discovery, research, and scoring need one AI key. Add it to
+`.env.local` and to your Vercel project's environment variables, then redeploy:
+
+- `GEMINI_API_KEY` — Google Gemini, from
+  [Google AI Studio](https://aistudio.google.com/app/api-keys). Used whenever
+  it is set. Default model `gemini-4-hydrogen`; override with `GEMINI_MODEL`.
+- `ANTHROPIC_API_KEY` — Claude, from
+  [console.anthropic.com](https://console.anthropic.com/) → API Keys.
+
+If both are set Gemini wins; `AI_PROVIDER=anthropic` switches back.
+
+**Free Gemini keys:** Google does not include web search for current models on
+the free tier, so Find Leads, Research and Audit Website need either
+billing turned on for the key or `TAVILY_API_KEY` ([Tavily](https://app.tavily.com),
+1,000 free credits a month, no card), which then does the searching. Google's terms also say not to send personal or confidential
+information through the unpaid tier (it may be used to improve Google's
+products), and drafting and reply handling send prospect details.
 
 Without it, the rest of the app works normally — those specific actions
 return a clear "AI is not configured" message instead of failing silently
@@ -208,7 +222,7 @@ is a deterministic recommendation (a pure decision tree in
 `lib/services/next-action-service.ts`, not an AI call) for a human to act
 on manually.
 
-The model defaults to `claude-opus-5`; override with `ANTHROPIC_MODEL` if
+With Claude, the model defaults to `claude-opus-5`; override with `ANTHROPIC_MODEL` if
 you want a different cost/quality tradeoff.
 
 ## Sending setup
@@ -252,6 +266,11 @@ automation, browser control, or an unofficial library.
    domain, and create an API key.
 2. Set `RESEND_API_KEY` and `RESEND_FROM_EMAIL` (an address on your
    verified domain) in `.env.local`. `RESEND_FROM_NAME` is optional.
+3. To track replies, set up Resend receiving on a **subdomain** (e.g.
+   `replies.yourdomain.com`), not your main domain, and set
+   `RESEND_REPLY_TO_EMAIL` to an address on it. Pointing your main
+   domain's MX at Resend would take mail away from your normal mailbox
+   (Zoho, Google Workspace, etc.).
 
 Swapping either provider for a different one (e.g. SendGrid/SES instead
 of Resend) means writing a new class implementing `OutreachProvider` in
@@ -846,9 +865,9 @@ generic outreach ones, with the original `INITIAL_OUTREACH` behavior
   two-step review but nothing in this phase's UI produces it. Worth
   flagging in case a two-step review was actually intended.
 - **The `products` table is business lines, not a services catalog** (2
-  rows: Zviko Labs, Dating App). Spec section 29's "existing product/
+  rows: ZvikoLabz, Dating App). Spec section 29's "existing product/
   service structure" is interpreted as `opportunity_type` - the enum
-  already used throughout Phases 2-3 as Zviko Labs' service categories -
+  already used throughout Phases 2-3 as ZvikoLabz' service categories -
   plus the opportunity's own `recommended_service` text; `NO_MATCHING_SERVICE`
   is returned only when neither is usable, never an invented service name.
 - Sales strategies and outreach drafts are never deleted, only superseded/

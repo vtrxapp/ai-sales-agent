@@ -226,11 +226,11 @@ const whatsappOutput = {
   variants: [
     {
       variant: "RECOMMENDED",
-      body: "Hi Jane, I noticed ABC Gym doesn't have online booking. We build online booking systems at Zviko Labs - would you be open to hearing an idea?",
+      body: "Hi Jane, I noticed ABC Gym doesn't have online booking. We build online booking systems at ZvikoLabz - would you be open to hearing an idea?",
     },
     {
       variant: "DIRECT",
-      body: "Hi Jane, quick one - ABC Gym has no online booking. Want a quick idea from Zviko Labs for an online booking system?",
+      body: "Hi Jane, quick one - ABC Gym has no online booking. Want a quick idea from ZvikoLabz for an online booking system?",
     },
   ],
 }
@@ -352,7 +352,7 @@ describe("editOutreachDraft / approveOutreachDraft / rejectOutreachDraft", () =>
       message_type: "INITIAL_OUTREACH",
       variant: "RECOMMENDED",
       subject: null,
-      body: "Hi Jane, ABC Gym has no online booking system - want an idea from Zviko Labs?",
+      body: "Hi Jane, ABC Gym has no online booking system - want an idea from ZvikoLabz?",
       personalization_score: 80,
       personalization_reasoning: {},
       validation_status: "PASSED",
@@ -395,7 +395,7 @@ describe("editOutreachDraft / approveOutreachDraft / rejectOutreachDraft", () =>
     const updated = await editOutreachDraft(
       client,
       "draft-1",
-      { body: "Hi Jane, I noticed ABC Gym doesn't have an online booking system yet - want an idea from Zviko Labs?" },
+      { body: "Hi Jane, I noticed ABC Gym doesn't have an online booking system yet - want an idea from ZvikoLabz?" },
       "user-1"
     )
 
@@ -486,7 +486,7 @@ describe("editOutreachDraft / approveOutreachDraft / rejectOutreachDraft", () =>
   it("edit on an INITIAL_OUTREACH draft still logs the original generic activity type (no regression)", async () => {
     const { client, store } = seedWithDraft()
 
-    await editOutreachDraft(client, "draft-1", { body: "Hi Jane, ABC Gym has no online booking - a fresh idea from Zviko Labs?" }, "user-1")
+    await editOutreachDraft(client, "draft-1", { body: "Hi Jane, ABC Gym has no online booking - a fresh idea from ZvikoLabz?" }, "user-1")
 
     expect(store.activities.some((a) => a.activity_type === "OUTREACH_DRAFT_UPDATED")).toBe(true)
     expect(store.activities.some((a) => a.activity_type === "RESPONSE_DRAFT_EDITED")).toBe(false)

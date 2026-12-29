@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>ZvikoLabz AI Sales</title>
+    <script>
+      // Same choice as the app's light/dark switch (lib/theme.ts).
+      var saved = null
+      try { saved = localStorage.getItem("theme") } catch (e) {}
+      var dark = saved === "dark" || (saved !== "light" && matchMedia("(prefers-color-scheme: dark)").matches)
+      document.documentElement.dataset.theme = dark ? "dark" : "light"
+    </script>
+    <style>
+      /* The app's own colours (app/globals.css). */
+      :root { --page: #e3ecf3; --ink: #061a2e; --quiet: rgb(6 26 46 / 0.65); color-scheme: light; }
+      :root[data-theme="dark"] { --page: #03101d; --ink: #f2f7fb; --quiet: #9db1c4; color-scheme: dark; }
+      * { box-sizing: border-box; margin: 0; }
+      body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 32px; padding: 24px; text-align: center; background: var(--page); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, sans-serif; }
+      svg { height: 48px; }
+      h1 { font-size: 24px; font-weight: 600; line-height: 1.2; letter-spacing: -0.02em; }
+      p { margin-top: 8px; max-width: 384px; color: var(--quiet); }
+      button { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 0 24px; border: 0; border-radius: 999px; background: #00a3ff; color: #061a2e; font: inherit; font-weight: 600; }
+      button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+      button:active { transform: scale(0.98); }
+      .dots { display: inline-flex; gap: 4px; }
+      .dots[hidden] { display: none; }
+      .dots i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; animation: dot 1.2s ease-in-out infinite; }
+      .dots i:nth-child(2) { animation-delay: 0.15s; }
+      .dots i:nth-child(3) { animation-delay: 0.3s; }
+      @keyframes dot { 0%, 60%, 100% { opacity: 0.3; transform: scale(0.8); } 30% { opacity: 1; transform: none; } }
+      @media (prefers-reduced-motion: reduce) { .dots i { animation: none; } }
+    </style>
+  </head>
+  <body>
+    <svg viewBox="22 24 76 72" fill="currentColor" stroke="currentColor" stroke-width="6" stroke-linejoin="round" aria-hidden="true"><path d="M26 28H94V46L66 56H26Z" /><path d="M26 66H50V82H94V92H26Z" /></svg>
+    <main role="status">
+      <h1 id="title">No internet connection</h1>
+      <p id="text">Check your Wi-Fi or mobile data. The app will open by itself once you&rsquo;re back online.</p>
+    </main>
+    <button id="retry" type="button"><span class="dots" id="dots" aria-hidden="true" hidden><i></i><i></i><i></i></span><span id="label">Try again</span></button>
+    <script>
+      var button = document.getElementById("retry")
+      function reload() {
+        button.disabled = true
+        document.getElementById("dots").hidden = false
+        document.getElementById("label").textContent = "Connecting"
+        location.reload()
+      }
+      button.onclick = reload
+      addEventListener("online", reload)
+      if (document.documentElement.dataset.slow) {
+        document.getElementById("title").textContent = "This is taking too long"
+        document.getElementById("text").textContent = "We couldn\u2019t reach ZvikoLabz. Your connection may be weak. Give it a moment, then try again."
+      } else {
+        // The phone doesn't always announce that it's back, so check quietly.
+        setInterval(function () {
+          if (document.hidden || button.disabled) return
+          fetch("/offline.html", { method: "HEAD", cache: "no-store" }).then(reload, function () {})
+        }, 4000)
+      }
+    </script>
+  </body>
+</html>

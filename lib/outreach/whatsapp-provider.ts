@@ -3,6 +3,7 @@ import "server-only"
 import type { Tables } from "@/lib/types/database.types"
 import type { OutreachProvider, OutreachRecipient, OutreachSendResult } from "@/lib/outreach/types"
 import { normalizePhoneForSending } from "@/lib/services/phone-normalization"
+import { toWhatsAppTemplateText } from "@/lib/outreach/whatsapp-text"
 
 // Meta bumps this periodically; override via WHATSAPP_API_VERSION rather
 // than editing code. Verified current as of this phase's research
@@ -90,7 +91,7 @@ export function classifyWhatsAppError(
 // send here is a template message, with the human-approved draft's exact
 // body text passed as that template's single body parameter - this is
 // what "the provider must receive that exact approved content" means in
-// practice for WhatsApp specifically. Zviko Labs must create that
+// practice for WhatsApp specifically. ZvikoLabz must create that
 // template and get it approved in Meta Business Manager before any send
 // can work; no code can do that step.
 export class WhatsAppCloudApiProvider implements OutreachProvider {
@@ -136,7 +137,7 @@ export class WhatsAppCloudApiProvider implements OutreachProvider {
             components: [
               {
                 type: "body",
-                parameters: [{ type: "text", text: draft.body }],
+                parameters: [{ type: "text", text: toWhatsAppTemplateText(draft.body) }],
               },
             ],
           },

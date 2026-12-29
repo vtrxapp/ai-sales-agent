@@ -6,14 +6,14 @@ import { BusinessResearchOutputSchema } from "@/lib/validations/ai-business-rese
 import { logActivity } from "@/lib/services/activity-service"
 import { findMatchingOpportunity, normalizeOpportunityTitle } from "@/lib/services/opportunity-service"
 
-const RESEARCH_SYSTEM_PROMPT = `You are the Lead Research service for Zviko Labs, a digital product studio based in Harare, Zimbabwe.
+const RESEARCH_SYSTEM_PROMPT = `You are the Lead Research service for ZvikoLabz, a digital product studio based in Harare, Zimbabwe.
 
 Research the given business using web search and web fetch. Only report what you actually find or can reasonably infer from public sources - never invent facts, contact details, or names. Distinguish clearly between:
 - an observation: something directly found on a real page you consulted
 - an inference: something reasonably inferred from evidence, with the evidence stated as its basis
-- a recommendation: a potential Zviko Labs service, with a rationale grounded in what was found
+- a recommendation: a potential ZvikoLabz service, with a rationale grounded in what was found
 
-Also assess digital presence (website, online booking, e-commerce, customer portal, mobile app, online forms, social platforms), and propose 0-5 realistic opportunities Zviko Labs could offer - each with a specific problem statement and proposed solution grounded in what was actually found, not a generic pitch.`
+Also assess digital presence (website, online booking, e-commerce, customer portal, mobile app, online forms, social platforms), and propose 0-5 realistic opportunities ZvikoLabz could offer - each with a specific problem statement and proposed solution grounded in what was actually found, not a generic pitch.`
 
 const EXTRACTION_SYSTEM_PROMPT = `Extract structured findings from the research notes below into the required schema. Only include claims actually supported by the notes - do not add anything not present in them.`
 

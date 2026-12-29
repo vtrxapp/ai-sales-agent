@@ -8,7 +8,7 @@ import { selectBestContact, type ContactSelection } from "@/lib/services/contact
 import { determineChannel, type ChannelSelection } from "@/lib/services/channel-selection"
 import { logActivity } from "@/lib/services/activity-service"
 
-const SALES_STRATEGY_SYSTEM_PROMPT = `You are the Sales Strategy service for Zviko Labs, a digital product studio in Harare, Zimbabwe that builds websites, mobile/web apps, booking systems, e-commerce, customer portals, automation, and AI integrations.
+const SALES_STRATEGY_SYSTEM_PROMPT = `You are the Sales Strategy service for ZvikoLabz, a digital product studio in Harare, Zimbabwe that builds websites, mobile/web apps, booking systems, e-commerce, customer portals, automation, and AI integrations.
 
 You will be given a business's research, website audit, and its single primary opportunity - already selected by the application. Build a sales strategy around this opportunity; do not question or replace it, and do not propose a different recommended service than the one given to you.
 
@@ -98,6 +98,9 @@ export type GenerateSalesStrategyResult = {
 // contact-selection.ts, channel-selection.ts) and gives them to the AI as
 // fixed context; the AI only supplies the narrative fields. Supersedes
 // (never deletes) any prior ACTIVE strategy for the same business+opportunity.
+export const DO_NOT_CONTACT_WRITING =
+  "This business is marked as do not contact, so no message was written and no AI credit was used."
+
 export async function generateSalesStrategy(
   supabase: SupabaseClient<Database>,
   ai: AIProvider,
@@ -123,6 +126,9 @@ export async function generateSalesStrategy(
   if (auditResult.error) throw new Error(`Failed to load website audits: ${auditResult.error.message}`)
 
   const business = businessResult.data
+  // Checked before the paid AI call below: nothing is written for a business
+  // that must not be contacted.
+  if (business.do_not_contact) throw new Error(DO_NOT_CONTACT_WRITING)
   const { primary } = selectPrimaryOpportunity(opportunitiesResult.data)
   if (!primary) {
     throw new Error(

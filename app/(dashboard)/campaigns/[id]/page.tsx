@@ -4,24 +4,13 @@ import { notFound } from "next/navigation"
 import { createClient } from "@/lib/supabase/server"
 import { getCampaignById } from "@/lib/services/campaign-service"
 import { listRecentActivities } from "@/lib/services/activity-service"
-import { Badge } from "@/components/ui/badge"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { ActivityFeed } from "@/components/dashboard/activity-feed"
+import { StatusChip } from "@/components/ui/badge"
+import { Fact, PageHeader, Section } from "@/components/ui/page"
+import { harareDate } from "@/lib/dates"
+import { CAMPAIGN_TYPE_LABELS, statusOf } from "@/lib/labels"
 
-function Field({ label, value }: { label: string; value: React.ReactNode }) {
-  return (
-    <div>
-      <p className="text-xs uppercase tracking-wide text-muted-foreground">{label}</p>
-      <p className="text-sm">{value ?? <span className="text-muted-foreground">Not set</span>}</p>
-    </div>
-  )
-}
-
-export default async function CampaignDetailPage({
-  params,
-}: {
-  params: Promise<{ id: string }>
-}) {
+export default async function CampaignDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const supabase = await createClient()
   const campaign = await getCampaignById(supabase, id)
@@ -30,59 +19,52 @@ export default async function CampaignDetailPage({
 
   const activities = await listRecentActivities(supabase, 20, { campaignId: campaign.id })
 
+  // Left empty by whoever made it, which isn't the same as "not known".
+  const facts: [string, React.ReactNode][] = [
+    [
+      "Product",
+      campaign.products && (
+        <Link
+          href={`/products/${campaign.products.slug}`}
+          className="-my-2.5 inline-block py-2.5 font-medium text-link hover:text-link-hover"
+        >
+          {campaign.products.name}
+        </Link>
+      ),
+    ],
+    ["Kind of campaign", CAMPAIGN_TYPE_LABELS[campaign.campaign_type]],
+    ["Goal", campaign.objective],
+    ["Who it's for", campaign.target_audience],
+    ["Where", campaign.target_location],
+    ["Budget", campaign.budget ? `$${Number(campaign.budget).toLocaleString("en-US")}` : null],
+    ["Starts", harareDate(campaign.start_date)],
+    ["Ends", harareDate(campaign.end_date)],
+  ]
+
   return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <p className="text-sm text-muted-foreground">
-          <Link href="/campaigns" className="hover:underline">
-            Campaigns
-          </Link>{" "}
-          / {campaign.products?.name}
-        </p>
-        <div className="mt-1 flex items-center gap-3">
-          <h1 className="text-xl font-semibold">{campaign.name}</h1>
-          <Badge variant="outline">{campaign.status}</Badge>
-        </div>
-      </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Details</CardTitle>
-        </CardHeader>
-        <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Field label="Product" value={campaign.products?.name} />
-          <Field label="Campaign type" value={campaign.campaign_type} />
-          <Field label="Objective" value={campaign.objective} />
-          <Field label="Target location" value={campaign.target_location} />
-          <Field label="Target audience" value={campaign.target_audience} />
-          <Field
-            label="Budget"
-            value={campaign.budget ? `$${Number(campaign.budget).toLocaleString()}` : null}
-          />
-          <Field
-            label="Start date"
-            value={campaign.start_date ? new Date(campaign.start_date).toLocaleDateString() : null}
-          />
-          <Field
-            label="End date"
-            value={campaign.end_date ? new Date(campaign.end_date).toLocaleDateString() : null}
-          />
+    <div className="flex flex-col gap-4">
+      <PageHeader
+        title={campaign.name}
+        back={{ href: "/campaigns", label: "Campaigns" }}
+        description={<StatusChip status={statusOf("campaign", campaign.status)} />}
+      />
+      <Section title="Details" id="details">
+        <dl className="grid gap-5 sm:grid-cols-2">
+          {facts.map(([label, value]) => (
+            <Fact key={label} label={label}>
+              {value || <span className="text-quiet">Not set</span>}
+            </Fact>
+          ))}
           {campaign.description && (
-            <div className="sm:col-span-2">
-              <Field label="Description" value={campaign.description} />
-            </div>
+            <Fact label="Description" className="sm:col-span-2">
+              <span className="block max-w-[65ch] whitespace-pre-wrap">{campaign.description}</span>
+            </Fact>
           )}
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Activity</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <ActivityFeed activities={activities} />
-        </CardContent>
-      </Card>
+        </dl>
+      </Section>
+      <Section title="Activity" id="activity">
+        <ActivityFeed activities={activities} />
+      </Section>
     </div>
   )
 }

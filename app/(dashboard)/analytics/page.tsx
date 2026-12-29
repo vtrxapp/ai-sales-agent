@@ -1,14 +1,15 @@
-import { BarChart3 } from "lucide-react"
-
-import { PhaseStub } from "@/components/dashboard/phase-stub"
+import { NotBuilt } from "@/components/dashboard/not-built"
 
 export default function AnalyticsPage() {
   return (
-    <PhaseStub
+    <NotBuilt
       title="Analytics"
-      icon={BarChart3}
-      phase={7}
-      description="Traffic, leads, signups, signatures, conversions, and channel/campaign performance arrive with Marketing Intelligence (Phase 7). Missing metrics will always show as not available rather than fabricated numbers."
+      will="This will show website visits, sign-ups and how many visitors become customers."
+      meanwhile={{
+        text: "For leads, messages and replies, use Dashboards.",
+        href: "/dashboards",
+        label: "Open Dashboards",
+      }}
     />
   )
 }

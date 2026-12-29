@@ -1,349 +1,268 @@
+import Form from "next/form"
 import Link from "next/link"
-import { Search, Sparkles } from "lucide-react"
+import { ArrowRight, ChevronRight, Search } from "lucide-react"
 
+import { getCurrentProfile, requireSession } from "@/lib/dal"
+import { displayName } from "@/lib/profile"
 import { createClient } from "@/lib/supabase/server"
 import { listProducts } from "@/lib/services/product-service"
 import {
+  countAwaitingApproval,
   getOverviewStats,
   getPipelineStats,
   getOutreachStats,
   getResponseStats,
-  getOpportunityResponseStats,
   getLeadsOverTimeStats,
-  getLeadsByIndustryStats,
-  getOutreachActivityStats,
-  rankPipelineStatusCounts,
-  type DateRangeOption,
 } from "@/lib/services/analytics-service"
 import { listRecentActivities } from "@/lib/services/activity-service"
+import { plural } from "@/lib/labels"
 import { LEAD_SEARCH_EXAMPLES } from "@/lib/lead-search-examples"
-import { StatCard } from "@/components/dashboard/stat-card"
-import { Suggestions, type Suggestion } from "@/components/dashboard/suggestions"
+import { needsYou, type NeedsYouItem } from "@/lib/needs-you"
 import { ActivityFeed } from "@/components/dashboard/activity-feed"
-import { EmptyState } from "@/components/dashboard/empty-state"
-import { DateRangeFilter } from "@/components/dashboard/date-range-filter"
-import { LeadsOverTimeChart } from "@/components/dashboard/charts/leads-over-time-chart"
-import { RankedBarChart } from "@/components/dashboard/charts/ranked-bar-chart"
-import { OutreachActivityChart } from "@/components/dashboard/charts/outreach-activity-chart"
+import { Kpi } from "@/components/dashboard/kpi"
+import { PipelineStages } from "@/components/dashboard/pipeline-stages"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table"
+import { Empty, Section } from "@/components/ui/page"
 
-const DATE_RANGE_OPTIONS: DateRangeOption[] = ["7d", "30d", "90d", "all"]
-
-function parseDateRange(value: string | undefined): DateRangeOption {
-  return (DATE_RANGE_OPTIONS as string[]).includes(value ?? "") ? (value as DateRangeOption) : "30d"
-}
-
-export default async function OverviewPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ range?: string }>
-}) {
-  const { range: rangeParam } = await searchParams
-  const range = parseDateRange(rangeParam)
-
+export default async function OverviewPage() {
   const supabase = await createClient()
-  const [
-    products,
-    stats,
-    pipelineStats,
-    outreachStats,
-    responseStats,
-    opportunityResponseStats,
-    activities,
-    leadsOverTime,
-    leadsByIndustry,
-    outreachActivity,
-  ] = await Promise.all([
-    listProducts(supabase),
-    getOverviewStats(supabase),
-    getPipelineStats(supabase),
-    getOutreachStats(supabase),
-    getResponseStats(supabase),
-    getOpportunityResponseStats(supabase),
-    listRecentActivities(supabase, 10),
-    getLeadsOverTimeStats(supabase, range),
-    getLeadsByIndustryStats(supabase, range),
-    getOutreachActivityStats(supabase, range),
-  ])
-  const pipelineStatusRanked = rankPipelineStatusCounts(pipelineStats.statusCounts)
+  const [user, profile, products, stats, pipeline, outreach, awaitingApproval, responses, activities, leadsOverTime] =
+    await Promise.all([
+      requireSession(),
+      getCurrentProfile(),
+      listProducts(supabase),
+      getOverviewStats(supabase),
+      getPipelineStats(supabase),
+      getOutreachStats(supabase),
+      countAwaitingApproval(supabase),
+      getResponseStats(supabase),
+      listRecentActivities(supabase, 10),
+      // Fixed 30-day window for the headline numbers; Dashboards has the picker.
+      getLeadsOverTimeStats(supabase, "30d"),
+    ])
 
-  const newLeadsThisWeek = leadsOverTime.at(-1)?.count ?? 0
-  const suggestions: Suggestion[] = []
-  if (responseStats.needsResponseCount > 0) {
-    suggestions.push({
-      id: "needs-response",
-      text: `${responseStats.needsResponseCount} lead${responseStats.needsResponseCount === 1 ? "" : "s"} need${
-        responseStats.needsResponseCount === 1 ? "s" : ""
-      } your response`,
-      href: "/responses?status=WAITING_FOR_US",
-    })
-  }
-  if (outreachStats.draftsAwaitingReview > 0) {
-    suggestions.push({
-      id: "drafts-awaiting-review",
-      text: `${outreachStats.draftsAwaitingReview} outreach draft${
-        outreachStats.draftsAwaitingReview === 1 ? "" : "s"
-      } need review`,
-      href: "/prospects?needs_review=on",
-    })
-  }
-  if (pipelineStats.highValueUncontactedCount > 0) {
-    suggestions.push({
-      id: "high-value-uncontacted",
-      text: `${pipelineStats.highValueUncontactedCount} high-scoring prospect${
-        pipelineStats.highValueUncontactedCount === 1 ? "" : "s"
-      } haven't been contacted yet`,
-      href: "/prospects?status=NEW&sort=score_desc",
-    })
-  }
-  if (newLeadsThisWeek > 0) {
-    suggestions.push({
-      id: "new-leads-this-week",
-      text: `${newLeadsThisWeek} new lead${newLeadsThisWeek === 1 ? "" : "s"} discovered this week`,
-      href: "/prospects?sort=discovered_desc",
-    })
-  }
+  const { totalProspects, statusCounts } = pipeline
+  const newLast30Days = leadsOverTime.reduce((sum, point) => sum + point.count, 0)
+  const items = needsYou({
+    replies: responses.needsResponseCount,
+    toFix: outreach.draftsAwaitingReview,
+    toApprove: awaitingApproval,
+    topNotContacted: pipeline.highValueUncontactedCount,
+    newThisWeek: leadsOverTime.at(-1)?.count ?? 0,
+  })
+  const next = items[0]
 
   return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-xl font-semibold">Growth overview</h1>
-        <p className="text-sm text-muted-foreground">
-          What&apos;s happening across Zviko Labs and the Dating App right now.
+    <div>
+      {/* On a phone this part is on the ink, and the page is a sheet over it. */}
+      <div className="on-ink -mx-4 -mt-6 bg-night px-4 pb-14 text-on-night sm:-mx-6 sm:px-6 lg:mx-0 lg:mt-0 lg:bg-transparent lg:p-0 lg:pr-14 lg:text-ink lg:[--focus:inherit]">
+        <h1 className="text-title-phone font-semibold sm:text-title">
+          <span className="break-words lg:hidden">Hello, {displayName(profile?.full_name, user.email)}</span>
+          <span className="hidden lg:inline">Overview</span>
+        </h1>
+        <p className="mt-2 hidden text-body text-quiet lg:block">
+          {next ? `${next.text}.` : "Nothing is waiting for you right now."}
         </p>
-      </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Find your next leads</CardTitle>
-          <CardDescription>
-            Describe who you&apos;re looking for in plain language - the Growth Engine searches, researches, and
-            scores matching businesses for you to review.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form action="/leads" method="GET" className="flex flex-col gap-2 sm:flex-row">
-            <Input
-              name="q"
-              aria-label="Describe the businesses you're looking for"
-              placeholder="e.g. Find gyms in Harare that don't have a website"
-              className="flex-1"
-            />
-            <Button type="submit" className="shrink-0 gap-1.5">
-              <Search className="size-4" />
-              Find leads
-            </Button>
-          </form>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {LEAD_SEARCH_EXAMPLES.map((example) => (
-              <Link
-                key={example}
-                href={`/leads?q=${encodeURIComponent(example)}`}
-                className="rounded-full border border-border px-3 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
-              >
-                {example}
-              </Link>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
-
-      <Suggestions items={suggestions} />
-
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <StatCard label="Products" value={stats.totalProducts} />
-        <StatCard label="Total campaigns" value={stats.totalCampaigns} />
-        <StatCard label="Active campaigns" value={stats.activeCampaigns} />
-      </div>
-
-      <div>
-        <h2 className="mb-3 text-sm font-semibold text-muted-foreground">Zviko Labs pipeline</h2>
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-          <StatCard label="Total prospects" value={pipelineStats.totalProspects} />
-          <StatCard label="New (this range)" value={leadsOverTime.reduce((sum, point) => sum + point.count, 0)} />
-          <StatCard label="Qualified" value={pipelineStats.statusCounts.QUALIFIED} />
-          <StatCard label="Contacted" value={responseStats.uniqueContactedCount} />
-          <StatCard label="Responded" value={responseStats.uniqueRespondedCount} />
-          <StatCard label="Drafts awaiting review" value={outreachStats.draftsAwaitingReview} />
+        <div className="mt-4 lg:hidden">
+          <NextCard item={next} />
         </div>
       </div>
 
-      <div className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-sm font-semibold text-muted-foreground">Trends</h2>
-          <DateRangeFilter value={range} />
-        </div>
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Leads discovered</CardTitle>
-              <CardDescription>New businesses found by week, for the selected range.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <LeadsOverTimeChart data={leadsOverTime} />
-            </CardContent>
-          </Card>
+      <div className="relative -mx-4 -mt-8 flex flex-col gap-3 rounded-t-sheet bg-page px-4 pt-5 sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:mt-4 lg:gap-4 lg:rounded-none lg:bg-transparent lg:p-0">
+        <LeadSearchField />
 
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Pipeline by status</CardTitle>
-              <CardDescription>Every prospect right now, regardless of the date range above.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <RankedBarChart
-                data={pipelineStatusRanked}
-                emptyTitle="No prospects yet"
-                emptyDescription="Discovered leads will appear here once they're saved."
-                valueLabel="Prospects"
-              />
-            </CardContent>
-          </Card>
+        {items.length > 1 && (
+          <section aria-labelledby="also-title" className="rounded-card bg-card p-5 lg:hidden">
+            <h2 id="also-title" className="text-heading font-semibold">
+              Also waiting
+            </h2>
+            <NeedsYouList items={items.slice(1)} />
+          </section>
+        )}
 
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Outreach activity</CardTitle>
-              <CardDescription>Sent vs. failed sends by week, for the selected range.</CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-4">
-              <div className="grid grid-cols-3 gap-3">
-                <StatCard label="Sent via WhatsApp" value={outreachStats.messagesSentByChannel.WHATSAPP} />
-                <StatCard label="Sent via Email" value={outreachStats.messagesSentByChannel.EMAIL} />
-                <StatCard
-                  label="Success rate"
-                  value={outreachStats.sendSuccessRate === null ? "-" : `${outreachStats.sendSuccessRate}%`}
-                />
-              </div>
-              <OutreachActivityChart data={outreachActivity} />
-              <p className="text-sm">
-                <Link href="/outreach" className="text-primary hover:underline">
-                  View provider status and full send history
-                </Link>
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Leads by industry</CardTitle>
-              <CardDescription>Top industries among leads discovered in the selected range.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <RankedBarChart
-                data={leadsByIndustry}
-                emptyTitle="No leads in this range"
-                emptyDescription="Try a wider date range, or discover some leads from the search box above."
-                valueLabel="Leads"
-              />
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-
-      <div>
-        <h2 className="mb-3 text-sm font-semibold text-muted-foreground">Sales &amp; outreach intelligence</h2>
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-          <StatCard label="With opportunities" value={outreachStats.prospectsWithOpportunities} />
-          <StatCard label="Ready for outreach" value={outreachStats.prospectsReadyForOutreach} />
-          <StatCard label="Approved drafts" value={outreachStats.approvedDrafts} />
-          <StatCard label="High-priority opportunities" value={outreachStats.highPriorityOpportunities} />
-        </div>
-      </div>
-
-      <div>
-        <h2 className="mb-3 text-sm font-semibold text-muted-foreground">Responses</h2>
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-          <StatCard label="Response rate" value={responseStats.responseRate === null ? "-" : `${responseStats.responseRate}%`} />
-          <StatCard label="WhatsApp response rate" value={responseStats.whatsappResponseRate === null ? "-" : `${responseStats.whatsappResponseRate}%`} />
-          <StatCard label="Email response rate" value={responseStats.emailResponseRate === null ? "-" : `${responseStats.emailResponseRate}%`} />
-          <StatCard label="Positive response rate" value={responseStats.positiveResponseRate === null ? "-" : `${responseStats.positiveResponseRate}%`} />
-          <StatCard label="Meeting requests" value={responseStats.meetingRequestRate === null ? "-" : `${responseStats.meetingRequestRate}%`} />
-          <StatCard label="Pricing requests" value={responseStats.pricingRequestRate === null ? "-" : `${responseStats.pricingRequestRate}%`} />
-          <StatCard label="Objections" value={responseStats.objectionRate === null ? "-" : `${responseStats.objectionRate}%`} />
-          <StatCard label="Opt-outs" value={responseStats.optOutRate === null ? "-" : `${responseStats.optOutRate}%`} />
-        </div>
-        <p className="mt-3 text-sm">
-          <Link href="/responses" className="text-primary hover:underline">
-            View all responses
-          </Link>
-        </p>
-      </div>
-
-      {opportunityResponseStats.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Which opportunities produce the most responses</CardTitle>
-            <CardDescription>Real counts from sent outreach and replies - only opportunity types actually contacted appear here.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Opportunity type</TableHead>
-                  <TableHead>Contacted</TableHead>
-                  <TableHead>Responded</TableHead>
-                  <TableHead>Interested</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {opportunityResponseStats.map((o) => (
-                  <TableRow key={o.opportunityType}>
-                    <TableCell>{o.opportunityType.replace(/_/g, " ")}</TableCell>
-                    <TableCell>{o.contactedCount}</TableCell>
-                    <TableCell>{o.respondedCount}</TableCell>
-                    <TableCell>{o.interestedCount}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
-      )}
-
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        {products.map((product) => (
-          <Card key={product.id}>
-            <CardHeader>
-              <CardTitle className="text-base">{product.name}</CardTitle>
-              <CardDescription>{product.description}</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <p className="text-sm text-muted-foreground">
-                {stats.campaignsByProduct[product.id] ?? 0} campaign
-                {(stats.campaignsByProduct[product.id] ?? 0) === 1 ? "" : "s"} ·{" "}
-                <Link href={`/products/${product.slug}`} className="text-primary hover:underline">
-                  View product
-                </Link>
-              </p>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">What should I do next?</CardTitle>
-          <CardDescription>AI-generated growth recommendations, grounded in real data.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <EmptyState
-            icon={Sparkles}
-            title="Not available yet"
-            description="The AI Growth Advisor (Phase 8) synthesizes recommendations across leads, campaigns, and conversion data. It isn't built yet - the high-scoring-prospects nudge above is a real computed count, not an AI recommendation."
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <Kpi
+            label="Prospects"
+            value={totalProspects}
+            note={`${newLast30Days} new in 30 days`}
+            href="/prospects"
+            tone="ink"
           />
-        </CardContent>
-      </Card>
+          <Kpi
+            label="Replied"
+            value={responses.uniqueRespondedCount}
+            note={
+              responses.responseRate !== null
+                ? `${responses.responseRate}% of those you wrote to`
+                : "No reply rate yet"
+            }
+            href="/responses"
+            tone="accent"
+          />
+          <Kpi
+            label="Good fit"
+            value={statusCounts.QUALIFIED}
+            note="Ready to contact"
+            href="/prospects?status=QUALIFIED"
+          />
+          <Kpi label="Contacted" value={responses.uniqueContactedCount} note="Were sent a message" href="/outreach" />
+        </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Recent activity</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <ActivityFeed activities={activities} />
-        </CardContent>
-      </Card>
+        <div className="grid gap-3 lg:grid-cols-3">
+          <Section title="Needs you" id="needs-you" className="hidden lg:block">
+            {items.length > 0 ? (
+              <NeedsYouList items={items} />
+            ) : (
+              <Empty hint="Replies, drafts to read and good prospects show here when they need a person.">
+                You&apos;re up to date
+              </Empty>
+            )}
+          </Section>
+          <Section
+            title="Your pipeline"
+            id="pipeline"
+            className="lg:col-span-2"
+            note={totalProspects > 0 ? "Where each prospect is now" : undefined}
+            action={
+              <Link
+                href="/dashboards"
+                className="inline-flex min-h-11 items-center gap-1 text-note font-semibold text-link hover:text-link-hover"
+              >
+                Dashboards
+                <ArrowRight aria-hidden className="size-4" />
+              </Link>
+            }
+          >
+            {totalProspects > 0 ? (
+              <PipelineStages counts={statusCounts} />
+            ) : (
+              <Empty hint="Search for businesses above, then save the ones you like.">No prospects yet</Empty>
+            )}
+          </Section>
+        </div>
+
+        <Section title="Recent activity" id="activity">
+          <ActivityFeed activities={activities} linked />
+        </Section>
+
+        <Section
+          title="Products"
+          id="products"
+          note={`${stats.activeCampaigns} of ${plural(stats.totalCampaigns, "campaign")} active`}
+        >
+          <ul className="-mx-2 grid sm:grid-cols-2">
+            {products.map((product) => (
+              <li key={product.id}>
+                <Link
+                  href={`/products/${product.slug}`}
+                  className="flex min-h-14 items-center justify-between gap-3 rounded-item px-2 py-2 hover:bg-paper"
+                >
+                  <span className="min-w-0">
+                    <span className="block text-body font-semibold">{product.name}</span>
+                    <span className="block text-note text-quiet">
+                      {plural(stats.campaignsByProduct[product.id] ?? 0, "campaign")}
+                    </span>
+                  </span>
+                  <ChevronRight aria-hidden className="size-5 shrink-0 text-quiet" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      </div>
     </div>
+  )
+}
+
+/** The one thing to do now, on a phone. */
+function NextCard({ item }: { item: NeedsYouItem | undefined }) {
+  if (!item) {
+    return (
+      <section aria-label="Next" className="rounded-hero bg-white/10 p-5">
+        <p className="text-panel font-semibold">You&apos;re up to date.</p>
+        <p className="mt-2 text-body text-on-night-quiet">Nothing is waiting for you. A good time to find someone new.</p>
+        <Button asChild size="lg" className="mt-5 w-full">
+          <Link href="/leads">Find leads</Link>
+        </Button>
+      </section>
+    )
+  }
+  return (
+    <section aria-labelledby="next-title" className="on-accent rounded-hero bg-accent p-5 text-on-accent">
+      <p className="text-note font-semibold text-on-accent/80">Next</p>
+      <h2 id="next-title" className="mt-1 text-hero font-semibold">
+        {item.text}
+      </h2>
+      <Button asChild variant="ink" size="lg" className="mt-5 w-full">
+        <Link href={item.href}>{item.action}</Link>
+      </Button>
+    </section>
+  )
+}
+
+function NeedsYouList({ items }: { items: NeedsYouItem[] }) {
+  return (
+    <ul className="-mx-2 -mb-2 flex flex-col">
+      {items.map((item) => (
+        <li key={item.id}>
+          <Link
+            href={item.href}
+            className="press flex min-h-14 items-center justify-between gap-3 rounded-item px-2 py-2 text-body font-medium hover:bg-paper"
+          >
+            {item.text}
+            <ChevronRight aria-hidden className="size-5 shrink-0 text-quiet" />
+          </Link>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function LeadSearchField() {
+  return (
+    <section aria-label="Find leads">
+      {/* Only opens Find leads with the words filled in: nothing is spent here. */}
+      <Form action="/leads" className="relative">
+        <label htmlFor="lead-search" className="sr-only">
+          Describe the businesses you&apos;re looking for
+        </label>
+        <Search
+          aria-hidden
+          className="pointer-events-none absolute top-1/2 left-5 size-5 -translate-y-1/2 text-quiet max-sm:hidden"
+        />
+        <input
+          id="lead-search"
+          name="q"
+          type="search"
+          enterKeyHint="search"
+          autoComplete="off"
+          placeholder="Who do you want to find?"
+          className="field min-h-15 w-full rounded-full pr-16 pl-5 text-base text-ink placeholder:text-quiet sm:min-h-16 sm:pr-40 sm:pl-13 sm:text-[1.0625rem]"
+        />
+        <Button
+          type="submit"
+          variant="secondary"
+          aria-label="Find leads"
+          className="absolute top-1.5 right-1.5 max-sm:size-12 max-sm:p-0 sm:top-2 sm:right-2"
+        >
+          <Search aria-hidden className="sm:hidden" />
+          <span className="max-sm:hidden">Find leads</span>
+        </Button>
+      </Form>
+      <p className="mt-3 pl-1 text-note text-quiet lg:hidden">For example</p>
+      <ul className="flex flex-col lg:mt-2 lg:flex-row lg:flex-wrap lg:items-center lg:gap-x-5 max-lg:pl-1">
+        <li className="hidden text-note text-quiet lg:block">For example:</li>
+        {LEAD_SEARCH_EXAMPLES.map((example) => (
+          <li key={example}>
+            <Link
+              href={`/leads?q=${encodeURIComponent(example)}`}
+              className="inline-flex min-h-11 items-center text-note font-medium text-link hover:text-link-hover lg:min-h-8"
+            >
+              {example}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
