@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 
-import { LogoMark } from "@/components/brand/logo"
+import { Dots } from "@/components/ui/dots"
 import { cn } from "@/lib/utils"
 
 const TRIGGER_PX = 72
@@ -143,13 +143,11 @@ export function AppRefresh({ account }: { account: string }) {
       )}
       style={{ transform: `translateY(${shown - 56}px)`, visibility: shown ? "visible" : "hidden" }}
     >
-      <span className="flex size-11 items-center justify-center rounded-full border border-border bg-card shadow-card">
-        <span
-          className={cn(refreshing && "animate-spin")}
-          style={refreshing ? undefined : { transform: `rotate(${(pull / TRIGGER_PX) * 360}deg)`, opacity: Math.min(pull / TRIGGER_PX, 1) }}
-        >
-          <LogoMark className="size-6" />
-        </span>
+      <span
+        className="flex size-11 items-center justify-center rounded-full bg-card text-ink shadow-float"
+        style={{ opacity: refreshing ? 1 : Math.min(pull / TRIGGER_PX, 1) }}
+      >
+        <Dots />
       </span>
       {refreshing && <span className="sr-only">Refreshing…</span>}
     </div>

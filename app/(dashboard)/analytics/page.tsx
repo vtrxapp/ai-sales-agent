@@ -1,14 +1,15 @@
-import { BarChart3 } from "lucide-react"
-
-import { PhaseStub } from "@/components/dashboard/phase-stub"
+import { NotBuilt } from "@/components/dashboard/not-built"
 
 export default function AnalyticsPage() {
   return (
-    <PhaseStub
+    <NotBuilt
       title="Analytics"
-      icon={BarChart3}
-      phase={7}
-      description="This section will show website traffic, sign-ups and conversions. It isn't built yet. For lead and outreach charts, use Dashboards."
+      will="This will show website visits, sign-ups and how many visitors become customers."
+      meanwhile={{
+        text: "For leads, messages and replies, use Dashboards.",
+        href: "/dashboards",
+        label: "Open Dashboards",
+      }}
     />
   )
 }

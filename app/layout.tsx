@@ -13,6 +13,8 @@ const geistSans = Geist({
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
+  // Only for reference numbers, so it isn't loaded ahead.
+  preload: false,
 });
 
 export const metadata: Metadata = {
@@ -38,9 +40,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
-      <body className="min-h-full flex flex-col">
+      <body className="min-h-full flex flex-col font-sans">
         {children}
-        <Toaster position="top-right" />
+        <Toaster
+          position="top-center"
+          offset={{ top: "max(16px, env(safe-area-inset-top))" }}
+          mobileOffset={{ top: "max(12px, env(safe-area-inset-top))" }}
+        />
         <RegisterServiceWorker />
       </body>
     </html>

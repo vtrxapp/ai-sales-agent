@@ -4,6 +4,9 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 
+import { Dots } from "@/components/ui/dots"
+import { plural } from "@/lib/labels"
+import { cn } from "@/lib/utils"
 import { isActive, isRunning, outcomeOf, stageOf, type LeadSearchView } from "@/lib/lead-search/status"
 
 // Drives a lead search one step at a time from the browser. It lives in
@@ -19,6 +22,9 @@ type LeadSearchContextValue = {
   error: string | null
   /** A request for this search is in flight from this tab. */
   working: boolean
+  /** When this tab asked for the step now running. The server only reports a
+   *  step's start once it is over, or after a reload. */
+  stepSince: string | null
   /** Show (and continue, if unfinished) a search the server just returned. */
   track: (search: LeadSearchView) => void
   /** Retry the step that failed. Costs a new AI call - only on request. */
@@ -56,6 +62,7 @@ export function LeadSearchProvider({ children }: { children: React.ReactNode }) 
   const [search, setSearch] = useState<LeadSearchView | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [working, setWorking] = useState(false)
+  const [stepSince, setStepSince] = useState<string | null>(null)
   const [finishedWhileAway, setFinishedWhileAway] = useState(false)
   const pathname = usePathname()
   const router = useRouter()
@@ -98,12 +105,14 @@ export function LeadSearchProvider({ children }: { children: React.ReactNode }) 
           if (!needsStep) break
 
           let response: Response
+          setStepSince(new Date().toISOString())
           try {
             response = await fetch(`/api/lead-searches/${current.id}/step${allowRetry ? "?retry=1" : ""}`, {
               method: "POST",
               cache: "no-store",
             })
           } catch {
+            setStepSince(null)
             setError("Lost connection while the search was running. Checking where it got to...")
             await sleep(POLL_MS)
             const latest = await fetchCurrent()
@@ -115,6 +124,7 @@ export function LeadSearchProvider({ children }: { children: React.ReactNode }) 
           }
           allowRetry = false
           const body = await readJson(response)
+          setStepSince(null)
           if (body.search) {
             current = body.search
             setSearch(body.search)
@@ -190,7 +200,7 @@ export function LeadSearchProvider({ children }: { children: React.ReactNode }) 
   }, [])
 
   return (
-    <LeadSearchContext.Provider value={{ search, error, working, track, retry, acknowledge, forget, finishedWhileAway }}>
+    <LeadSearchContext.Provider value={{ search, error, working, stepSince, track, retry, acknowledge, forget, finishedWhileAway }}>
       {children}
     </LeadSearchContext.Provider>
   )
@@ -206,11 +216,19 @@ export function LeadSearchIndicator() {
   const stage = stageOf(search.status)
   if (stage) {
     return (
-      <div className="border-b border-border bg-primary/5 px-6 py-2 text-sm" role="status">
-        <span className="mr-2 inline-block size-2 animate-pulse rounded-full bg-primary" aria-hidden="true" />
-        Lead search running - step {stage.step} of 2: {stage.label.toLowerCase()}.{" "}
-        <Link href="/leads" className="font-medium text-primary hover:underline">
-          View progress
+      <div
+        className="flex flex-wrap items-center gap-x-3 rounded-banner bg-progress px-4 py-1 text-body text-on-progress"
+        role="status"
+      >
+        <Dots />
+        <span className="py-2">
+          Your lead search is running. Step {stage.step} of 2: {stage.label.toLowerCase()}.
+        </span>
+        <Link
+          href="/leads"
+          className="ml-auto inline-flex min-h-11 items-center font-semibold underline underline-offset-2"
+        >
+          See progress
         </Link>
       </div>
     )
@@ -220,21 +238,33 @@ export function LeadSearchIndicator() {
   const outcome = outcomeOf(search)
   const message =
     outcome === "success"
-      ? `Your lead search finished - ${search.candidates?.length ?? 0} businesses found.`
+      ? `Your lead search finished and found ${plural(search.candidates?.length ?? 0, "business", "businesses")}.`
       : outcome === "no_results"
         ? "Your lead search finished but found no matching businesses."
         : outcome === "partial"
           ? "Your lead search's web research is saved, but building the list didn't finish."
           : "Your lead search didn't finish."
   return (
-    <div className="flex flex-wrap items-center gap-2 border-b border-border bg-muted px-6 py-2 text-sm" role="status">
-      <span>{message}</span>
-      <Link href="/leads" onClick={acknowledge} className="font-medium text-primary hover:underline">
-        {outcome === "success" ? "Review results" : "See details"}
-      </Link>
-      <button type="button" onClick={acknowledge} className="ml-auto text-xs text-muted-foreground hover:text-foreground">
-        Dismiss
-      </button>
+    <div
+      className={cn(
+        "flex flex-wrap items-center gap-x-4 rounded-banner px-4 py-1 text-body",
+        outcome === "success" ? "bg-done text-on-done" : "bg-attention text-on-attention"
+      )}
+      role="status"
+    >
+      <span className="py-2">{message}</span>
+      <span className="ml-auto flex items-center gap-4">
+        <Link
+          href="/leads"
+          onClick={acknowledge}
+          className="inline-flex min-h-11 items-center font-semibold underline underline-offset-2"
+        >
+          {outcome === "success" ? "Review results" : "See details"}
+        </Link>
+        <button type="button" onClick={acknowledge} className="min-h-11 font-medium">
+          Dismiss
+        </button>
+      </span>
     </div>
   )
 }

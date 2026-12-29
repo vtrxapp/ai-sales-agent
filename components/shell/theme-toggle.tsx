@@ -1,7 +1,6 @@
 "use client"
 
 import { useSyncExternalStore } from "react"
-import { Monitor, Moon, Sun } from "lucide-react"
 
 import { THEME_COLORS, THEME_STORAGE_KEY, parseThemeChoice, resolveTheme, type ThemeChoice } from "@/lib/theme"
 import { cn } from "@/lib/utils"
@@ -39,32 +38,30 @@ function setChoice(choice: ThemeChoice) {
   window.dispatchEvent(new Event(CHANGE_EVENT))
 }
 
-const OPTIONS: { value: ThemeChoice; label: string; Icon: typeof Sun }[] = [
-  { value: "light", label: "Light", Icon: Sun },
-  { value: "dark", label: "Dark", Icon: Moon },
-  { value: "system", label: "Match device", Icon: Monitor },
+const OPTIONS: { value: ThemeChoice; label: string; name: string }[] = [
+  { value: "light", label: "Light", name: "Light" },
+  { value: "dark", label: "Dark", name: "Dark" },
+  { value: "system", label: "Device", name: "Match my device" },
 ]
 
-export function ThemeToggle() {
+export function ThemeToggle({ className }: { className?: string }) {
   const choice = useSyncExternalStore(subscribe, readChoice, () => "system" as ThemeChoice)
 
   return (
-    <div role="radiogroup" aria-label="Colour theme" className="flex items-center rounded-xl border border-border p-0.5">
-      {OPTIONS.map(({ value, label, Icon }) => (
+    <div role="group" aria-label="Light or dark" className={cn("grid grid-cols-3 rounded-full bg-ink/7 p-1", className)}>
+      {OPTIONS.map(({ value, label, name }) => (
         <button
           key={value}
           type="button"
-          role="radio"
-          aria-checked={choice === value}
-          aria-label={label}
-          title={label}
+          aria-pressed={choice === value}
+          aria-label={name === label ? undefined : `${label}: ${name.toLowerCase()}`}
           onClick={() => setChoice(value)}
           className={cn(
-            "rounded-lg p-1.5 transition-colors",
-            choice === value ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground"
+            "min-h-11 rounded-full px-2 text-note font-semibold",
+            choice === value ? "bg-solid text-on-solid" : "text-ink hover:bg-ink/7"
           )}
         >
-          <Icon className="size-4" />
+          {label}
         </button>
       ))}
     </div>

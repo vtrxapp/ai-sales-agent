@@ -1,3 +1,4 @@
+import { fetchAllRows } from "@/lib/services/fetch-all"
 import type { SupabaseClient } from "@supabase/supabase-js"
 
 import type { Database, Enums, Tables } from "@/lib/types/database.types"
@@ -113,6 +114,19 @@ export async function listConversationsForBusiness(
     latestMessage: latestByConversation.get(c.id) ?? null,
     responseCount: countByConversation.get(c.id) ?? 0,
   }))
+}
+
+/** Businesses waiting for a reply, counted once each, as on Overview and in the Replies filter. */
+export async function countBusinessesNeedingReply(supabase: SupabaseClient<Database>): Promise<number> {
+  const rows = await fetchAllRows("businesses waiting for a reply", (from, to) =>
+    supabase
+      .from("conversations")
+      .select("business_id", { count: "exact" })
+      .eq("status", "WAITING_FOR_US")
+      .order("id", { ascending: true })
+      .range(from, to)
+  )
+  return new Set(rows.map((row) => row.business_id)).size
 }
 
 export async function countConversationsNeedingResponse(supabase: SupabaseClient<Database>): Promise<number> {

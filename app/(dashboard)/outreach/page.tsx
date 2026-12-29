@@ -1,158 +1,155 @@
-import Link from "next/link"
-
 import { createClient } from "@/lib/supabase/server"
 import { getWhatsAppConfigStatus, getEmailConfigStatus } from "@/lib/outreach"
 import { listAllSendAttempts } from "@/lib/services/outreach-send-service"
-import { Badge } from "@/components/ui/badge"
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table"
-import { StepHint } from "@/components/dashboard/step-hint"
+import { SendHistory } from "@/components/dashboard/send-history"
+import { LoopLine } from "@/components/shell/loop-line"
+import { Disclosure, PageHeader, Section } from "@/components/ui/page"
+import { harareWhen } from "@/lib/dates"
+import { plural } from "@/lib/labels"
+import type { Enums } from "@/lib/types/database.types"
+
+const LIMIT = 200
 
 export default async function OutreachPage() {
   const supabase = await createClient()
-  const whatsappStatus = getWhatsAppConfigStatus()
-  const emailStatus = getEmailConfigStatus()
-  const sendAttempts = await listAllSendAttempts(supabase, 200)
+  const whatsapp = getWhatsAppConfigStatus()
+  const email = getEmailConfigStatus()
+  const attempts = await listAllSendAttempts(supabase, LIMIT)
 
-  const sentCount = sendAttempts.filter((a) => a.status === "SENT").length
-  const failedCount = sendAttempts.filter((a) => a.status === "FAILED").length
+  // Being set up doesn't prove it works, so a failed last try is said here too.
+  const lastFailed = (channel: Enums<"outreach_channel">) => {
+    const last = attempts.find((attempt) => attempt.channel === channel && attempt.status !== "PENDING")
+    return last?.status === "FAILED" ? harareWhen(last.attempted_at) : null
+  }
 
   return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Outreach</h1>
-        <p className="text-sm text-muted-foreground">
-          Whether email and WhatsApp sending are set up, and a record of every message sent. Messages are only ever
-          sent when you click Send on a prospect&apos;s page.
-        </p>
+    <div className="flex flex-col gap-4">
+      <PageHeader
+        title="Outreach"
+        description="Can you send, and what went out? A message only ever goes when you choose Send on a prospect's page."
+      />
+      <LoopLine at={["send"]}>
+        To send a message, open a prospect, go to Outreach, approve the message and choose Send. Then check here that it
+        went out.
+      </LoopLine>
+
+      <div className="grid gap-3 lg:grid-cols-2">
+        <Channel
+          id="whatsapp"
+          title="WhatsApp"
+          ready={whatsapp.configured}
+          status={whatsapp.configured ? "Ready to send from your WhatsApp Business number" : "Not set up yet"}
+          lastFailed={lastFailed("WHATSAPP")}
+          missing={whatsapp.configured ? [] : whatsapp.missingEnvVars}
+          technical={
+            whatsapp.configured
+              ? [
+                  ["Service", "WhatsApp Business Platform (Meta Cloud API), template messages only"],
+                  ["Phone number ID", whatsapp.phoneNumberId],
+                  ["Template", `${whatsapp.templateName} (${whatsapp.templateLanguage})`],
+                  ["API version", whatsapp.apiVersion ?? "Default"],
+                  ["Access token", "Saved, hidden"],
+                ]
+              : [["Service", "WhatsApp Business Platform (Meta Cloud API), template messages only"]]
+          }
+        />
+        <Channel
+          id="email"
+          title="Email"
+          ready={email.configured}
+          status={
+            email.configured
+              ? `Ready to send from ${email.fromName ? `${email.fromName}, ${email.fromEmail}` : email.fromEmail}`
+              : "Not set up yet"
+          }
+          lastFailed={lastFailed("EMAIL")}
+          missing={email.configured ? [] : email.missingEnvVars}
+          technical={
+            email.configured
+              ? [
+                  ["Service", "Resend"],
+                  ["API key", "Saved, hidden"],
+                ]
+              : [["Service", "Resend"]]
+          }
+        >
+          {email.configured &&
+            (email.replyTo
+              ? `Replies go to ${email.replyTo}.`
+              : "Replies go to that same address and won't show under Replies, because a reply address isn't set up.")}
+        </Channel>
       </div>
 
-      <StepHint steps={[6]}>
-        To send a message, open a prospect, go to its Outreach tab, approve a draft and click Send. Check here
-        afterwards to confirm it went out.
-      </StepHint>
-
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">WhatsApp</CardTitle>
-            <CardDescription>Official WhatsApp Business Platform (Meta Cloud API), template-based sends only.</CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-2 text-sm">
-            <Badge variant={whatsappStatus.configured ? "success" : "destructive"} className="w-fit">
-              {whatsappStatus.configured ? "Configured" : "Not configured"}
-            </Badge>
-            {whatsappStatus.configured ? (
-              <>
-                <StatusField label="Phone number ID" value={whatsappStatus.phoneNumberId} />
-                <StatusField label="Template" value={`${whatsappStatus.templateName} (${whatsappStatus.templateLanguage})`} />
-                <StatusField label="API version" value={whatsappStatus.apiVersion ?? "default"} />
-                <StatusField label="Access token" value="********" />
-              </>
-            ) : (
-              <p className="text-muted-foreground">
-                Missing: {whatsappStatus.missingEnvVars.join(", ")}. See README.md for setup instructions.
-              </p>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Email</CardTitle>
-            <CardDescription>Outreach emails are sent through Resend.</CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-2 text-sm">
-            <Badge variant={emailStatus.configured ? "success" : "destructive"} className="w-fit">
-              {emailStatus.configured ? "Configured" : "Not configured"}
-            </Badge>
-            {emailStatus.configured ? (
-              <>
-                <StatusField label="From" value={emailStatus.fromName ? `${emailStatus.fromName} <${emailStatus.fromEmail}>` : emailStatus.fromEmail} />
-                <StatusField label="API key" value="********" />
-                <StatusField
-                  label="Replies go to"
-                  value={emailStatus.replyTo ?? "Not set up - replies go to the From address and won't appear on the Responses page"}
-                />
-              </>
-            ) : (
-              <p className="text-muted-foreground">
-                Missing: {emailStatus.missingEnvVars.join(", ")}. See README.md for setup instructions.
-              </p>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Send history</CardTitle>
-          <CardDescription>
-            {sendAttempts.length === 0
-              ? "No send attempts yet, across any business."
-              : `${sendAttempts.length} attempt${sendAttempts.length === 1 ? "" : "s"} shown (most recent first) - ${sentCount} sent, ${failedCount} failed.`}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {sendAttempts.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              Approve a draft on a prospect&apos;s page and click Send to create the first record here.
-            </p>
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Business</TableHead>
-                  <TableHead>Channel</TableHead>
-                  <TableHead>Recipient</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Provider</TableHead>
-                  <TableHead>Result</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {sendAttempts.map((attempt) => (
-                  <TableRow key={attempt.id}>
-                    <TableCell className="whitespace-nowrap text-muted-foreground">
-                      {new Date(attempt.attempted_at).toLocaleString()}
-                    </TableCell>
-                    <TableCell>
-                      <Link href={`/prospects/${attempt.business_id}`} className="text-primary hover:underline">
-                        {attempt.businessName}
-                      </Link>
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant="outline">{attempt.channel}</Badge>
-                    </TableCell>
-                    <TableCell>{attempt.recipient_address}</TableCell>
-                    <TableCell>
-                      <Badge
-                        variant={attempt.status === "SENT" ? "success" : attempt.status === "FAILED" ? "destructive" : "warning"}
-                      >
-                        {attempt.status}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">{attempt.provider}</TableCell>
-                    <TableCell className="max-w-64 truncate text-muted-foreground" title={attempt.error_message ?? attempt.provider_message_id ?? ""}>
-                      {attempt.status === "SENT" ? attempt.provider_message_id : attempt.error_message}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
-        </CardContent>
-      </Card>
+      <Section title="Send history" id="history">
+        <SendHistory
+          limit={LIMIT}
+          rows={attempts.map((attempt) => ({
+            id: attempt.id,
+            businessId: attempt.business_id,
+            business: attempt.businessName,
+            channel: attempt.channel,
+            recipient: attempt.recipient_address,
+            status: attempt.status,
+            at: attempt.attempted_at,
+            error: attempt.error_message,
+            provider: attempt.provider,
+            providerMessageId: attempt.provider_message_id,
+          }))}
+        />
+      </Section>
     </div>
   )
 }
 
-function StatusField({ label, value }: { label: string; value: string }) {
+/** Whether one way of sending is ready, what to do if it isn't, and the settings behind it. */
+function Channel({
+  id,
+  title,
+  ready,
+  status,
+  lastFailed,
+  missing,
+  technical,
+  children,
+}: {
+  id: string
+  title: string
+  ready: boolean
+  status: string
+  lastFailed: string | null
+  missing: string[]
+  technical: [string, string][]
+  children?: React.ReactNode
+}) {
   return (
-    <div className="flex items-center justify-between border-b border-border py-1 last:border-0">
-      <span className="text-muted-foreground">{label}</span>
-      <span className="font-mono text-xs">{value}</span>
-    </div>
+    <Section title={title} id={id}>
+      <p className="text-row font-semibold break-words">{status}</p>
+      {children && <p className="mt-1 text-body break-words text-quiet">{children}</p>}
+      {!ready && (
+        <p className="mt-1 text-body text-quiet">
+          {plural(missing.length, "setting is", "settings are")} missing where the app is hosted. Add{" "}
+          {missing.length === 1 ? "it" : "them"} there, then publish the app again. The names are below, and the README
+          has the steps.
+        </p>
+      )}
+      {ready && lastFailed && (
+        <p className="mt-3 rounded-control bg-attention px-4 py-3 text-body text-on-attention">
+          The last {title === "Email" ? "email" : "WhatsApp message"} didn&apos;t go out ({lastFailed}). The reason is in
+          the send history.
+        </p>
+      )}
+      <Disclosure title="Technical details" className="mt-2">
+        <dl className="flex flex-col gap-2 text-note">
+          {[...technical, ...(missing.length > 0 ? [["Missing settings", missing.join(", ")]] : [])].map(
+            ([name, value]) => (
+              <div key={name}>
+                <dt className="text-quiet">{name}</dt>
+                <dd className="break-words">{value}</dd>
+              </div>
+            )
+          )}
+        </dl>
+      </Disclosure>
+    </Section>
   )
 }

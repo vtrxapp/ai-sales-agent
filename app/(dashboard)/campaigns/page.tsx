@@ -1,75 +1,36 @@
 import Link from "next/link"
-import { Megaphone } from "lucide-react"
+import { Plus } from "lucide-react"
 
 import { createClient } from "@/lib/supabase/server"
 import { listCampaigns } from "@/lib/services/campaign-service"
+import { CampaignList } from "@/components/campaigns/campaign-list"
 import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
-import { EmptyState } from "@/components/dashboard/empty-state"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { Empty, PageHeader } from "@/components/ui/page"
 
 export default async function CampaignsPage() {
   const supabase = await createClient()
   const campaigns = await listCampaigns(supabase)
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight">Campaigns</h1>
-          <p className="text-sm text-muted-foreground">
-            All campaigns across ZvikoLabz and the Dating App.
-          </p>
-        </div>
-        <Button asChild className="self-start">
-          <Link href="/campaigns/new">New campaign</Link>
-        </Button>
-      </div>
-
-      {campaigns.length === 0 ? (
-        <EmptyState
-          icon={Megaphone}
-          title="No campaigns yet"
-          description="Create your first campaign to start tracking it here."
-          action={
-            <Button asChild size="sm">
-              <Link href="/campaigns/new">New campaign</Link>
-            </Button>
-          }
-        />
+    <div className="flex flex-col gap-4">
+      <PageHeader
+        title="Campaigns"
+        description="What you're trying to do for each product, and who it's for."
+        actions={
+          <Button asChild>
+            <Link href="/campaigns/new">
+              <Plus aria-hidden />
+              New campaign
+            </Link>
+          </Button>
+        }
+      />
+      {campaigns.length > 0 ? (
+        <CampaignList campaigns={campaigns} showProduct />
       ) : (
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Name</TableHead>
-              <TableHead>Product</TableHead>
-              <TableHead>Type</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Created</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {campaigns.map((campaign) => (
-              <TableRow key={campaign.id}>
-                <TableCell>
-                  <Link href={`/campaigns/${campaign.id}`} className="font-medium hover:underline">
-                    {campaign.name}
-                  </Link>
-                </TableCell>
-                <TableCell className="text-muted-foreground">
-                  {campaign.products?.name ?? "-"}
-                </TableCell>
-                <TableCell className="text-muted-foreground">{campaign.campaign_type}</TableCell>
-                <TableCell>
-                  <Badge variant="outline">{campaign.status}</Badge>
-                </TableCell>
-                <TableCell className="text-muted-foreground">
-                  {new Date(campaign.created_at).toLocaleDateString()}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+        <div className="rounded-card bg-card p-5 sm:p-6">
+          <Empty hint="Make the first one to keep its goal, audience and dates in one place.">No campaigns yet</Empty>
+        </div>
       )}
     </div>
   )

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache"
 import { after } from "next/server"
 
 import { requireUser } from "@/lib/dal"
+import { plural } from "@/lib/labels"
 import { createClient } from "@/lib/supabase/server"
 import { getAIProvider, AIError } from "@/lib/ai"
 import { classifyInboundMessage } from "@/lib/services/response-classification-service"
@@ -35,13 +36,13 @@ async function runGenerateResponseDraft(
       case "BLOCKED":
         return { error: result.reason }
       case "REUSED":
-        return { success: `Showing the existing response draft${result.drafts.length === 1 ? "" : "s"} for this message - use Regenerate for a fresh one.` }
+        return { success: "Your versions for this reply are already here." }
       case "GENERATED":
-        return { success: `${result.drafts.length} response draft${result.drafts.length === 1 ? "" : "s"} generated. Review before approving.` }
+        return { success: `Written: ${plural(result.drafts.length, "version")} to choose from. Nothing has been sent.` }
     }
   } catch (err) {
     if (err instanceof AIError) return { error: err.message }
-    return { error: err instanceof Error ? err.message : "Failed to generate a response draft." }
+    return { error: err instanceof Error ? err.message : "The reply couldn't be written. Try again." }
   } finally {
     revalidatePath(`/responses/${conversationId}`)
     revalidatePath("/responses")
@@ -114,7 +115,7 @@ export async function closeConversationAction(
 
   revalidatePath("/responses")
   revalidatePath(`/responses/${conversationId}`)
-  return { success: "Conversation closed." }
+  return { success: "Conversation closed" }
 }
 
 export async function reopenConversationAction(
@@ -134,7 +135,7 @@ export async function reopenConversationAction(
       .single()
     if (fetchError) throw new Error(fetchError.message)
     if (existing.status === "DO_NOT_CONTACT") {
-      return { error: "This business is marked Do Not Contact - remove that first from the prospect page." }
+      return { error: "Do Not Contact is on for this business. Turn that off on its own page first." }
     }
 
     const { data: conversation, error } = await supabase
@@ -159,7 +160,7 @@ export async function reopenConversationAction(
 
   revalidatePath("/responses")
   revalidatePath(`/responses/${conversationId}`)
-  return { success: "Conversation reopened." }
+  return { success: "Conversation reopened" }
 }
 
 // Not a send - this is for a reply the human composed and sent outside
@@ -202,7 +203,7 @@ export async function markRepliedOutsideAppAction(
 
   revalidatePath("/responses")
   revalidatePath(`/responses/${conversationId}`)
-  return { success: "Marked as replied." }
+  return { success: "Marked as replied. Nothing was sent." }
 }
 
 export async function reclassifyMessageAction(
@@ -243,12 +244,12 @@ export async function reclassifyMessageAction(
     }
   } catch (err) {
     if (err instanceof AIError) return { error: err.message }
-    return { error: err instanceof Error ? err.message : "Failed to reclassify message." }
+    return { error: err instanceof Error ? err.message : "The reply couldn't be analysed. Try again." }
   }
 
   revalidatePath("/responses")
   if (typeof conversationId === "string") revalidatePath(`/responses/${conversationId}`)
-  return { success: "Reply analysed." }
+  return { success: "Reply analysed" }
 }
 
 // Human-only resolution for an unmatched inbound message (spec section
@@ -262,7 +263,7 @@ export async function assignUnmatchedMessageAction(
   const messageId = formData.get("message_id")
   const businessId = formData.get("business_id")
   if (typeof messageId !== "string" || typeof businessId !== "string" || businessId.trim().length === 0) {
-    return { error: "Choose a business to assign this message to." }
+    return { error: "Choose a business first." }
   }
 
   try {
@@ -294,7 +295,7 @@ export async function assignUnmatchedMessageAction(
       .select("*")
     if (updateError) throw new Error(updateError.message)
     const assigned = assignedRows?.[0]
-    if (!assigned) return { error: "This message has already been assigned to a business." }
+    if (!assigned) return { error: "This message was already added to a business." }
 
     // Auto-matched messages are analysed by the webhook; a manually
     // assigned one previously never was, so it sat at "PENDING" forever.
@@ -334,5 +335,5 @@ export async function assignUnmatchedMessageAction(
   }
 
   revalidatePath("/responses")
-  return { success: "Message assigned. Its AI analysis will appear in a few seconds - refresh to see it." }
+  return { success: "Added to the business. Reload in a few seconds to see what they want." }
 }

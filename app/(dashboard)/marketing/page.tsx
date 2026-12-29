@@ -1,14 +1,15 @@
-import { Radio } from "lucide-react"
-
-import { PhaseStub } from "@/components/dashboard/phase-stub"
+import { NotBuilt } from "@/components/dashboard/not-built"
 
 export default function MarketingPage() {
   return (
-    <PhaseStub
+    <NotBuilt
       title="Marketing"
-      icon={Radio}
-      phase={7}
-      description="This section will show how your marketing campaigns and channels are performing. It isn't built yet."
+      will="This will show how your marketing campaigns and channels are doing."
+      meanwhile={{
+        text: "For now, Campaigns keeps the goal, audience and dates of each one.",
+        href: "/campaigns",
+        label: "Open Campaigns",
+      }}
     />
   )
 }

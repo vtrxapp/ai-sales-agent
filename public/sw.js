@@ -2,7 +2,7 @@
 // never anything from your account.
 // Change the version whenever offline.html changes, so phones fetch it again.
 const PREFIX = "zvikolabz-offline-"
-const CACHE = `${PREFIX}v1`
+const CACHE = `${PREFIX}v2`
 const PAGE = "/offline.html"
 const TIMEOUT_MS = 20000
 

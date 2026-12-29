@@ -18,7 +18,7 @@ test.describe("authenticated flow", () => {
     await page.getByRole("button", { name: "Sign in", exact: true }).click()
 
     await expect(page).toHaveURL(/\/overview/)
-    await expect(page.getByText("Growth overview")).toBeVisible()
+    await expect(page.getByRole("heading", { level: 1, name: "Overview" })).toBeVisible()
     await expect(page.getByRole("link", { name: "Products" })).toBeVisible()
     await expect(page.getByRole("link", { name: "Campaigns" })).toBeVisible()
 

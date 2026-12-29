@@ -2,8 +2,9 @@ export type ThemeChoice = "light" | "dark" | "system"
 
 export const THEME_STORAGE_KEY = "theme"
 
-// Colours the phone's status bar to match the top bar (--card in globals.css).
-export const THEME_COLORS = { light: "#ffffff", dark: "#0a1e33" } as const
+// Colours the phone's status bar to match the ink at the top of every page
+// (--night in globals.css).
+export const THEME_COLORS = { light: "#061a2e", dark: "#12324f" } as const
 
 // Runs in <head> before the page paints, so there is no flash of the wrong
 // theme. It also follows the device setting live while the choice is "system",

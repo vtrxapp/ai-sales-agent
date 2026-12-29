@@ -1,6 +1,8 @@
+import { fetchAllRows } from "@/lib/services/fetch-all"
 import type { SupabaseClient } from "@supabase/supabase-js"
 
 import type { Database, Enums } from "@/lib/types/database.types"
+import { awaitsApproval } from "@/lib/outreach/versions"
 
 export type OverviewStats = {
   totalProducts: number
@@ -231,6 +233,31 @@ export async function getOutreachStats(supabase: SupabaseClient<Database>): Prom
   }
 }
 
+/**
+ * Businesses with a checked first message that only needs approving. Counts
+ * the same businesses as the Prospects filter `awaiting_approval=on`.
+ */
+export async function countAwaitingApproval(supabase: SupabaseClient<Database>): Promise<number> {
+  const drafts = await fetchAllRows("messages waiting for approval", (from, to) =>
+    supabase
+      .from("outreach_drafts")
+      .select(
+        "business_id, status, validation_status, message_type, generated_at, sales_strategy_id, businesses(do_not_contact)",
+        { count: "exact" }
+      )
+      .eq("message_type", "INITIAL_OUTREACH")
+      .order("id", { ascending: true })
+      .range(from, to)
+  )
+
+  const byBusiness = new Map<string, typeof drafts>()
+  for (const draft of drafts) {
+    if (draft.businesses?.do_not_contact) continue
+    byBusiness.set(draft.business_id, [...(byBusiness.get(draft.business_id) ?? []), draft])
+  }
+  return [...byBusiness.values()].filter(awaitsApproval).length
+}
+
 export async function getPipelineStats(supabase: SupabaseClient<Database>): Promise<PipelineStats> {
   const { data, error } = await supabase
     .from("businesses")
@@ -262,6 +289,18 @@ export type ResponseStats = {
   pricingRequestRate: number | null
   objectionRate: number | null
   optOutRate: number | null
+  /** What each rate above is made of, so a rate can say what it is out of. */
+  basis: {
+    contacted: Record<Enums<"outreach_channel">, number>
+    responded: Record<Enums<"outreach_channel">, number>
+    /** Replies the AI has read. */
+    classified: number
+    positive: number
+    meeting: number
+    pricing: number
+    objection: number
+    optOut: number
+  }
 }
 
 export type SendForResponseRate = { business_id: string; channel: Enums<"outreach_channel"> }
@@ -303,6 +342,16 @@ export function summarizeResponseRates(
     pricingRequestRate: ratePercent(countByIntent("REQUEST_FOR_PRICING"), classified.length),
     objectionRate: ratePercent(countByIntent("OBJECTION"), classified.length),
     optOutRate: ratePercent(countByIntent("OPT_OUT"), classified.length),
+    basis: {
+      contacted: { WHATSAPP: contactedByChannel("WHATSAPP"), EMAIL: contactedByChannel("EMAIL") },
+      responded: { WHATSAPP: respondedByChannel("WHATSAPP"), EMAIL: respondedByChannel("EMAIL") },
+      classified: classified.length,
+      positive: countByIntent("INTERESTED") + countByIntent("POSITIVE_GENERAL"),
+      meeting: countByIntent("REQUEST_FOR_MEETING"),
+      pricing: countByIntent("REQUEST_FOR_PRICING"),
+      objection: countByIntent("OBJECTION"),
+      optOut: countByIntent("OPT_OUT"),
+    },
   }
 }
 

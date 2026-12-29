@@ -1,38 +1,23 @@
 import { getCurrentProfile, requireUser } from "@/lib/dal"
 import { UsernameForm } from "@/components/account/username-form"
 import { ThemeToggle } from "@/components/shell/theme-toggle"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { PageHeader, Section } from "@/components/ui/page"
 
 export default async function AccountPage() {
   const user = await requireUser()
   const profile = await getCurrentProfile()
 
   return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Account</h1>
-        <p className="text-sm text-muted-foreground">Your name in the app and how it looks.</p>
-      </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Username</CardTitle>
-          <CardDescription>Signed in as {user.email}. Your email and password don&apos;t change.</CardDescription>
-        </CardHeader>
-        <CardContent>
+    <div className="flex flex-col gap-4">
+      <PageHeader title="Account" description={<span className="break-words">Signed in as {user.email}</span>} />
+      <div className="grid items-start gap-3 lg:grid-cols-2">
+        <Section title="Username" id="username-card" note="Shown in the app. You still sign in with your email.">
           <UsernameForm current={profile?.full_name ?? ""} />
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Appearance</CardTitle>
-          <CardDescription>Light, dark, or match your device. Saved on this browser.</CardDescription>
-        </CardHeader>
-        <CardContent>
+        </Section>
+        <Section title="Appearance" id="appearance" note="Light, dark, or the same as your device. Saved on this browser.">
           <ThemeToggle />
-        </CardContent>
-      </Card>
+        </Section>
+      </div>
     </div>
   )
 }

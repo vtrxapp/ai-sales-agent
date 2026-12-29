@@ -11,10 +11,11 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/overview",
     scope: "/",
     display: "standalone",
-    background_color: "#04121f",
-    theme_color: "#04121f",
+    background_color: "#061a2e",
+    theme_color: "#061a2e",
     icons: [
       { src: "/icon.png", sizes: "512x512", type: "image/png" },
+      { src: "/icon-maskable.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
       { src: "/apple-icon.png", sizes: "180x180", type: "image/png" },
     ],
   }

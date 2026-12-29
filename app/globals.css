@@ -4,246 +4,543 @@
    app/layout.tsx from the saved choice or the device setting). */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
+/* The same colours, sizes and movement as the ZvikoLabz Agent Platform.
+   Components use these names, never raw values. */
 :root {
-  --background: #f6f8fb;
-  --foreground: oklch(0.17 0.01 260);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.17 0.01 260);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.17 0.01 260);
-  --primary: #0072b8;
-  --primary-foreground: oklch(0.98 0 0);
-  --secondary: oklch(0.96 0.005 260);
-  --secondary-foreground: oklch(0.25 0.01 260);
-  --muted: oklch(0.96 0.005 260);
-  --muted-foreground: oklch(0.5 0.01 260);
-  --accent: #e6f5ff;
-  --accent-foreground: oklch(0.25 0.01 260);
-  --destructive: oklch(0.55 0.22 25);
-  --destructive-foreground: oklch(0.98 0 0);
-  --success: oklch(0.55 0.14 155);
-  --success-foreground: oklch(0.98 0 0);
-  --warning: oklch(0.68 0.16 75);
-  --warning-foreground: oklch(0.17 0.01 260);
-  --border: oklch(0.9 0.005 260);
-  --input: oklch(0.9 0.005 260);
-  --ring: #0072b8;
-  --radius: 0.75rem;
-  /* Status words on a pale tint of the same colour (badges). */
-  --success-text: oklch(0.43 0.11 155);
-  --warning-text: oklch(0.45 0.1 65);
-  --destructive-text: oklch(0.48 0.19 25);
-  --card-shadow: 0 1px 2px rgb(6 26 46 / 0.04), 0 8px 24px -12px rgb(6 26 46 / 0.1);
-  --sidebar: #ffffff;
-  --sidebar-foreground: #061a2e;
-  --sidebar-muted: oklch(0.48 0.02 260);
-  --sidebar-accent: #e6f5ff;
-  --sidebar-border: oklch(0.9 0.005 260);
-  --chart-1: #257de0;
-  --chart-2: #f47230;
-  --chart-3: #00b894;
-  --chart-4: #f2a600;
-  --chart-5: #ee7fac;
-  --chart-6: #008a17;
-  --chart-7: #6a4ce2;
-  --chart-8: #ec4647;
-  --chart-grid: #e7e7e7;
-  --chart-axis: #c2c2c2;
-  --brand: #00a3ff;
   color-scheme: light;
+
+  /* The ZvikoLabz colours. Components use these names, never raw values.
+     A colour that changes with the theme has its dark value further down. */
+  --ink: #061a2e; /* main text */
+  --quiet: rgb(6 26 46 / 0.65); /* quiet text */
+  --hairline: rgb(6 26 46 / 0.1); /* lines between rows */
+  --accent: #00a3ff; /* the one thing to look at or do next */
+  --on-accent: #061a2e; /* text on accent is always ink, never white */
+  --page: #e3ecf3; /* sidebar, phone page background */
+  --paper: #f2f7fb; /* desktop work area, a row under the pointer */
+  --card: #ffffff;
+  --tint: #e3ecf3; /* fields, tracks and round badges on a card */
+  --link: #0068a8;
+  --link-hover: #005488;
+  --positive: #1b6b3a;
+  --danger: #c4271c; /* error text and rings */
+  --danger-fill: #c4271c; /* a destructive button, with white text */
+  /* Filled controls: the page you are on, a chosen filter, an ink button. */
+  --solid: #061a2e;
+  --on-solid: #ffffff;
+  /* Large ink areas, which stay dark in both themes. */
+  --night: #061a2e;
+  --on-night: #f2f7fb;
+  --on-night-quiet: rgb(255 255 255 / 0.75);
+  --on-night-danger: #ff9d94; /* an error on ink, in both themes */
+  --focus: #061a2e;
+
+  /* The five meanings a status can have (see lib/labels.ts). */
+  --progress-bg: #ccedff;
+  --progress-text: #061a2e;
+  --done-bg: #d2f2de;
+  --done-text: #0f4d28;
+  --attention-bg: #fce8c8;
+  --attention-text: #6b4300;
+  --problem-bg: #f9e5e4;
+  --problem-text: #96190f;
+  --neutral-bg: #e3ecf3;
+  --neutral-text: rgb(6 26 46 / 0.75);
+
+  /* The arrow in a drop-down. */
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23061a2e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
-  --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-destructive: var(--destructive);
-  --color-destructive-foreground: var(--destructive-foreground);
-  --color-success: var(--success);
-  --color-success-foreground: var(--success-foreground);
-  --color-warning: var(--warning);
-  --color-warning-foreground: var(--warning-foreground);
-  --color-border: var(--border);
-  --color-input: var(--input);
-  --color-ring: var(--ring);
-  --color-sidebar: var(--sidebar);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-muted: var(--sidebar-muted);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
-  --color-chart-6: var(--chart-6);
-  --color-chart-7: var(--chart-7);
-  --color-chart-8: var(--chart-8);
-  --color-chart-grid: var(--chart-grid);
-  --color-chart-axis: var(--chart-axis);
-  --color-brand: var(--brand);
-  --color-success-text: var(--success-text);
-  --color-warning-text: var(--warning-text);
-  --color-destructive-text: var(--destructive-text);
-  --shadow-card: var(--card-shadow);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-  /* Cards, panels and other containers. */
-  --radius-container: 20px;
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-  --animate-shimmer: shimmer 1.6s ease-in-out infinite;
+/* Dark theme. The theme script in app/layout.tsx sets data-theme from the
+   device setting or the theme button. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ink: #f2f7fb;
+  --quiet: #9db1c4;
+  --hairline: rgb(255 255 255 / 0.12);
+  --page: #071829;
+  --paper: #03101d;
+  --card: #0d2236;
+  --tint: #1b3650;
+  --link: #6ccbff;
+  --link-hover: #a1deff;
+  --positive: #7fe0a6;
+  --danger: #ff9d94;
+  --solid: #f2f7fb;
+  --on-solid: #061a2e;
+  --night: #12324f;
+  --focus: #f2f7fb;
 
-  @keyframes shimmer {
-    0% { background-position: 200% 0; }
-    100% { background-position: -200% 0; }
+  --progress-bg: #0f4266;
+  --progress-text: #d9f1ff;
+  --done-bg: #12452b;
+  --done-text: #c4f3d6;
+  --attention-bg: #4d3508;
+  --attention-text: #fde5b8;
+  --problem-bg: #571d18;
+  --problem-text: #fdd3cf;
+  --neutral-bg: #1b3650;
+  --neutral-text: #d3dee8;
+
+
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f2f7fb' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+@theme {
+  --radius-card: 26px;
+  --radius-control: 18px; /* form fields, blocks inside a card */
+  --radius-item: 14px; /* menu items, items inside a block */
+  --radius-row: 22px; /* phone list rows */
+  --radius-banner: 20px; /* messages, large tap fields */
+  --radius-hero: 28px; /* the "next" card, side panels */
+  --radius-sheet: 32px; /* the sheet over the ink area */
+
+  /* Type. The smallest size anywhere is 13px. */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.4;
+  --text-note: 0.875rem;
+  --text-note--line-height: 1.4;
+  --text-body: 0.9375rem;
+  --text-body--line-height: 1.5;
+  --text-row: 1rem;
+  --text-row--line-height: 1.35;
+  --text-row-lg: 1.0625rem;
+  --text-row-lg--line-height: 1.3;
+  --text-heading: 1.125rem;
+  --text-heading--line-height: 1.35;
+  --text-panel: 1.5rem;
+  --text-panel--line-height: 1.2;
+  --text-panel--letter-spacing: -0.02em;
+  --text-hero: 1.75rem;
+  --text-hero--line-height: 1.15;
+  --text-hero--letter-spacing: -0.02em;
+  --text-title: 2.125rem;
+  --text-title--line-height: 1.1;
+  --text-title--letter-spacing: -0.035em;
+  --text-title-phone: 1.75rem;
+  --text-title-phone--line-height: 1.1;
+  --text-title-phone--letter-spacing: -0.035em;
+
+  --shadow-float: 0 12px 30px rgb(6 26 46 / 0.28);
+  --ease-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-rise: rise 300ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-drop: drop 250ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+  }
+  @keyframes drop {
+    from {
+      opacity: 0;
+      transform: translateY(-6px);
+    }
   }
 }
 
-:root[data-theme="dark"] {
-    color-scheme: dark;
-    --success-text: oklch(0.82 0.14 155);
-    --warning-text: oklch(0.85 0.13 80);
-    --destructive-text: oklch(0.78 0.13 22);
-    --card-shadow: 0 1px 2px rgb(0 0 0 / 0.3);
-    --background: #04121f;
-    --foreground: oklch(0.95 0.005 260);
-    --card: #0a1e33;
-    --card-foreground: oklch(0.95 0.005 260);
-    --popover: #0a1e33;
-    --popover-foreground: oklch(0.95 0.005 260);
-    --primary: #00a3ff;
-    --primary-foreground: #061a2e;
-    --ring: #00a3ff;
-    --secondary: #12304f;
-    --secondary-foreground: oklch(0.95 0.005 260);
-    --muted: #10273f;
-    --muted-foreground: oklch(0.65 0.01 260);
-    --accent: #12304f;
-    --accent-foreground: oklch(0.95 0.005 260);
-    --border: #1a3858;
-    --input: #1a3858;
-    --sidebar: #061a2e;
-    --sidebar-foreground: oklch(0.9 0.005 260);
-    --sidebar-muted: oklch(0.65 0.02 260);
-    --sidebar-accent: #0d2a47;
-    --sidebar-border: #12304f;
-    --chart-1: #338ced;
-    --chart-2: #e76624;
-    --chart-3: #00a888;
-    --chart-4: #d28e05;
-    --chart-5: #e24d8b;
-    --chart-6: #0aac23;
-    --chart-7: #9887ef;
-    --chart-8: #eb6263;
-    --chart-grid: #303030;
-    --chart-axis: #474747;
+@theme inline {
+  --color-ink: var(--ink);
+  --color-quiet: var(--quiet);
+  --color-hairline: var(--hairline);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-page: var(--page);
+  --color-paper: var(--paper);
+  --color-card: var(--card);
+  --color-tint: var(--tint);
+  --color-link: var(--link);
+  --color-link-hover: var(--link-hover);
+  --color-positive: var(--positive);
+  --color-danger: var(--danger);
+  --color-danger-fill: var(--danger-fill);
+  --color-solid: var(--solid);
+  --color-on-solid: var(--on-solid);
+  --color-night: var(--night);
+  --color-on-night: var(--on-night);
+  --color-on-night-quiet: var(--on-night-quiet);
+  --color-on-night-danger: var(--on-night-danger);
+  --color-progress: var(--progress-bg);
+  --color-on-progress: var(--progress-text);
+  --color-done: var(--done-bg);
+  --color-on-done: var(--done-text);
+  --color-attention: var(--attention-bg);
+  --color-on-attention: var(--attention-text);
+  --color-problem: var(--problem-bg);
+  --color-on-problem: var(--problem-text);
+  --color-neutral: var(--neutral-bg);
+  --color-on-neutral: var(--neutral-text);
+
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+/* A list with lines between its rows inside a card: the first and last rows
+   follow its corners, so the hover colour never pokes out. */
+.rounded-card.divide-y > li:first-child,
+.rounded-card.divide-y > li:first-child > a {
+  border-top-left-radius: var(--radius-card);
+  border-top-right-radius: var(--radius-card);
+}
+.rounded-card.divide-y > li:last-child,
+.rounded-card.divide-y > li:last-child > a {
+  border-bottom-left-radius: var(--radius-card);
+  border-bottom-right-radius: var(--radius-card);
+}
+
+/* Jumping to a part of a page, or tabbing to a field, never leaves it hidden
+   under the top bar or the phone's bottom bar. */
+html {
+  scroll-padding-top: 5.5rem;
+  scroll-padding-bottom: 7rem;
 }
 
 body {
   /* Keeps the page clear of the notch when the phone is sideways. */
   padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
-  background: var(--background);
-  color: var(--foreground);
+  background: var(--page);
+  color: var(--ink);
+}
+@media (max-width: 63.99rem) {
+  /* Pulling past the top on a phone shows more ink, not a pale gap. */
+  html {
+    background: var(--night);
+  }
 }
 
-/* Loading placeholder: a soft light sweep across a muted block. Falls back
-   to a static block for people who ask their device for reduced motion. */
+/* A new page rises into place when you move to it. Its loading outline is
+   simply there, so nothing moves twice. */
+.page-body > :not(.loading-outline) {
+  animation: rise 300ms var(--ease) backwards;
+}
+
+/* A clear outline on whatever has keyboard focus, on every page: ink on
+   light and on accent, accent on ink. */
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.on-ink {
+  --focus: #00a3ff;
+}
+.on-accent {
+  --focus: #061a2e;
+}
+:root[data-theme="dark"] .on-light {
+  --focus: #f2f7fb;
+}
+.on-light {
+  --focus: #061a2e;
+}
+
+/* The ink bar at the bottom of a list with something chosen in it
+   (components/ui/ink-bar.tsx). On a phone it sits above the menu bar. */
+.ink-bar {
+  position: sticky;
+  z-index: 20;
+  bottom: calc(max(20px, env(safe-area-inset-bottom)) + 76px);
+}
+@media (min-width: 64rem) {
+  .ink-bar {
+    bottom: 16px;
+  }
+}
+html:has(.ink-bar) {
+  scroll-padding-bottom: 17rem;
+}
+
+/* Press feedback: buttons and button-like links sink slightly while
+   pressed, so every tap visibly lands. */
+button,
+a.inline-flex,
+a.flex,
+.press {
+  transition:
+    transform 120ms var(--ease),
+    background-color 150ms ease,
+    color 150ms ease,
+    opacity 150ms ease;
+}
+button:not(:disabled):active,
+a.inline-flex:active,
+a.flex:active,
+.press:active {
+  transform: scale(0.98);
+}
+button.icon-button:not(:disabled):active,
+a.icon-button:active {
+  transform: scale(0.95);
+}
+button[aria-busy="true"] {
+  cursor: progress;
+}
+
+/* Form fields have no border: white on a tinted page, tinted on a white
+   card, with a 2px ring when in use and a red one when wrong. */
+.field {
+  background-color: var(--card);
+}
+.bg-card .field,
+dialog.panel-right .field,
+dialog.confirm .field {
+  background-color: var(--tint);
+}
+.field:focus-visible {
+  outline-offset: 0;
+}
+.field[aria-invalid="true"] {
+  outline: 2px solid var(--danger);
+}
+
+/* A drop-down keeps the phone's own list, with the app's own arrow. */
+select.field {
+  appearance: none;
+  background-image: var(--select-arrow);
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  background-size: 20px;
+  padding-right: 44px;
+}
+
+/* The app's only loading sign: three dots that pulse one after another. */
+.dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.dots > span {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: currentColor;
+  animation: dot 1.2s ease-in-out infinite;
+}
+.dots > span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.dots > span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+@keyframes dot {
+  0%,
+  60%,
+  100% {
+    opacity: 0.3;
+    transform: scale(0.8);
+  }
+  30% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Loading placeholders in the shape of what is coming. */
 .skeleton {
-  border-radius: var(--radius-md);
-  background-color: var(--muted);
-  background-image: linear-gradient(
-    90deg,
-    transparent 0%,
-    color-mix(in oklab, var(--foreground) 6%, transparent) 50%,
-    transparent 100%
-  );
-  background-size: 200% 100%;
-  animation: var(--animate-shimmer);
+  border-radius: var(--radius-item);
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+  animation: skeleton-pulse 1.6s ease-in-out infinite;
 }
-@media (prefers-reduced-motion: reduce) {
-  .skeleton { animation: none; }
+.on-ink .skeleton {
+  background: rgb(255 255 255 / 0.14);
 }
-
-:root {
-  --card-pad: 1rem;
-}
-
-@media (min-width: 640px) {
-  :root {
-    --card-pad: 1.5rem;
+@keyframes skeleton-pulse {
+  50% {
+    opacity: 0.5;
   }
 }
 
-/* iPhones zoom in when you tap a field with text under 16px, and stay zoomed,
-   leaving the page off-centre. Unlayered on purpose so it beats text-sm/xs. */
-@media (max-width: 767px) {
-  input,
-  select,
-  textarea {
-    font-size: 16px;
+/* Side panels and confirm boxes (components/ui/dialog.tsx), on the browser's own dialog,
+   which keeps the keyboard inside and gives focus back. Older browsers
+   simply show them without the movement. */
+dialog.panel,
+dialog.confirm {
+  color: var(--ink);
+  border: 0;
+  padding: 0;
+  opacity: 1;
+  transition:
+    transform 280ms var(--ease),
+    opacity 180ms ease,
+    overlay 280ms allow-discrete,
+    display 280ms allow-discrete;
+}
+dialog::backdrop {
+  background: rgb(6 26 46 / 0.55);
+  transition:
+    opacity 200ms ease,
+    overlay 280ms allow-discrete,
+    display 280ms allow-discrete;
+}
+:root[data-theme="dark"] dialog::backdrop {
+  background: rgb(0 0 0 / 0.65);
+}
+dialog:not([open])::backdrop {
+  opacity: 0;
+}
+dialog.panel {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: 100%;
+  height: 100dvh;
+  max-width: 28rem;
+  max-height: none;
+  margin: 0;
+  background: var(--card);
+}
+dialog.panel-left {
+  inset: 0 auto 0 0;
+  max-width: 18.5rem;
+  background: var(--page);
+}
+@media (min-width: 28.0625rem) {
+  dialog.panel-right {
+    border-radius: 28px 0 0 28px;
   }
 }
-
-/* Keep the page still behind an open pop-up such as the phone menu. */
+dialog.panel-left {
+  border-radius: 0 28px 28px 0;
+}
+dialog.panel-right:not([open]) {
+  transform: translateX(100%);
+}
+dialog.panel-left:not([open]) {
+  transform: translateX(-100%);
+}
+dialog.confirm {
+  position: fixed;
+  inset: 0;
+  width: calc(100% - 32px);
+  max-width: 24rem;
+  height: fit-content;
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  border-radius: 24px;
+  background: var(--card);
+  transition-duration: 180ms;
+}
+dialog.confirm-wide {
+  max-width: 34rem;
+}
+dialog.confirm:not([open]) {
+  opacity: 0;
+  transform: scale(0.9);
+}
+@starting-style {
+  dialog.panel-right[open] {
+    transform: translateX(100%);
+  }
+  dialog.panel-left[open] {
+    transform: translateX(-100%);
+  }
+  dialog.confirm[open] {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  dialog[open]::backdrop {
+    opacity: 0;
+  }
+}
 html:has(dialog:modal) {
   overflow: hidden;
 }
 
-/* A page eases in when you move to it. */
+/* Signing in: the two blocks of the logo slide together, then the name
+   appears. Once, and never for people who ask for less movement. */
 @media (prefers-reduced-motion: no-preference) {
-  .page-body > :not(.launch-screen) {
-    animation: page-in 180ms ease-out;
+  .logo-join path {
+    animation: join 750ms var(--ease) both;
+    --from: -24px;
+  }
+  .logo-join path + path {
+    --from: 24px;
+  }
+  .logo-join .logo-name {
+    animation: fade-in 350ms ease 600ms both;
   }
 }
-@keyframes page-in {
-  from { opacity: 0.35; }
+@keyframes join {
+  from {
+    opacity: 0;
+    transform: translateX(var(--from));
+  }
 }
 
-/* The logo with rings spreading from it: opening screen and error pages. */
-.logo-pulse {
-  position: relative;
-  display: inline-flex;
+/* The line on a chart is drawn once, left to right. */
+.chart-line {
+  stroke-dasharray: 1;
+  animation: draw 600ms var(--ease) both;
 }
-.logo-pulse::before,
-.logo-pulse::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border: 2px solid var(--brand);
-  border-radius: 50%;
-  opacity: 0;
+.chart-fill {
+  animation: fade-in 600ms ease both;
 }
-.launch-bar {
-  width: 7rem;
-  height: 3px;
-  border-radius: 3px;
-  background: linear-gradient(90deg, transparent, var(--brand), transparent) 200% 0 / 200% 100% var(--muted);
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .logo-pulse img { animation: logo-breathe 2.4s ease-in-out infinite; }
-  .logo-pulse::before,
-  .logo-pulse::after { animation: logo-ring 2.4s ease-out infinite; }
-  .logo-pulse::after { animation-delay: 1.2s; }
-  .launch-bar { animation: var(--animate-shimmer); }
+
+/* "Reduce motion": everything is there at once and nothing moves. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  ::backdrop {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .dots > span {
+    animation: none !important;
+    opacity: 1;
+  }
+  button:not(:disabled):active,
+  a.inline-flex:active,
+  a.flex:active,
+  .press:active {
+    transform: none;
+  }
 }
-@keyframes logo-ring {
-  from { transform: scale(1.2); opacity: 0.6; }
-  to { transform: scale(2.6); opacity: 0; }
+
+/* Short messages after something worked (components/ui/sonner.tsx). */
+[data-sonner-toaster] [data-sonner-toast] {
+  font-family: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  border: 0;
+  border-radius: var(--radius-banner);
+  box-shadow: var(--shadow-float);
+  transition-duration: 250ms;
+  transition-timing-function: var(--ease);
 }
-@keyframes logo-breathe {
-  50% { transform: scale(1.08); }
+[data-sonner-toaster] [data-sonner-toast][data-type="error"] {
+  background: var(--problem-bg);
+  color: var(--problem-text);
+}
+[data-sonner-toaster] [data-sonner-toast][data-removed="true"] {
+  transition-duration: 280ms;
+}
+
+/* The marker on "show more" lines is drawn by the component instead. */
+summary {
+  cursor: pointer;
+}
+summary::-webkit-details-marker {
+  display: none;
 }
